@@ -1026,7 +1026,10 @@ private fun FullPageScreen(
                                 Text(if (customKeyboard) "DGANIAL KEYBOARD" else "КЛАВИАТУРА ТЕЛЕФОНА", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(if (customKeyboard) "DGANIAL KEYBOARD" else "КЛАВИАТУРА ТЕЛЕФОНА", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                    Switch(checked = customKeyboard, onCheckedChange = onCustomKeyboardChange,
+                                    Switch(checked = customKeyboard, onCheckedChange = { enabled ->
+                                        onCustomKeyboardChange(enabled)
+                                        keyboardSettingsContext.getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.showInputMethodPicker()
+                                    },
                                         colors = SwitchDefaults.colors(checkedThumbColor = NeonCyan, checkedTrackColor = NeonPurple))
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
