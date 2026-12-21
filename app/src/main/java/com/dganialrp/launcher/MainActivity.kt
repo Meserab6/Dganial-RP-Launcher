@@ -627,19 +627,19 @@ private fun DganialInputField(
                     exit = slideOutVertically(targetOffsetY = { it }, animationSpec = tween(220)) + fadeOut(tween(150))
                 ) {
                     Surface(
-                        Modifier.fillMaxWidth().widthIn(max = 760.dp).padding(horizontal = 6.dp),
+                        Modifier.fillMaxWidth().widthIn(max = 620.dp).padding(horizontal = 8.dp),
                         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
                         color = Color(0xFF101626),
                         border = androidx.compose.foundation.BorderStroke(1.dp, NeonPurple),
                         shadowElevation = 18.dp
                     ) {
-                        Column(Modifier.padding(horizontal = 9.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Column(Modifier.padding(horizontal = 7.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text("DGANIAL KEYBOARD", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
                                 Spacer(Modifier.weight(1f))
                                 IconButton(
                                     onClick = { language = if (language == "РУС") "ENG" else "РУС" },
-                                    modifier = Modifier.size(38.dp)
+                                    modifier = Modifier.size(30.dp)
                                 ) {
                                     Text(if (language == "РУС") "🇷🇺" else "🇬🇧", fontSize = 20.sp)
                                 }
@@ -675,11 +675,11 @@ private fun DganialInputField(
 
 @Composable
 private fun KeyboardKey(label: String, modifier: Modifier = Modifier, accent: Boolean = false, onClick: () -> Unit) {
-    Button(onClick = onClick, modifier = modifier.height(38.dp), shape = RoundedCornerShape(7.dp),
-        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp),
+    Button(onClick = onClick, modifier = modifier.height(26.dp), shape = RoundedCornerShape(7.dp),
+        contentPadding = PaddingValues(horizontal = 1.dp, vertical = 0.dp),
         colors = ButtonDefaults.buttonColors(containerColor = if (accent) Color(0xFF39275B) else Color(0xFF202B40),
             contentColor = if (accent) NeonCyan else Color.White)) {
-        Text(label, fontSize = if (label.length > 1) 9.sp else 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, fontSize = if (label.length > 1) 8.sp else 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
