@@ -28,6 +28,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
 import java.security.MessageDigest
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
@@ -1092,6 +1094,7 @@ private fun AvatarCropDialog(
     var sourceBitmap by remember(sourceUri) { mutableStateOf<android.graphics.Bitmap?>(null) }
     var zoom by remember(sourceUri) { mutableFloatStateOf(1f) }
     var pan by remember(sourceUri) { mutableStateOf(Offset.Zero) }
+    var previewSidePx by remember(sourceUri) { mutableFloatStateOf(480f) }
     LaunchedEffect(sourceUri) {
         sourceBitmap = withContext(Dispatchers.IO) {
             try {
@@ -1112,7 +1115,7 @@ private fun AvatarCropDialog(
                         val side = constraints.maxWidth.toFloat()
                         val baseScale = maxOf(side / bmp.width, side / bmp.height)
                         Canvas(
-                            Modifier.fillMaxSize()
+                            Modifier.fillMaxSize().onSizeChanged { previewSidePx = it.width.toFloat() }
                                 .pointerInput(bmp, zoom, pan) {
                                     detectTransformGestures { _, delta, scaleChange, _ ->
                                         zoom = (zoom * scaleChange).coerceIn(1f, 5f)
@@ -1130,9 +1133,7 @@ private fun AvatarCropDialog(
                                 dstOffset = IntOffset(((size.width - w) / 2f + pan.x).toInt(), ((size.height - h) / 2f + pan.y).toInt()),
                                 dstSize = IntSize(w.toInt(), h.toInt())
                             )
-                            drawRect(Color.Black.copy(alpha = 0.48f))
-                            drawCircle(Color.Transparent, radius = size.minDimension * 0.49f, center = center)
-                            drawCircle(Color.White.copy(alpha = 0.9f), radius = size.minDimension * 0.49f, center = center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
+                            drawCircle(Color.White.copy(alpha = 0.95f), radius = size.minDimension * 0.49f, center = center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
                         }
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -1149,9 +1150,10 @@ private fun AvatarCropDialog(
                 enabled = sourceBitmap != null,
                 onClick = {
                     val bmp = sourceBitmap ?: return@TextButton
-                    val baseScale = maxOf(480f / bmp.width, 480f / bmp.height)
+                    val side = previewSidePx
+                    val baseScale = maxOf(side / bmp.width, side / bmp.height)
                     val scale = baseScale * zoom
-                    val cropSize = (480f / scale).toInt().coerceIn(1, minOf(bmp.width, bmp.height))
+                    val cropSize = (side / scale).toInt().coerceIn(1, minOf(bmp.width, bmp.height))
                     val centerX = (bmp.width / 2f - pan.x / scale).toInt()
                     val centerY = (bmp.height / 2f - pan.y / scale).toInt()
                     val left = (centerX - cropSize / 2).coerceIn(0, bmp.width - cropSize)
