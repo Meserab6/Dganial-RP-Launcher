@@ -498,10 +498,10 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) {
         if (gameImage == null) {
             gameImage = withContext(Dispatchers.IO) {
-                val cached = File(context.cacheDir, "dganial-crmp-background.webp")
+                val cached = File(context.cacheDir, "dganial-custom-background-v2.png")
                 try {
                     if (!cached.exists() || cached.length() == 0L) {
-                        val connection = URL("https://app-time.ru/uploads/games/screen/2021/06/060620211155348f0.webp").openConnection()
+                        val connection = URL("https://i.ibb.co/8DVdrp69/file-00000000652881f4baecc2e134330262.png").openConnection()
                         connection.connectTimeout = 8000
                         connection.readTimeout = 8000
                         connection.setRequestProperty("User-Agent", "DganialRP/1.0")
