@@ -325,11 +325,6 @@ private fun LoginScreen(
                         Text("DGANIAL RP  •  OFFICIAL LAUNCHER  •  v0.4.x", color = TextMuted.copy(alpha = 0.75f), fontSize = 10.sp, letterSpacing = 1.sp)
                     }
                 }
-                AnimatedVisibility(
-                    modifier = if (compactLayout) Modifier.fillMaxWidth() else Modifier.weight(1f),
-                    visible = true,
-                    enter = fadeIn(tween(520)) + slideInVertically(initialOffsetY = { it / 12 }, animationSpec = tween(520)) + scaleIn(initialScale = 0.96f, animationSpec = tween(520))
-                ) {
             Card(
                 modifier = Modifier.fillMaxWidth().widthIn(min = 260.dp, max = 410.dp),
                 shape = RoundedCornerShape(18.dp),
@@ -346,15 +341,7 @@ private fun LoginScreen(
                 ) {
                     Text("АККАУНТ ИГРОКА", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
                     Spacer(Modifier.height(5.dp))
-                    AnimatedContent(
-                        targetState = screen,
-                        transitionSpec = {
-                            (fadeIn(tween(220)) + slideInHorizontally(initialOffsetX = { it / 14 }, animationSpec = tween(260))) togetherWith
-                                (fadeOut(tween(140)) + slideOutHorizontally(targetOffsetX = { -it / 18 }, animationSpec = tween(180)))
-                        },
-                        label = "auth-screen-transition"
-                    ) { animatedScreen ->
-                    when (animatedScreen) {
+                    when (screen) {
                         "welcome" -> {
                             Text("Добро пожаловать", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
                             Text("Войди в профиль или создай новый аккаунт.", color = TextMuted, fontSize = 11.sp)
@@ -443,11 +430,9 @@ private fun LoginScreen(
                             }
                         }
                     }
-                    }
                     Spacer(Modifier.height(7.dp))
                     Text("ЗАЩИЩЁННЫЙ ЛОКАЛЬНЫЙ ПРОФИЛЬ", color = TextMuted.copy(alpha = 0.7f), fontSize = 10.sp, letterSpacing = 0.8.sp)
                 }
-            }
             }
             }
         }
