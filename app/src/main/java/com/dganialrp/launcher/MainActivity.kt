@@ -581,6 +581,7 @@ private fun GameBackdrop() {
 }
 
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun DganialInputField(
     value: String, onValueChange: (String) -> Unit, label: String,
