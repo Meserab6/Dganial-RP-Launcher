@@ -51,6 +51,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
@@ -60,6 +61,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TextRange
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -543,25 +546,66 @@ private fun DganialInputField(
     var language by remember { mutableStateOf("РУС") }
     var shifted by remember { mutableStateOf(false) }
     var symbols by remember { mutableStateOf(false) }
+    var fieldValue by remember { mutableStateOf(TextFieldValue(value, selection = TextRange(value.length))) }
+
+    // Keep the cursor/selection when the parent updates the text from outside.
+    LaunchedEffect(value) {
+        if (fieldValue.text != value) {
+            val cursor = fieldValue.selection.end.coerceIn(0, value.length)
+            fieldValue = TextFieldValue(value, selection = TextRange(cursor))
+        }
+    }
+
+    fun insertText(insert: String) {
+        val text = fieldValue.text
+        val start = minOf(fieldValue.selection.start, fieldValue.selection.end).coerceIn(0, text.length)
+        val end = maxOf(fieldValue.selection.start, fieldValue.selection.end).coerceIn(0, text.length)
+        val updated = text.substring(0, start) + insert + text.substring(end)
+        val cursor = start + insert.length
+        fieldValue = TextFieldValue(updated, selection = TextRange(cursor))
+        onValueChange(updated)
+    }
+
+    fun deleteBeforeCursor() {
+        val text = fieldValue.text
+        val start = minOf(fieldValue.selection.start, fieldValue.selection.end).coerceIn(0, text.length)
+        val end = maxOf(fieldValue.selection.start, fieldValue.selection.end).coerceIn(0, text.length)
+        if (start != end) {
+            val updated = text.removeRange(start, end)
+            fieldValue = TextFieldValue(updated, selection = TextRange(start))
+            onValueChange(updated)
+        } else if (start > 0) {
+            val updated = text.removeRange(start - 1, start)
+            fieldValue = TextFieldValue(updated, selection = TextRange(start - 1))
+            onValueChange(updated)
+        }
+    }
+
     Box {
         OutlinedTextField(
-            value = value, onValueChange = onValueChange, readOnly = customKeyboard,
+            value = fieldValue,
+            onValueChange = {
+                fieldValue = it
+                onValueChange(it.text)
+            },
+            readOnly = customKeyboard,
             label = { Text(label) },
             placeholder = if (placeholder.isNotEmpty()) ({ Text(placeholder) }) else null,
-            singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             visualTransformation = if (password && !visible) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
             trailingIcon = if (onToggleVisibility != null) ({
                 TextButton(onClick = onToggleVisibility, contentPadding = PaddingValues(0.dp)) {
                     Text(if (visible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp)
                 }
             }) else null,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().onFocusChanged { focusState ->
+                if (customKeyboard && focusState.isFocused) keyboardOpen = true
+            },
             colors = neonFieldColors()
         )
-        if (customKeyboard) {
-            Box(Modifier.matchParentSize().padding(end = if (onToggleVisibility != null) 76.dp else 0.dp).clickable { keyboardOpen = true })
-        }
     }
+
     if (customKeyboard && keyboardOpen) {
         var keyboardVisible by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { keyboardVisible = true }
@@ -603,7 +647,7 @@ private fun DganialInputField(
                                     Text("ГОТОВО", color = Color.White, fontSize = 10.sp)
                                 }
                             }
-                            val rows = if (symbols) listOf("1234567890", "@#$%&*-+()", "/:;!?.,'\"")
+                            val rows = if (symbols) listOf("1234567890", "@#$%&*-+()", "/:;!?.,'\\"")
                                 else if (language == "РУС") listOf("ЙЦУКЕНГШЩЗХ", "ФЫВАПРОЛДЖЭ", "ЯЧСМИТЬБЮ")
                                 else listOf("QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM")
                             rows.forEachIndexed { index, row ->
@@ -611,14 +655,14 @@ private fun DganialInputField(
                                     if (index == 2 && !symbols) KeyboardKey(if (shifted) "⇧" else "↑", Modifier.weight(1.15f), true) { shifted = !shifted }
                                     row.forEach { raw ->
                                         val key = if (shifted && !symbols) raw.toString().uppercase() else raw.toString().lowercase()
-                                        KeyboardKey(key, Modifier.weight(1f)) { onValueChange(value + key); shifted = false }
+                                        KeyboardKey(key, Modifier.weight(1f)) { insertText(key); shifted = false }
                                     }
-                                    if (index == 2) KeyboardKey("⌫", Modifier.weight(1.25f), true) { if (value.isNotEmpty()) onValueChange(value.dropLast(1)) }
+                                    if (index == 2) KeyboardKey("⌫", Modifier.weight(1.25f), true) { deleteBeforeCursor() }
                                 }
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 KeyboardKey(if (symbols) "АБВ" else "?123", Modifier.weight(1.2f), true) { symbols = !symbols }
-                                KeyboardKey("ПРОБЕЛ", Modifier.weight(4f)) { onValueChange(value + " ") }
+                                KeyboardKey("ПРОБЕЛ", Modifier.weight(4f)) { insertText(" ") }
                                 KeyboardKey("↵", Modifier.weight(1.2f), true) { keyboardVisible = false }
                             }
                         }
