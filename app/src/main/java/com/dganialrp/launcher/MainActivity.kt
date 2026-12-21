@@ -296,7 +296,8 @@ private fun LoginScreen(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // Phone landscape can be wide in dp but still too short for the two-column layout.
             val compactLayout = maxWidth < 900.dp || maxHeight < 440.dp
-            val authCardMaxHeight = (maxHeight - 20.dp).coerceAtLeast(240.dp)
+            val authCardMaxHeight = minOf(290.dp, (maxHeight - 20.dp).coerceAtLeast(220.dp))
+            val authCardWidth = (maxWidth * 0.44f).coerceIn(260.dp, 410.dp)
             Row(
                 Modifier.fillMaxSize().padding(
                     horizontal = if (compactLayout) 14.dp else 26.dp,
@@ -328,7 +329,7 @@ private fun LoginScreen(
                     }
                 }
                 AnimatedVisibility(
-                    modifier = if (compactLayout) Modifier.fillMaxWidth() else Modifier.weight(1f),
+                    modifier = if (compactLayout) Modifier.width(authCardWidth) else Modifier.weight(1f),
                     visible = true,
                     enter = fadeIn(tween(520)) +
                         slideInVertically(initialOffsetY = { it / 12 }, animationSpec = tween(520)) +
