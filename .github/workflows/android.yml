@@ -1,5 +1,8 @@
 name: Android APK
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [ "main" ]
@@ -28,3 +31,12 @@ jobs:
           name: Dganial-RP-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Publish APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: launcher-${{ github.run_number }}
+          name: Dganial RP build ${{ github.run_number }}
+          files: app/build/outputs/apk/debug/app-debug.apk
+          make_latest: true
+          body: "Автоматическая сборка лаунчера Dganial RP."
