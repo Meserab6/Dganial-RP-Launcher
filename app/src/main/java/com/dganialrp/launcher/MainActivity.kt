@@ -610,6 +610,17 @@ private fun DganialInputField(
     var keyboardVisible by remember { mutableStateOf(false) }
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val fieldScope = rememberCoroutineScope()
+    val fieldInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val fieldPressed by fieldInteraction.collectIsPressedAsState()
+    LaunchedEffect(fieldPressed, focused, customKeyboard) {
+        if (fieldPressed && focused && customKeyboard) keyboardVisible = true
+    }
+    LaunchedEffect(keyboardVisible, customKeyboard) {
+        if (keyboardVisible && customKeyboard) {
+            kotlinx.coroutines.delay(120)
+            bringIntoViewRequester.bringIntoView()
+        }
+    }
     var russian by remember { mutableStateOf(true) }
     var shifted by remember { mutableStateOf(false) }
     var symbols by remember { mutableStateOf(false) }
@@ -648,15 +659,12 @@ private fun DganialInputField(
                     Text(if (visible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp)
                 }
             }) else null,
+            interactionSource = fieldInteraction,
             modifier = Modifier.fillMaxWidth()
                 .bringIntoViewRequester(bringIntoViewRequester)
-                .clickable { if (customKeyboard) keyboardVisible = true }
                 .onFocusChanged {
                     focused = it.isFocused
-                    if (it.isFocused && customKeyboard) {
-                        keyboardVisible = true
-                        fieldScope.launch { bringIntoViewRequester.bringIntoView() }
-                    }
+                    if (it.isFocused && customKeyboard) keyboardVisible = true
                     if (!it.isFocused) keyboardVisible = false
                 },
             colors = neonFieldColors()
