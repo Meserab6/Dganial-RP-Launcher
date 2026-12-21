@@ -664,12 +664,33 @@ private fun MainScreen(username: String, page: String, avatarUri: String?, accou
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
-                    Modifier.fillMaxWidth().height(36.dp),
+                    Modifier.fillMaxWidth().height(46.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                        Text("DGANIAL", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 2.4.sp)
-                        Text("ROLE PLAY", color = Color(0xFFB5A0FF), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(1.dp),
+                        modifier = Modifier.wrapContentHeight()
+                    ) {
+                        Text(
+                            "DGANIAL",
+                            color = Color.White,
+                            fontSize = 17.sp,
+                            lineHeight = 19.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 2.4.sp,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Text(
+                            "ROLE PLAY",
+                            color = Color(0xFFB5A0FF),
+                            fontSize = 11.sp,
+                            lineHeight = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.8.sp,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                     Spacer(Modifier.weight(1f))
                     Text(username, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
