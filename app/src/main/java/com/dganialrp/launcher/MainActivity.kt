@@ -210,7 +210,7 @@ private fun LoginScreen(
                         Text("ПРОЕКТ В РАЗРАБОТКЕ", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
                     }
                 }
-                Text("DGANIAL RP  •  OFFICIAL LAUNCHER  •  v0.4.0", color = TextMuted.copy(alpha = 0.75f), fontSize = 8.sp, letterSpacing = 1.sp)
+                Text("DGANIAL RP  •  OFFICIAL LAUNCHER  •  v0.4.x", color = TextMuted.copy(alpha = 0.75f), fontSize = 8.sp, letterSpacing = 1.sp)
             }
             Card(
                 modifier = Modifier.widthIn(min = 310.dp, max = 410.dp).fillMaxWidth(0.44f),
@@ -325,11 +325,11 @@ private fun GameBackdrop() {
     Canvas(Modifier.fillMaxSize()) {
         drawRect(
             brush = Brush.verticalGradient(
-                listOf(Color(0xFF080B18), Color(0xFF17152F), Color(0xFF090D19))
+                listOf(Color(0xFF090D12), Color(0xFF18212A), Color(0xFF0B1016))
             )
         )
-        drawCircle(Color(0xFF5A3D9B).copy(alpha = 0.16f), radius = size.minDimension * 0.34f, center = Offset(size.width * 0.78f, size.height * 0.28f))
-        drawCircle(Color(0xFF287CA8).copy(alpha = 0.12f), radius = size.minDimension * 0.28f, center = Offset(size.width * 0.2f, size.height * 0.42f))
+        drawCircle(Color(0xFFB38A50).copy(alpha = 0.10f), radius = size.minDimension * 0.34f, center = Offset(size.width * 0.78f, size.height * 0.28f))
+        drawCircle(Color(0xFF73889A).copy(alpha = 0.08f), radius = size.minDimension * 0.28f, center = Offset(size.width * 0.2f, size.height * 0.42f))
         val base = size.height * 0.76f
         val widths = listOf(0.055f, 0.075f, 0.045f, 0.09f, 0.06f, 0.08f, 0.05f, 0.075f, 0.055f, 0.085f, 0.05f)
         val heights = listOf(0.23f, 0.34f, 0.19f, 0.42f, 0.29f, 0.37f, 0.22f, 0.32f, 0.25f, 0.39f, 0.2f)
@@ -337,13 +337,13 @@ private fun GameBackdrop() {
         widths.forEachIndexed { index, width ->
             val w = size.width * width
             val h = size.height * heights[index]
-            drawRect(Color(0xFF101A30), Offset(x, base - h), Size(w, h))
+            drawRect(Color(0xFF18212A), Offset(x, base - h), Size(w, h))
             val cols = (w / 13f).toInt().coerceAtLeast(1)
             val rows = (h / 19f).toInt().coerceAtLeast(1)
             for (row in 0 until rows) for (col in 0 until cols) {
                 val wx = x + 5f + col * 12f
                 val wy = base - h + 8f + row * 17f
-                drawRect(Color(0xFF5AD9E8).copy(alpha = 0.24f), Offset(wx, wy), Size(3.5f, 5f))
+                drawRect(Color(0xFFB7A17D).copy(alpha = 0.13f), Offset(wx, wy), Size(3.5f, 5f))
             }
             x += w + size.width * 0.012f
         }
@@ -354,9 +354,9 @@ private fun GameBackdrop() {
             lineTo(size.width * 0.06f, size.height)
             close()
         }
-        drawPath(road, Color(0xFF080B14))
-        drawLine(Color(0xFF36CDE0).copy(alpha = 0.5f), Offset(size.width * 0.39f, base), Offset(size.width * 0.06f, size.height), strokeWidth = 2f)
-        drawLine(Color(0xFF9B6CFF).copy(alpha = 0.5f), Offset(size.width * 0.61f, base), Offset(size.width * 0.94f, size.height), strokeWidth = 2f)
+        drawPath(road, Color(0xFF0A0E13))
+        drawLine(Color(0xFFB38A50).copy(alpha = 0.28f), Offset(size.width * 0.39f, base), Offset(size.width * 0.06f, size.height), strokeWidth = 2f)
+        drawLine(Color(0xFF73889A).copy(alpha = 0.22f), Offset(size.width * 0.61f, base), Offset(size.width * 0.94f, size.height), strokeWidth = 2f)
         drawLine(Color.White.copy(alpha = 0.22f), Offset(size.width * 0.5f, base + 8f), Offset(size.width * 0.5f, size.height), strokeWidth = 2f)
     }
 }
@@ -429,7 +429,7 @@ private fun MainScreen(
                             colors = CardDefaults.cardColors(containerColor = Color(0xB8131B2D)),
                             border = androidx.compose.foundation.BorderStroke(1.dp, NeonBlue.copy(alpha = 0.45f))
                         ) {
-                            Text("DGANIAL ROLE PLAY  •  OPEN WORLD", Modifier.padding(horizontal = 15.dp, vertical = 8.dp), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                            Text("DGANIAL ROLE PLAY  •  OPEN WORLD", Modifier.padding(horizontal = 15.dp, vertical = 8.dp), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp)
                         }
                     }
                     Column(Modifier.width(218.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -501,7 +501,7 @@ private fun MainScreen(
                                 "news" -> "Пока новостей нет. Здесь будут появляться объявления о разработке, тестировании и запуске Dganial RP."
                                 "account" -> "ИГРОК: $username\nСТАТУС: выполнен локальный вход.\nПрофиль пока хранится на этом устройстве."
                                 "play" -> "Игровой сервер и мобильный игровой клиент ещё не подключены. Сейчас работает оболочка лаунчера и локальный профиль. Кнопка запуска станет активной после подключения игрового сервера."
-                                else -> "ОРИЕНТАЦИЯ: альбомная\nВЕРСИЯ: 0.4.0\nДополнительные параметры появятся в следующих обновлениях."
+                                else -> "ОРИЕНТАЦИЯ: альбомная\nВЕРСИЯ: 0.4.x\nДополнительные параметры появятся в следующих обновлениях."
                             },
                             color = TextMuted, fontSize = 13.sp, lineHeight = 20.sp
                         )
@@ -545,13 +545,13 @@ private fun HeroScene(modifier: Modifier = Modifier) {
         val w = size.width
         val h = size.height
         // Ночной городской горизонт и свет от витрин.
-        drawCircle(Color(0xFF3B3D92).copy(alpha = 0.23f), w * 0.34f, Offset(w * 0.52f, h * 0.32f))
+        drawCircle(Color(0xFFB38A50).copy(alpha = 0.08f), w * 0.34f, Offset(w * 0.52f, h * 0.32f))
         val skyline = listOf(0.08f, 0.17f, 0.11f, 0.21f, 0.13f, 0.18f, 0.1f, 0.2f)
         skyline.forEachIndexed { i, height ->
             val x = w * (i * 0.13f)
             drawRect(Color(0xFF111A30), Offset(x, h * (0.66f - height)), Size(w * 0.115f, h * height))
             for (r in 0..2) for (c in 0..1) {
-                drawRect(Color(0xFF54CDE0).copy(alpha = 0.32f), Offset(x + w * (0.025f + c * 0.045f), h * (0.69f - height + r * 0.055f)), Size(w * 0.012f, h * 0.025f))
+                drawRect(Color(0xFFB7A17D).copy(alpha = 0.12f), Offset(x + w * (0.025f + c * 0.045f), h * (0.69f - height + r * 0.055f)), Size(w * 0.012f, h * 0.025f))
             }
         }
         // Асфальт и перспектива дороги.
@@ -559,8 +559,8 @@ private fun HeroScene(modifier: Modifier = Modifier) {
             moveTo(0f, h * 0.68f); lineTo(w, h * 0.68f); lineTo(w, h); lineTo(0f, h); close()
         }
         drawPath(ground, Color(0xFF090E1B))
-        drawLine(Color(0xFF39BFD5).copy(alpha = 0.5f), Offset(w * 0.18f, h * 0.72f), Offset(w * 0.03f, h), 2f)
-        drawLine(Color(0xFF9B6CFF).copy(alpha = 0.55f), Offset(w * 0.82f, h * 0.72f), Offset(w * 0.97f, h), 2f)
+        drawLine(Color(0xFFB38A50).copy(alpha = 0.25f), Offset(w * 0.18f, h * 0.72f), Offset(w * 0.03f, h), 2f)
+        drawLine(Color(0xFF73889A).copy(alpha = 0.2f), Offset(w * 0.82f, h * 0.72f), Offset(w * 0.97f, h), 2f)
 
         // Спортивный седан на заднем плане — стилизованный, не фотография.
         val car = Path().apply {
@@ -603,7 +603,7 @@ private fun HeroScene(modifier: Modifier = Modifier) {
         drawArc(Color(0xFF252E43), 180f, 180f, false, Offset(cx - w * 0.06f, h * 0.32f), Size(w * 0.12f, h * 0.1f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.018f))
         drawRect(Color(0xFF182033), Offset(cx - w * 0.035f, h * 0.375f), Size(w * 0.07f, h * 0.018f))
         // Неоновая подсветка сцены.
-        drawLine(Color(0xFF35D6D0).copy(alpha = 0.6f), Offset(w * 0.12f, h * 0.84f), Offset(w * 0.88f, h * 0.84f), 1.5f)
+        drawLine(Color(0xFFB38A50).copy(alpha = 0.3f), Offset(w * 0.12f, h * 0.84f), Offset(w * 0.88f, h * 0.84f), 1.5f)
     }
 }
 
