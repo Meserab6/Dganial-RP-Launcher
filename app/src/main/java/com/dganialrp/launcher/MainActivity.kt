@@ -49,6 +49,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
@@ -535,25 +536,85 @@ private fun DganialInputField(
     keyboardType: KeyboardType = if (password) KeyboardType.Password else KeyboardType.Text,
     visible: Boolean = false, onToggleVisibility: (() -> Unit)? = null
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        readOnly = false,
-        label = { Text(label) },
-        placeholder = if (placeholder.isNotEmpty()) ({ Text(placeholder) }) else null,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        visualTransformation = if (password && !visible) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-        trailingIcon = if (onToggleVisibility != null) ({
-            TextButton(onClick = onToggleVisibility, contentPadding = PaddingValues(0.dp)) {
-                Text(if (visible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp)
+    var fieldValue by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value)) }
+    var focused by remember { mutableStateOf(false) }
+    var russian by remember { mutableStateOf(true) }
+    var shifted by remember { mutableStateOf(false) }
+    var symbols by remember { mutableStateOf(false) }
+    LaunchedEffect(value) {
+        if (value != fieldValue.text) fieldValue = fieldValue.copy(text = value, selection = androidx.compose.ui.text.TextRange(value.length))
+    }
+    fun insert(text: String) {
+        val left = minOf(fieldValue.selection.start, fieldValue.selection.end)
+        val right = maxOf(fieldValue.selection.start, fieldValue.selection.end)
+        val updated = fieldValue.text.replaceRange(left, right, text)
+        fieldValue = androidx.compose.ui.text.input.TextFieldValue(updated, androidx.compose.ui.text.TextRange(left + text.length))
+        onValueChange(updated)
+    }
+    fun backspace() {
+        val left = minOf(fieldValue.selection.start, fieldValue.selection.end)
+        val right = maxOf(fieldValue.selection.start, fieldValue.selection.end)
+        if (left != right) {
+            val updated = fieldValue.text.removeRange(left, right)
+            fieldValue = androidx.compose.ui.text.input.TextFieldValue(updated, androidx.compose.ui.text.TextRange(left))
+            onValueChange(updated)
+        } else if (left > 0) {
+            val updated = fieldValue.text.removeRange(left - 1, left)
+            fieldValue = androidx.compose.ui.text.input.TextFieldValue(updated, androidx.compose.ui.text.TextRange(left - 1))
+            onValueChange(updated)
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        OutlinedTextField(
+            value = fieldValue, onValueChange = { fieldValue = it; onValueChange(it.text) },
+            readOnly = customKeyboard, label = { Text(label) },
+            placeholder = if (placeholder.isNotEmpty()) ({ Text(placeholder) }) else null,
+            singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            visualTransformation = if (password && !visible) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+            trailingIcon = if (onToggleVisibility != null) ({
+                TextButton(onClick = onToggleVisibility, contentPadding = PaddingValues(0.dp)) {
+                    Text(if (visible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp)
+                }
+            }) else null,
+            modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+            colors = neonFieldColors()
+        )
+        if (customKeyboard && focused) {
+            val rows = if (symbols) listOf("1234567890", "@#$%&*-+()", "/:;!?.,'") else if (russian)
+                listOf("йцукенгшщзх", "фывапролджэ", "ячсмитьбю")
+            else listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
+            Column(Modifier.fillMaxWidth().background(Color(0xF00C111E), RoundedCornerShape(10.dp)).padding(5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("DGANIAL KEYBOARD", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    KeyboardKey(if (russian) "🇷🇺" else "🇬🇧", true, Modifier.width(42.dp)) { russian = !russian; symbols = false }
+                    KeyboardKey("⌄", true, Modifier.width(38.dp)) { focused = false }
+                }
+                rows.forEachIndexed { index, row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        if (index == 2 && !symbols) KeyboardKey(if (shifted) "⇧" else "↑", true, Modifier.weight(1.15f)) { shifted = !shifted }
+                        row.forEach { char ->
+                            val key = if (shifted && !symbols) char.uppercaseChar().toString() else char.toString()
+                            KeyboardKey(key, false, Modifier.weight(1f)) { insert(key); if (shifted) shifted = false }
+                        }
+                        if (index == 2) KeyboardKey("⌫", true, Modifier.weight(1.25f), ::backspace)
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    KeyboardKey(if (symbols) "АБВ" else "?123", true, Modifier.weight(1.25f)) { symbols = !symbols }
+                    KeyboardKey("ПРОБЕЛ", false, Modifier.weight(4f)) { insert(" ") }
+                    KeyboardKey("↵", true, Modifier.weight(1.25f)) { focused = false }
+                }
             }
-        }) else null,
-        modifier = Modifier.fillMaxWidth(),
-        colors = neonFieldColors()
-    )
+        }
+    }
 }
 
+@Composable
+private fun KeyboardKey(label: String, accent: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(modifier.height(31.dp).background(if (accent) Color(0xFF352752) else Color(0xFF202B40), RoundedCornerShape(6.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Text(label, color = if (accent) NeonCyan else Color.White, fontSize = if (label.length > 1) 9.sp else 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
 
 @Composable
 private fun neonFieldColors() = OutlinedTextFieldDefaults.colors(
@@ -907,7 +968,6 @@ private fun FullPageScreen(
     onBack: () -> Unit,
     onLogout: () -> Unit
 ) {
-    val keyboardSettingsContext = LocalContext.current
     val pageTitle = when (page) {
         "about" -> "О ПРОЕКТЕ"
         "news" -> "НОВОСТИ"
@@ -1023,31 +1083,15 @@ private fun FullPageScreen(
                         Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 Text("КЛАВИАТУРА", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                                Text(if (customKeyboard) "DGANIAL KEYBOARD" else "КЛАВИАТУРА ТЕЛЕФОНА", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(if (customKeyboard) "DGANIAL KEYBOARD" else "КЛАВИАТУРА ТЕЛЕФОНА", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                    Switch(checked = customKeyboard, onCheckedChange = { enabled ->
-                                        onCustomKeyboardChange(enabled)
-                                        keyboardSettingsContext.getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.showInputMethodPicker()
-                                    },
+                                    Column(Modifier.weight(1f)) {
+                                        Text(if (customKeyboard) "DGANIAL KEYBOARD" else "КЛАВИАТУРА ТЕЛЕФОНА", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text("Работает только внутри лаунчера. В других приложениях останется клавиатура телефона.", color = TextMuted, fontSize = 9.sp, lineHeight = 12.sp)
+                                    }
+                                    Switch(checked = customKeyboard, onCheckedChange = onCustomKeyboardChange,
                                         colors = SwitchDefaults.colors(checkedThumbColor = NeonCyan, checkedTrackColor = NeonPurple))
                                 }
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("СИСТЕМНАЯ", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                                    Text("DGANIAL", color = NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                                }
                                 Divider(color = Color.White.copy(alpha = 0.10f))
-                                Button(
-                                    onClick = {
-                                        keyboardSettingsContext.startActivity(android.content.Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                                    },
-                                    modifier = Modifier.fillMaxWidth().height(36.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF39275B)),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                                ) {
-                                    Text("НАСТРОИТЬ DGANIAL KEYBOARD В ANDROID", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                }
-                                Text("После включения выбери Dganial Keyboard в списке способов ввода. Затем она будет открываться как обычная системная клавиатура — без затемнения и с обработкой курсора.", color = TextMuted, fontSize = 9.sp, lineHeight = 12.sp)
                                 Text("БЕЗОПАСНОСТЬ", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
                                 Text("Смена пароля", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 DganialInputField(currentPassword, { currentPassword = it; securityMessage = "" }, "Текущий пароль", customKeyboard, password = true, visible = currentPasswordVisible, onToggleVisibility = { currentPasswordVisible = !currentPasswordVisible })
