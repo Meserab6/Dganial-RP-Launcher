@@ -14,6 +14,25 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Prepare custom launcher icon
+        run: |
+          mkdir -p app/src/main/res/drawable-nodpi
+          curl -fL --retry 3 --retry-delay 2 \\
+            "https://i.ibb.co/8DVdrp69/file-00000000652881f4baecc2e134330262.png" \\
+            -o "$RUNNER_TEMP/dganial-icon-source.png"
+          python -m pip install --quiet Pillow
+          python - <<'PY'
+          from PIL import Image, ImageOps
+          src = Image.open("$RUNNER_TEMP/dganial-icon-source.png").convert("RGBA")
+          w, h = src.size
+          side = min(w, h)
+          left = (w - side) // 2
+          top = (h - side) // 2
+          square = src.crop((left, top, left + side, top + side))
+          icon = ImageOps.fit(square, (512, 512), method=Image.Resampling.LANCZOS)
+          icon.save("app/src/main/res/drawable-nodpi/ic_launcher_photo.png", optimize=True)
+          print(f"Prepared square launcher icon from {w}x{h} source")
+          PY
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
