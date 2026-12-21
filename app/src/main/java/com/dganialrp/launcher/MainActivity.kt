@@ -293,37 +293,45 @@ private fun LoginScreen(
     Box(Modifier.fillMaxSize()) {
         CrmpBackground(Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Color(0xC9090D12)))
-        Row(
-            Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            Column(
-                Modifier.weight(1f).fillMaxHeight(),
-                verticalArrangement = Arrangement.SpaceBetween
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val compactLayout = maxWidth < 720.dp
+            Row(
+                Modifier.fillMaxSize().padding(
+                    horizontal = if (compactLayout) 14.dp else 26.dp,
+                    vertical = if (compactLayout) 10.dp else 18.dp
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = if (compactLayout) Arrangement.Center else Arrangement.spacedBy(24.dp)
             ) {
-                Column {
-                    Text("DGANIAL", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
-                    Text("ROLE PLAY  /  MOBILE WORLD", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp)
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text("ТВОЙ ГОРОД.", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
-                    Text("ТВОЯ ИСТОРИЯ.", color = NeonCyan, fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
-                    Text("Создай персонажа, найди своё место в городе и начни путь с нуля.", color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.size(7.dp).background(NeonCyan, RoundedCornerShape(50)))
-                        Text("ПРОЕКТ В РАЗРАБОТКЕ", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+                if (!compactLayout) {
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight(),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text("DGANIAL", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
+                            Text("ROLE PLAY  /  MOBILE WORLD", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp)
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Text("ТВОЙ ГОРОД.", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+                            Text("ТВОЯ ИСТОРИЯ.", color = NeonCyan, fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+                            Text("Создай персонажа, найди своё место в городе и начни путь с нуля.", color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                            Spacer(Modifier.height(8.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(Modifier.size(7.dp).background(NeonCyan, RoundedCornerShape(50)))
+                                Text("ПРОЕКТ В РАЗРАБОТКЕ", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+                            }
+                        }
+                        Text("DGANIAL RP  •  OFFICIAL LAUNCHER  •  v0.4.x", color = TextMuted.copy(alpha = 0.75f), fontSize = 10.sp, letterSpacing = 1.sp)
                     }
                 }
-                Text("DGANIAL RP  •  OFFICIAL LAUNCHER  •  v0.4.x", color = TextMuted.copy(alpha = 0.75f), fontSize = 10.sp, letterSpacing = 1.sp)
-            }
-            AnimatedVisibility(
-                visible = true,
-                enter = fadeIn(tween(520)) + slideInVertically(initialOffsetY = { it / 12 }, animationSpec = tween(520)) + scaleIn(initialScale = 0.96f, animationSpec = tween(520))
-            ) {
+                AnimatedVisibility(
+                    modifier = if (compactLayout) Modifier.fillMaxWidth() else Modifier.weight(1f),
+                    visible = true,
+                    enter = fadeIn(tween(520)) + slideInVertically(initialOffsetY = { it / 12 }, animationSpec = tween(520)) + scaleIn(initialScale = 0.96f, animationSpec = tween(520))
+                ) {
             Card(
-                modifier = Modifier.widthIn(min = 310.dp, max = 410.dp).fillMaxWidth(0.44f),
+                modifier = Modifier.fillMaxWidth().widthIn(min = 260.dp, max = 410.dp),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = Color(0xF018202A)),
                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF394653)),
@@ -439,6 +447,7 @@ private fun LoginScreen(
                     Spacer(Modifier.height(7.dp))
                     Text("ЗАЩИЩЁННЫЙ ЛОКАЛЬНЫЙ ПРОФИЛЬ", color = TextMuted.copy(alpha = 0.7f), fontSize = 10.sp, letterSpacing = 0.8.sp)
                 }
+            }
             }
             }
         }
