@@ -1241,12 +1241,95 @@ private fun FullPageScreen(
                     }
                 }
                 "about" -> {
-                    Text("СВОЙ МИР. СВОИ ПРАВИЛА.", color = NeonCyan, fontSize = 15.sp, fontWeight = FontWeight.Black)
-                    Spacer(Modifier.height(9.dp))
-                    Text("Dganial RP — самостоятельная мобильная RP-вселенная. Собственный игровой мир, ролевая система, экономика и развитие проекта находятся в разработке.", color = Color(0xFFD8DDE4), fontSize = 12.sp, lineHeight = 19.sp)
-                    Spacer(Modifier.height(17.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        InfoChip("КАРТА", "LARGE"); InfoChip("ГРАФИКА", "BALANCED"); InfoChip("КЛИЕНТ", "CUSTOM")
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Stretch
+                    ) {
+                        Card(
+                            Modifier.weight(1.25f),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x665C5C9B))
+                        ) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(15.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text("О ПРОЕКТЕ", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+                                Text(
+                                    "СВОЙ МИР. СВОИ ПРАВИЛА.",
+                                    color = Color.White,
+                                    fontSize = 18.sp,
+                                    lineHeight = 21.sp,
+                                    fontWeight = FontWeight.Black
+                                )
+                                Text(
+                                    "Dganial RP — проект мобильной ролевой игры. Мы готовим собственный игровой мир, в котором развитие персонажа и решения игрока станут основой истории.",
+                                    color = Color(0xFFD8DDE4),
+                                    fontSize = 11.sp,
+                                    lineHeight = 15.sp
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    InfoChip("КАРТА", "LARGE")
+                                    InfoChip("ГРАФИКА", "BALANCED")
+                                    InfoChip("КЛИЕНТ", "CUSTOM")
+                                }
+                            }
+                        }
+                        Column(
+                            Modifier.weight(0.9f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Card(
+                                shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x665C5C9B))
+                            ) {
+                                Column(
+                                    Modifier.fillMaxWidth().padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text("ТЕКУЩИЙ ЭТАП", color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Box(Modifier.size(7.dp).background(Color(0xFFFFB45C), RoundedCornerShape(50)))
+                                        Text("ПРЕДАЛЬФА", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                    }
+                                    Text("Разрабатывается", color = Color(0xFFD8DDE4), fontSize = 10.sp)
+                                }
+                            }
+                            Card(
+                                shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x3355DDEB))
+                            ) {
+                                Column(
+                                    Modifier.fillMaxWidth().padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Text("УЖЕ РАБОТАЕТ", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                                    Text("• Лаунчер и навигация", color = Color.White, fontSize = 10.sp)
+                                    Text("• Локальный аккаунт", color = Color.White, fontSize = 10.sp)
+                                    Text("• Настройки профиля", color = Color.White, fontSize = 10.sp)
+                                }
+                            }
+                            Card(
+                                shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x3355DDEB))
+                            ) {
+                                Column(
+                                    Modifier.fillMaxWidth().padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Text("ДАЛЬШЕ ПО ПЛАНУ", color = Color(0xFFB7A1FF), fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                                    Text("• Игровой клиент", color = Color.White, fontSize = 10.sp)
+                                    Text("• Серверная часть", color = Color.White, fontSize = 10.sp)
+                                    Text("• Тестирование", color = Color.White, fontSize = 10.sp)
+                                    Text("Эти функции ещё не подключены.", color = TextMuted, fontSize = 9.sp, lineHeight = 11.sp)
+                                }
+                            }
+                        }
                     }
                 }
                 "news" -> {
