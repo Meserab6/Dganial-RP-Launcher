@@ -1154,6 +1154,14 @@ private fun FullPageScreen(
                             Card(colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                     Text("СВЕДЕНИЯ ОБ АККАУНТЕ", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Text("Статус профиля", color = TextMuted, fontSize = 11.sp)
+                                        Text("АКТИВЕН", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                    }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Text("Тип аккаунта", color = TextMuted, fontSize = 11.sp)
+                                        Text("ЛОКАЛЬНЫЙ", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    }
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                         Text("Аккаунтов на этом устройстве", color = TextMuted, fontSize = 11.sp)
                                         Text(accountCount.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
