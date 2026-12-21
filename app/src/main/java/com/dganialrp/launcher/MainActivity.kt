@@ -1258,7 +1258,7 @@ private fun FullPageScreen(
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.Stretch
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Card(
                             Modifier.weight(1.25f),
