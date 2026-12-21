@@ -289,6 +289,8 @@ private fun LoginScreen(
     onRegister: (String, String) -> String
 ) {
     var confirmPassword by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+    var confirmPasswordVisible by remember { mutableStateOf(false) }
     var localRegisterError by remember { mutableStateOf("") }
     Box(Modifier.fillMaxSize()) {
         CrmpBackground(Modifier.fillMaxSize())
@@ -382,13 +384,20 @@ private fun LoginScreen(
                             OutlinedTextField(
                                 value = username, onValueChange = { onUsernameChange(it); localRegisterError = "" },
                                 label = { Text("Никнейм") }, placeholder = { Text("Например, Meserab6") },
-                                singleLine = true, modifier = Modifier.fillMaxWidth(), colors = neonFieldColors()
+                                singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                                modifier = Modifier.fillMaxWidth(), colors = neonFieldColors()
                             )
                             Spacer(Modifier.height(8.dp))
                             OutlinedTextField(
                                 value = password, onValueChange = { onPasswordChange(it); localRegisterError = "" },
                                 label = { Text("Пароль") }, singleLine = true,
-                                visualTransformation = PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
+                                trailingIcon = {
+                                    TextButton(onClick = { passwordVisible = !passwordVisible }, contentPadding = PaddingValues(0.dp)) {
+                                        Text(if (passwordVisible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp)
+                                    }
+                                },
                                 modifier = Modifier.fillMaxWidth(), colors = neonFieldColors()
                             )
                             if (screen == "register") {
@@ -396,7 +405,13 @@ private fun LoginScreen(
                                 OutlinedTextField(
                                     value = confirmPassword, onValueChange = { confirmPassword = it; localRegisterError = "" },
                                     label = { Text("Повтори пароль") }, singleLine = true,
-                                    visualTransformation = PasswordVisualTransformation(),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                    visualTransformation = if (confirmPasswordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
+                                    trailingIcon = {
+                                        TextButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }, contentPadding = PaddingValues(0.dp)) {
+                                            Text(if (confirmPasswordVisible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp)
+                                        }
+                                    },
                                     modifier = Modifier.fillMaxWidth(), colors = neonFieldColors()
                                 )
                             }
@@ -856,6 +871,9 @@ private fun FullPageScreen(
     var currentPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var repeatPassword by remember { mutableStateOf("") }
+    var currentPasswordVisible by remember { mutableStateOf(false) }
+    var newPasswordVisible by remember { mutableStateOf(false) }
+    var repeatPasswordVisible by remember { mutableStateOf(false) }
     var securityMessage by remember { mutableStateOf("") }
     var changingPassword by remember { mutableStateOf(false) }
     val passwordScope = rememberCoroutineScope()
@@ -959,11 +977,15 @@ private fun FullPageScreen(
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 Text("БЕЗОПАСНОСТЬ", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
                                 Text("Смена пароля", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                OutlinedTextField(currentPassword, { currentPassword = it; securityMessage = "" }, label = { Text("Текущий пароль") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), colors = neonFieldColors())
-                                OutlinedTextField(newPassword, { newPassword = it; securityMessage = "" }, label = { Text("Новый пароль") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), colors = neonFieldColors())
-                                OutlinedTextField(repeatPassword, { repeatPassword = it; securityMessage = "" }, label = { Text("Повтори новый пароль") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), colors = neonFieldColors())
+                                OutlinedTextField(currentPassword, { currentPassword = it; securityMessage = "" }, label = { Text("Текущий пароль") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), visualTransformation = if (currentPasswordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { currentPasswordVisible = !currentPasswordVisible }, contentPadding = PaddingValues(0.dp)) { Text(if (currentPasswordVisible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp) } }, modifier = Modifier.fillMaxWidth(), colors = neonFieldColors())
+                                OutlinedTextField(newPassword, { newPassword = it; securityMessage = "" }, label = { Text("Новый пароль") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), visualTransformation = if (newPasswordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { newPasswordVisible = !newPasswordVisible }, contentPadding = PaddingValues(0.dp)) { Text(if (newPasswordVisible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp) } }, modifier = Modifier.fillMaxWidth(), colors = neonFieldColors())
+                                OutlinedTextField(repeatPassword, { repeatPassword = it; securityMessage = "" }, label = { Text("Повтори новый пароль") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), visualTransformation = if (repeatPasswordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { repeatPasswordVisible = !repeatPasswordVisible }, contentPadding = PaddingValues(0.dp)) { Text(if (repeatPasswordVisible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp) } }, modifier = Modifier.fillMaxWidth(), colors = neonFieldColors())
                                 Button(onClick = {
-                                    if (newPassword != repeatPassword) {
+                                    if (currentPassword.isBlank() || newPassword.isBlank() || repeatPassword.isBlank()) {
+                                        securityMessage = "Заполни все поля пароля"
+                                    } else if (newPassword.length < 6) {
+                                        securityMessage = "Новый пароль должен содержать минимум 6 символов"
+                                    } else if (newPassword != repeatPassword) {
                                         securityMessage = "Новые пароли не совпадают"
                                     } else if (changingPassword) {
                                         securityMessage = "Подожди, проверяем пароль"
