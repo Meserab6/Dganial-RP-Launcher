@@ -17,13 +17,14 @@ jobs:
       - name: Prepare custom launcher icon
         run: |
           mkdir -p app/src/main/res/drawable-nodpi
-          curl -fL --retry 3 --retry-delay 2 \\
-            "https://i.ibb.co/8DVdrp69/file-00000000652881f4baecc2e134330262.png" \\
+          curl -fL --retry 3 --retry-delay 2 \
+            "https://i.ibb.co/8DVdrp69/file-00000000652881f4baecc2e134330262.png" \
             -o "$RUNNER_TEMP/dganial-icon-source.png"
           python -m pip install --quiet Pillow
           python - <<'PY'
           from PIL import Image, ImageOps
-          import os\nsrc = Image.open(os.path.join(os.environ["RUNNER_TEMP"], "dganial-icon-source.png")).convert("RGBA")
+          import os
+          src = Image.open(os.path.join(os.environ["RUNNER_TEMP"], "dganial-icon-source.png")).convert("RGBA")
           w, h = src.size
           side = min(w, h)
           left = (w - side) // 2
