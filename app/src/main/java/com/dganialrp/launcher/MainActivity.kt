@@ -12,6 +12,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.graphicsLayer
 import java.security.MessageDigest
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
 import java.util.UUID
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -70,31 +72,41 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enterImmersiveMode()
         val prefs = getSharedPreferences("dganial_auth", Context.MODE_PRIVATE)
-        seedTestAccount(prefs)
         setContent { DganialLauncher(prefs) }
     }
 }
 
-private fun hash(password: String, salt: String): String {
+private const val PASSWORD_HASH_VERSION = "pbkdf2_sha256_v1"
+private const val PASSWORD_HASH_ITERATIONS = 120_000
+
+private fun legacyHash(password: String, salt: String): String {
     val bytes = MessageDigest.getInstance("SHA-256").digest((salt + password).toByteArray(Charsets.UTF_8))
     return bytes.joinToString("") { "%02x".format(it) }
 }
 
-private fun seedTestAccount(prefs: android.content.SharedPreferences) {
-    if (!prefs.getBoolean("seeded", false)) {
-        val salt = "DganialRP-local-test-v1"
-        prefs.edit()
-            .putString("user_Meserab6_salt", salt)
-            .putString("user_Meserab6_hash", hash("adm123123", salt))
-            .putBoolean("seeded", true)
-            .apply()
+private fun hash(password: String, salt: String): String {
+    val spec = PBEKeySpec(password.toCharArray(), salt.toByteArray(Charsets.UTF_8), PASSWORD_HASH_ITERATIONS, 256)
+    return try {
+        val bytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        bytes.joinToString("") { "%02x".format(it) }
+    } finally {
+        spec.clearPassword()
     }
 }
 
 private fun validUser(prefs: android.content.SharedPreferences, username: String, password: String): Boolean {
     val salt = prefs.getString("user_${username}_salt", null) ?: return false
     val expected = prefs.getString("user_${username}_hash", null) ?: return false
-    return MessageDigest.isEqual(expected.toByteArray(), hash(password, salt).toByteArray())
+    val version = prefs.getString("user_${username}_hash_version", null)
+    val candidate = if (version == PASSWORD_HASH_VERSION) hash(password, salt) else legacyHash(password, salt)
+    val valid = MessageDigest.isEqual(expected.toByteArray(Charsets.UTF_8), candidate.toByteArray(Charsets.UTF_8))
+    if (valid && version != PASSWORD_HASH_VERSION) {
+        prefs.edit()
+            .putString("user_${username}_hash", hash(password, salt))
+            .putString("user_${username}_hash_version", PASSWORD_HASH_VERSION)
+            .apply()
+    }
+    return valid
 }
 
 @Composable
@@ -160,6 +172,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                                 prefs.edit()
                                     .putString("user_${cleanName}_salt", salt)
                                     .putString("user_${cleanName}_hash", hash(newPassword, salt))
+                                    .putString("user_${cleanName}_hash_version", PASSWORD_HASH_VERSION)
                                     .apply()
                                 username = cleanName
                                 prefs.edit().putString("logged_in_user", cleanName).apply()
@@ -190,6 +203,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                                 prefs.edit()
                                     .putString("user_${username}_salt", salt)
                                     .putString("user_${username}_hash", hash(next, salt))
+                                    .putString("user_${username}_hash_version", PASSWORD_HASH_VERSION)
                                     .apply()
                                 ""
                             }
