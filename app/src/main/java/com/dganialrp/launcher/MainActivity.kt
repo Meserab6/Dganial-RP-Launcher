@@ -391,7 +391,7 @@ private fun LoginScreen(
                             Spacer(Modifier.height(13.dp))
                             DganialInputField(
                                 value = username, onValueChange = { onUsernameChange(it); localRegisterError = "" },
-                                label = "Никнейм", placeholder = "Например, Meserab6",
+                                label = "Никнейм", placeholder = "Например, Nick_Name",
                                 customKeyboard = customKeyboard, password = false,
                                 keyboardType = KeyboardType.Ascii
                             )
@@ -403,6 +403,8 @@ private fun LoginScreen(
                                 onToggleVisibility = { passwordVisible = !passwordVisible }
                             )
                             if (screen == "register") {
+                                PasswordStrengthIndicator(password)
+                            }
                                 Spacer(Modifier.height(8.dp))
                                 DganialInputField(
                                     value = confirmPassword, onValueChange = { confirmPassword = it; localRegisterError = "" },
@@ -412,8 +414,22 @@ private fun LoginScreen(
                                 )
                             }
                             if (error.isNotEmpty() || localRegisterError.isNotEmpty()) {
-                                Spacer(Modifier.height(6.dp))
-                                Text(localRegisterError.ifEmpty { error }, color = Color(0xFFFF788B), fontSize = 10.sp)
+                                Spacer(Modifier.height(7.dp))
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(9.dp),
+                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF351B2A)),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x99FF788B))
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("!", color = Color(0xFFFF9AAA), fontWeight = FontWeight.Black, fontSize = 14.sp)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(localRegisterError.ifEmpty { error }, color = Color(0xFFFFB7C2), fontSize = 10.sp, lineHeight = 13.sp)
+                                    }
+                                }
                             }
                             Spacer(Modifier.height(12.dp))
                             Button(
@@ -460,6 +476,40 @@ private fun LoginScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PasswordStrengthIndicator(password: String) {
+    val score = listOf(
+        password.length >= 8,
+        password.any { it.isLowerCase() } && password.any { it.isUpperCase() },
+        password.any { it.isDigit() },
+        password.any { !it.isLetterOrDigit() }
+    ).count { it }
+    val label = when {
+        password.isEmpty() -> "Используй от 8 символов для надёжного пароля"
+        score <= 1 -> "Слабый пароль"
+        score == 2 -> "Средний пароль"
+        score == 3 -> "Хороший пароль"
+        else -> "Надёжный пароль"
+    }
+    val tint = when {
+        score <= 1 -> Color(0xFFFF788B)
+        score == 2 -> Color(0xFFFFC56B)
+        score == 3 -> NeonCyan
+        else -> Color(0xFF75E6A5)
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            repeat(4) { index ->
+                Box(
+                    Modifier.weight(1f).height(4.dp)
+                        .background(if (index < score) tint else Color(0xFF394653), RoundedCornerShape(50))
+                )
+            }
+        }
+        Text(label, color = if (password.isEmpty()) TextMuted else tint, fontSize = 9.sp)
     }
 }
 
