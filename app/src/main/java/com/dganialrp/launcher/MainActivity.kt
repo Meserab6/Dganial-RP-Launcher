@@ -43,6 +43,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -143,17 +148,26 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     fun setCustomKeyboard(enabled: Boolean) { customKeyboard = enabled; prefs.edit().putBoolean("custom_keyboard", enabled).apply() }
     val context = LocalContext.current
     val launcherScope = rememberCoroutineScope()
+    var pendingAvatarUri by remember { mutableStateOf<Uri?>(null) }
     val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null && username.isNotBlank()) {
-            val selectedUsername = username
-            launcherScope.launch {
-                val savedUri = saveAvatarToAppStorage(context, uri, selectedUsername)
-                if (savedUri != null) {
-                    prefs.edit().putString("avatar_uri_$selectedUsername", savedUri).apply()
-                    page = "account"
+        if (uri != null && username.isNotBlank()) pendingAvatarUri = uri
+    }
+    pendingAvatarUri?.let { sourceUri ->
+        AvatarCropDialog(
+            sourceUri = sourceUri,
+            onCancel = { pendingAvatarUri = null },
+            onConfirm = { croppedBitmap ->
+                val selectedUsername = username
+                launcherScope.launch {
+                    val savedUri = saveAvatarToAppStorage(context, croppedBitmap, selectedUsername)
+                    if (savedUri != null) {
+                        prefs.edit().putString("avatar_uri_$selectedUsername", savedUri).apply()
+                        page = "account"
+                    }
+                    pendingAvatarUri = null
                 }
             }
-        }
+        )
     }
     val background = Brush.linearGradient(
         colors = listOf(Color(0xFF090D12), Color(0xFF151D26), Color(0xFF20163A))
@@ -1059,24 +1073,95 @@ private fun SocialLinkButton(label: String) {
     }
 }
 
-private suspend fun saveAvatarToAppStorage(context: Context, source: Uri, username: String): String? = withContext(Dispatchers.IO) {
+private suspend fun saveAvatarToAppStorage(context: Context, bitmap: android.graphics.Bitmap, username: String): String? = withContext(Dispatchers.IO) {
     try {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.contentResolver.openInputStream(source)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
-        var sample = 1
-        while (bounds.outWidth / sample > 640 || bounds.outHeight / sample > 640) sample *= 2
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        val bitmap = context.contentResolver.openInputStream(source)?.use { BitmapFactory.decodeStream(it, null, options) }
-            ?: return@withContext null
         val safeName = username.replace(Regex("[^A-Za-z0-9_]"), "_")
         val target = File(context.filesDir, "avatar_$safeName.jpg")
-        target.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 86, it) }
-        bitmap.recycle()
+        target.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
         Uri.fromFile(target).toString()
-    } catch (_: Exception) {
-        null
+    } catch (_: Exception) { null }
+}
+
+@Composable
+private fun AvatarCropDialog(
+    sourceUri: Uri,
+    onCancel: () -> Unit,
+    onConfirm: (android.graphics.Bitmap) -> Unit
+) {
+    val context = LocalContext.current
+    var sourceBitmap by remember(sourceUri) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var zoom by remember(sourceUri) { mutableFloatStateOf(1f) }
+    var pan by remember(sourceUri) { mutableStateOf(Offset.Zero) }
+    LaunchedEffect(sourceUri) {
+        sourceBitmap = withContext(Dispatchers.IO) {
+            try {
+                context.contentResolver.openInputStream(sourceUri)?.use { BitmapFactory.decodeStream(it) }
+            } catch (_: Exception) { null }
+        }
     }
+    AlertDialog(
+        onDismissRequest = onCancel,
+        containerColor = Color(0xFF151B2A),
+        title = { Text("Настройка аватара", color = Color.White, fontWeight = FontWeight.Black) },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Передвигай фото и меняй масштаб двумя пальцами. В круг попадёт аватар.", color = TextMuted, fontSize = 12.sp)
+                val bmp = sourceBitmap
+                if (bmp != null) {
+                    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp))) {
+                        val side = constraints.maxWidth.toFloat()
+                        val baseScale = maxOf(side / bmp.width, side / bmp.height)
+                        Canvas(
+                            Modifier.fillMaxSize()
+                                .pointerInput(bmp, zoom, pan) {
+                                    detectTransformGestures { _, delta, scaleChange, _ ->
+                                        zoom = (zoom * scaleChange).coerceIn(1f, 5f)
+                                        pan = Offset(
+                                            (pan.x + delta.x).coerceIn(-side * 2f, side * 2f),
+                                            (pan.y + delta.y).coerceIn(-side * 2f, side * 2f)
+                                        )
+                                    }
+                                }
+                        ) {
+                            val w = bmp.width * baseScale * zoom
+                            val h = bmp.height * baseScale * zoom
+                            drawImage(
+                                bmp.asImageBitmap(),
+                                dstOffset = IntOffset(((size.width - w) / 2f + pan.x).toInt(), ((size.height - h) / 2f + pan.y).toInt()),
+                                dstSize = IntSize(w.toInt(), h.toInt())
+                            )
+                            drawRect(Color.Black.copy(alpha = 0.48f))
+                            drawCircle(Color.Transparent, radius = size.minDimension * 0.49f, center = center)
+                            drawCircle(Color.White.copy(alpha = 0.9f), radius = size.minDimension * 0.49f, center = center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("МАСШТАБ", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Slider(value = zoom, onValueChange = { zoom = it }, valueRange = 1f..5f, modifier = Modifier.weight(1f))
+                    }
+                } else {
+                    Text("Не удалось открыть фотографию.", color = Color(0xFFFF9AAA))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = sourceBitmap != null,
+                onClick = {
+                    val bmp = sourceBitmap ?: return@TextButton
+                    val baseScale = maxOf(480f / bmp.width, 480f / bmp.height)
+                    val scale = baseScale * zoom
+                    val cropSize = (480f / scale).toInt().coerceIn(1, minOf(bmp.width, bmp.height))
+                    val centerX = (bmp.width / 2f - pan.x / scale).toInt()
+                    val centerY = (bmp.height / 2f - pan.y / scale).toInt()
+                    val left = (centerX - cropSize / 2).coerceIn(0, bmp.width - cropSize)
+                    val top = (centerY - cropSize / 2).coerceIn(0, bmp.height - cropSize)
+                    onConfirm(android.graphics.Bitmap.createBitmap(bmp, left, top, cropSize, cropSize))
+                }
+            ) { Text("СОХРАНИТЬ", color = NeonCyan, fontWeight = FontWeight.Bold) }
+        },
+        dismissButton = { TextButton(onClick = onCancel) { Text("ОТМЕНА", color = TextMuted) } }
+    )
 }
 
 @Composable
