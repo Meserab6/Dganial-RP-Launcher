@@ -109,7 +109,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                     },
                     onRegister = { newName, newPassword ->
                         val cleanName = newName.trim()
-                        when {
+                        val result = when {
                             !cleanName.matches(Regex("[A-Za-z0-9_]{3,20}")) -> "Ник: 3–20 символов, латиница, цифры или _"
                             newPassword.length < 6 -> "Пароль должен содержать минимум 6 символов"
                             prefs.contains("user_${cleanName}_salt") -> "Этот ник уже занят"
@@ -127,6 +127,8 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                                 ""
                             }
                         }
+                        error = result
+                        result
                     }
                 )
             } else {
@@ -160,6 +162,7 @@ private fun LoginScreen(
     onRegister: (String, String) -> String
 ) {
     var confirmPassword by remember { mutableStateOf("") }
+    var localRegisterError by remember { mutableStateOf("") }
     Box(Modifier.fillMaxSize()) {
         GameBackdrop()
         Column(
@@ -244,24 +247,19 @@ private fun LoginScreen(
                                     colors = neonFieldColors()
                                 )
                             }
-                            if (error.isNotEmpty()) {
+                            if (error.isNotEmpty() || localRegisterError.isNotEmpty()) {
                                 Spacer(Modifier.height(7.dp))
-                                Text(error, color = Color(0xFFFF788B), fontSize = 11.sp)
+                                Text(localRegisterError.ifEmpty { error }, color = Color(0xFFFF788B), fontSize = 11.sp)
                             }
                             Spacer(Modifier.height(14.dp))
                             Button(
                                 onClick = {
                                     if (screen == "login") onLogin()
                                     else if (password != confirmPassword) {
-                                        onChoose("register")
+                                        localRegisterError = "Пароли не совпадают"
                                     } else {
-                                        val result = onRegister(username, password)
-                                        if (result.isNotEmpty()) {
-                                            // Validation feedback is displayed below.
-                                            registerErrorBridge = result
-                                        } else {
-                                            registerErrorBridge = ""
-                                        }
+                                        localRegisterError = ""
+                                        onRegister(username, password)
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth().height(49.dp),
@@ -269,9 +267,6 @@ private fun LoginScreen(
                                 colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
                             ) {
                                 Text(if (screen == "login") "ВОЙТИ" else "СОЗДАТЬ АККАУНТ", fontWeight = FontWeight.ExtraBold, letterSpacing = 1.3.sp)
-                            }
-                            if (screen == "register" && password != confirmPassword && confirmPassword.isNotEmpty()) {
-                                Text("Пароли не совпадают", color = Color(0xFFFF788B), fontSize = 11.sp)
                             }
                             Spacer(Modifier.height(8.dp))
                             TextButton(onClick = onBack) { Text("←  НАЗАД", color = NeonCyan, fontWeight = FontWeight.Bold) }
@@ -285,7 +280,6 @@ private fun LoginScreen(
     }
 }
 
-private var registerErrorBridge: String = ""
 
 @Composable
 private fun GameBackdrop() {
