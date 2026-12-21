@@ -343,25 +343,15 @@ private fun LoginScreen(
                 Column(
                     Modifier
                         .padding(horizontal = 22.dp, vertical = 10.dp)
-                        .heightIn(max = 290.dp)
+                        .heightIn(max = (maxHeight - 20.dp).coerceAtLeast(240.dp))
                         .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.Start
                 ) {
                     Text("АККАУНТ ИГРОКА", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
                     Spacer(Modifier.height(5.dp))
-                    AnimatedContent(
-                        targetState = screen,
-                        transitionSpec = {
-                            (fadeIn(tween(220, delayMillis = 180)) +
-                                slideInHorizontally(
-                                    initialOffsetX = { it / 18 },
-                                    animationSpec = tween(220, delayMillis = 180)
-                                )) togetherWith fadeOut(tween(160))
-                        },
-                        contentAlignment = Alignment.TopStart,
-                        label = "auth-screen-transition"
-                    ) { animatedScreen ->
-                    when (animatedScreen) {
+                    // Render one auth state at a time; do not keep outgoing and incoming
+                    // layouts alive together on the constrained welcome screen.
+                    when (screen) {
                         "welcome" -> {
                             Text("Добро пожаловать", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
                             Text("Войди в профиль или создай новый аккаунт.", color = TextMuted, fontSize = 11.sp)
@@ -449,7 +439,6 @@ private fun LoginScreen(
                                 Text("←  К ВЫБОРУ", color = TextMuted, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                             }
                         }
-                    }
                     }
                     Spacer(Modifier.height(7.dp))
                     Text("ЗАЩИЩЁННЫЙ ЛОКАЛЬНЫЙ ПРОФИЛЬ", color = TextMuted.copy(alpha = 0.7f), fontSize = 10.sp, letterSpacing = 0.8.sp)
