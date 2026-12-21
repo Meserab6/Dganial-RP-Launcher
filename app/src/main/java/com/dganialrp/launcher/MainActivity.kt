@@ -62,7 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.TextRange
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -647,7 +647,7 @@ private fun DganialInputField(
                                     Text("ГОТОВО", color = Color.White, fontSize = 10.sp)
                                 }
                             }
-                            val rows = if (symbols) listOf("1234567890", "@#$%&*-+()", "/:;!?.,'\\"")
+                            val rows = if (symbols) listOf("1234567890", "@#$%&*-+()", "/:;!?.,'\"")
                                 else if (language == "РУС") listOf("ЙЦУКЕНГШЩЗХ", "ФЫВАПРОЛДЖЭ", "ЯЧСМИТЬБЮ")
                                 else listOf("QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM")
                             rows.forEachIndexed { index, row ->
