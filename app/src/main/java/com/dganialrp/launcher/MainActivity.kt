@@ -296,6 +296,8 @@ private fun LoginScreen(
                                 border = androidx.compose.foundation.BorderStroke(1.dp, NeonCyan),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = NeonCyan)
                             ) { Text("СОЗДАТЬ АККАУНТ", fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp) }
+                            Spacer(Modifier.height(9.dp))
+                            SocialAuthPlaceholder()
                         }
                         else -> {
                             Text(if (screen == "login") "С возвращением" else "Новый персонаж", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
@@ -337,6 +339,8 @@ private fun LoginScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
                             ) { Text(if (screen == "login") "ВОЙТИ" else "ЗАРЕГИСТРИРОВАТЬСЯ", fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp) }
+                            Spacer(Modifier.height(5.dp))
+                            SocialAuthPlaceholder()
                             TextButton(
                                 onClick = {
                                     localRegisterError = ""
@@ -366,6 +370,30 @@ private fun LoginScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SocialAuthPlaceholder() {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("ИЛИ ЧЕРЕЗ СОЦСЕТЬ", color = TextMuted, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(
+                onClick = { },
+                enabled = false,
+                modifier = Modifier.weight(1f).height(32.dp),
+                contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp),
+                shape = RoundedCornerShape(8.dp)
+            ) { Text("Google · скоро", fontSize = 8.sp) }
+            OutlinedButton(
+                onClick = { },
+                enabled = false,
+                modifier = Modifier.weight(1f).height(32.dp),
+                contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp),
+                shape = RoundedCornerShape(8.dp)
+            ) { Text("Apple ID · скоро", fontSize = 8.sp) }
+        }
+        Text("Потребуется подключение защищённой серверной авторизации.", color = TextMuted, fontSize = 7.sp, lineHeight = 9.sp)
     }
 }
 
