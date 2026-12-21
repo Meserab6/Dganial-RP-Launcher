@@ -23,21 +23,54 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Build debug APK
-        run: gradle assembleDebug
-      - name: Upload APK
+
+      - name: Prepare persistent signing key
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/dganial-release.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/dganial-release.jks" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build signed release APK
+        if: steps.signing.outputs.enabled == 'true'
+        run: gradle assembleRelease -PVERSION_CODE=${{ github.run_number }} -PVERSION_NAME=0.3.${{ github.run_number }}
+
+      - name: Build temporary debug APK
+        if: steps.signing.outputs.enabled != 'true'
+        run: gradle assembleDebug -PVERSION_CODE=${{ github.run_number }} -PVERSION_NAME=0.3.${{ github.run_number }}
+
+      - name: Prepare APK for download
+        run: |
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/Dganial-RP.apk
+          else
+            cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/Dganial-RP.apk
+          fi
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Dganial-RP-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Dganial-RP
+          path: app/build/outputs/apk/Dganial-RP.apk
           if-no-files-found: error
-      - name: Rename APK for website
-        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Dganial-RP.apk
+
       - name: Publish APK release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: launcher-${{ github.run_number }}
           name: Dganial RP build ${{ github.run_number }}
-          files: app/build/outputs/apk/debug/Dganial-RP.apk
+          files: app/build/outputs/apk/Dganial-RP.apk
           make_latest: true
-          body: "Автоматическая сборка лаунчера Dganial RP."
+          body: "Автоматическая сборка лаунчера Dganial RP. Если постоянный ключ подписи ещё не добавлен в Secrets, это временная отладочная сборка."
