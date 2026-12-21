@@ -29,11 +29,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val NeonPurple = Color(0xFFD3A65B)
-private val NeonBlue = Color(0xFF65758A)
-private val NeonCyan = Color(0xFFE0BC7A)
-private val TextMuted = Color(0xFFA5AFBA)
-private val Panel = Color(0xF018202A)
+private val NeonPurple = Color(0xFFD94351)
+private val NeonBlue = Color(0xFF697584)
+private val NeonCyan = Color(0xFFFF7883)
+private val TextMuted = Color(0xFF9AA4B2)
+private val Panel = Color(0xF0161B23)
 
 class MainActivity : ComponentActivity() {
     @Suppress("DEPRECATION")
@@ -372,117 +372,115 @@ private fun neonFieldColors() = OutlinedTextFieldDefaults.colors(
 )
 
 @Composable
-private fun MainScreen(
-    username: String,
-    page: String,
-    onPage: (String) -> Unit,
-    onLogout: () -> Unit
-) {
+private fun MainScreen(username: String, page: String, onPage: (String) -> Unit, onLogout: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         GameBackdrop()
-        Box(Modifier.fillMaxSize().background(Color(0xB8090D12)))
-        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column {
-                    Text("DGANIAL", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 3.2.sp)
-                    Text("ROLE PLAY  /  MOBILE WORLD", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xD9080A0E), Color(0xE9090C12), Color(0xF2080A0E)))))
+        if (page != "home") {
+            FullPageScreen(page, username, { onPage("home") }, onLogout)
+        } else {
+            Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 13.dp)) {
+                Row(Modifier.fillMaxWidth().height(43.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text("DGANIAL", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 3.4.sp)
+                        Text("ROLE PLAY  /  MOBILE WORLD", color = NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+                    }
+                    Spacer(Modifier.width(26.dp))
+                    Box(Modifier.background(Color(0xCC28171D), RoundedCornerShape(20.dp)).padding(horizontal = 11.dp, vertical = 6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.size(6.dp).background(Color(0xFFFF6874), RoundedCornerShape(50)))
+                            Text("ПРОЕКТ В РАЗРАБОТКЕ", color = Color(0xFFFFA0A8), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text("ИГРОК", color = TextMuted, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                        Text(username, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.width(9.dp))
+                    Box(Modifier.size(34.dp).background(Color(0xFF672B35), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                        Text(username.take(1).uppercase(), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black)
+                    }
+                    TextButton(onClick = onLogout, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
+                        Text("ВЫЙТИ", color = Color(0xFFFF8790), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
-                Spacer(Modifier.weight(1f))
-                Column(horizontalAlignment = Alignment.End) {
-                    Text("ПРОФИЛЬ ИГРОКА", color = TextMuted, fontSize = 8.sp, letterSpacing = 1.sp)
-                    Text(username, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.width(13.dp))
-                Box(Modifier.size(36.dp).background(Color(0xFF303A43), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
-                    Text(username.take(1).uppercase(), color = NeonCyan, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.width(10.dp))
-                TextButton(onClick = onLogout) { Text("ВЫЙТИ", color = Color(0xFFE39A91), fontWeight = FontWeight.Bold, fontSize = 10.sp) }
-            }
-            Spacer(Modifier.height(12.dp))
-            if (page == "home") {
+                Spacer(Modifier.height(9.dp))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.10f)))
+                Spacer(Modifier.height(11.dp))
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Column(
-                        Modifier.width(148.dp).fillMaxHeight(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text("НАВИГАЦИЯ", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                        LauncherNavItem("⌂", "Главная", page == "home") { onPage("home") }
-                        LauncherNavItem("▣", "О проекте", page == "about") { onPage("about") }
-                        LauncherNavItem("◉", "Новости", page == "news") { onPage("news") }
-                        LauncherNavItem("♙", "Аккаунт", page == "account") { onPage("account") }
-                        LauncherNavItem("⚙", "Настройки", page == "settings") { onPage("settings") }
-                        LauncherNavItem("▶", "Играть", page == "play") { onPage("play") }
+                    Column(Modifier.width(145.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("МЕНЮ ЛАУНЧЕРА", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                        LauncherNavItem("⌂", "Главная", true) { onPage("home") }
+                        LauncherNavItem("▣", "О проекте") { onPage("about") }
+                        LauncherNavItem("◉", "Новости") { onPage("news") }
+                        LauncherNavItem("♙", "Аккаунт") { onPage("account") }
+                        LauncherNavItem("⚙", "Настройки") { onPage("settings") }
                         Spacer(Modifier.weight(1f))
+                        Text("DGANIAL RP  •  0.4.x", color = TextMuted.copy(alpha = 0.65f), fontSize = 7.sp, letterSpacing = 0.6.sp)
                     }
-                    Box(Modifier.weight(1f).fillMaxHeight()) {
-                        Column(
-                            Modifier.align(Alignment.TopStart).padding(top = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text("ГОРОД ЖДЁТ ТЕБЯ", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
-                            Text("ТВОЯ ИСТОРИЯ НАЧИНАЕТСЯ ЗДЕСЬ", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                        }
-                        Column(
-                            Modifier.align(Alignment.BottomStart).padding(bottom = 4.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text("СООБЩЕСТВО DGANIAL RP", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                SocialLinkButton("VK")
-                                SocialLinkButton("TELEGRAM")
-                                SocialLinkButton("DISCORD")
-                                SocialLinkButton("YOUTUBE")
-                            }
-                            Text("DGANIAL ROLE PLAY  •  OPEN WORLD", color = Color.White.copy(alpha = 0.75f), fontSize = 8.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp)
-                        }
-                    }
-                    Column(Modifier.width(218.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Card(
-                            Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xF018202A)),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF394653))
-                        ) {
-                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("СОСТОЯНИЕ ПРОЕКТА", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.size(7.dp).background(Color(0xFFFFC45C), RoundedCornerShape(50)))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("РАЗРАБОТКА", color = Color(0xFFFFC45C), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        Text("ТВОЯ ИСТОРИЯ НАЧИНАЕТСЯ ЗДЕСЬ", color = NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+                        Spacer(Modifier.height(3.dp))
+                        Text("ГОРОД ЖДЁТ.", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black, letterSpacing = 0.6.sp)
+                        Text("ТВОЙ ХОД.", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black, letterSpacing = 0.6.sp)
+                        Spacer(Modifier.height(7.dp))
+                        Text("Создай персонажа, выбери свой путь и стань частью нового RP-мира.", color = Color(0xFFB8C0CA), fontSize = 10.sp, lineHeight = 15.sp)
+                        Spacer(Modifier.weight(1f))
+                        Card(Modifier.fillMaxWidth().height(84.dp), shape = RoundedCornerShape(13.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xD91B2029)),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x66D94351))) {
+                            Row(Modifier.fillMaxSize().padding(horizontal = 13.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text("DGANIAL ROLE PLAY", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                                    Text("Большой мир. Новые возможности.", color = TextMuted, fontSize = 8.sp)
+                                    Text("МОБИЛЬНЫЙ ПРОЕКТ", color = NeonCyan, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                                 }
-                                Text("Игровой сервер готовится к запуску.", color = TextMuted, fontSize = 9.sp, lineHeight = 13.sp)
+                                Button(onClick = { onPage("play") }, modifier = Modifier.width(132.dp).height(43.dp),
+                                    shape = RoundedCornerShape(9.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC93645)),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
+                                    Text("▶  ИГРАТЬ", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                                }
                             }
                         }
-                        Card(
-                            Modifier.weight(1f).fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xE8172035)),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF394653))
-                        ) {
-                            Column(Modifier.fillMaxSize().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                Text("ТВОЙ ПРОФИЛЬ", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                                Text(username, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black)
-                                Text("Игровой аккаунт", color = NeonCyan, fontSize = 9.sp)
+                    }
+                    Column(Modifier.width(190.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xE9161B23)),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x443F4B59))) {
+                            Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("СОСТОЯНИЕ СЕРВЕРА", color = TextMuted, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Box(Modifier.size(7.dp).background(Color(0xFFFFB45C), RoundedCornerShape(50)))
+                                    Text("СКОРО ОТКРЫТИЕ", color = Color(0xFFFFC078), fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                }
+                                Text("Игровой сервер и клиент ещё создаются.", color = TextMuted, fontSize = 8.sp, lineHeight = 12.sp)
+                            }
+                        }
+                        Card(Modifier.weight(1f).fillMaxWidth(), shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xE9161B23)),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x443F4B59))) {
+                            Column(Modifier.fillMaxSize().padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("ТВОЙ ПРОФИЛЬ", color = TextMuted, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Text(username, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                                Text("Локальный аккаунт", color = NeonCyan, fontSize = 8.sp)
                                 Spacer(Modifier.weight(1f))
-                                Text("УРОВЕНЬ", color = TextMuted, fontSize = 8.sp)
-                                Text("1", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                                Text("Данные профиля пока хранятся на этом устройстве.", color = TextMuted, fontSize = 8.sp, lineHeight = 12.sp)
+                                Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.09f)))
+                                Text("УРОВЕНЬ", color = TextMuted, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                                Text("1", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
                             }
                         }
-                        Button(
-                            onClick = { onPage("play") },
-                            modifier = Modifier.fillMaxWidth().height(50.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
-                        ) {
-                            Text("▶  НАЧАТЬ ИГРУ", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("МЫ В СЕТИ", color = TextMuted, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                SocialLinkButton("VK")
+                                SocialLinkButton("TG")
+                                SocialLinkButton("DC")
+                                SocialLinkButton("YT")
+                            }
                         }
-                        Text("КЛИЕНТ СКОРО БУДЕТ ДОСТУПЕН", color = TextMuted, fontSize = 7.sp, letterSpacing = 0.5.sp)
                     }
                 }
-            } else {
-                FullPageScreen(page = page, username = username, onBack = { onPage("home") }, onLogout = onLogout)
             }
         }
     }
@@ -503,12 +501,7 @@ private fun SocialLinkButton(label: String) {
 }
 
 @Composable
-private fun FullPageScreen(
-    page: String,
-    username: String,
-    onBack: () -> Unit,
-    onLogout: () -> Unit
-) {
+private fun FullPageScreen(page: String, username: String, onBack: () -> Unit, onLogout: () -> Unit) {
     val pageTitle = when (page) {
         "about" -> "О ПРОЕКТЕ"
         "news" -> "НОВОСТИ"
@@ -516,73 +509,80 @@ private fun FullPageScreen(
         "play" -> "ИГРОВОЙ МИР"
         else -> "НАСТРОЙКИ"
     }
-    val pageAccent = when (page) {
-        "news" -> Color(0xFF7897B8)
-        "account" -> Color(0xFFB99A70)
-        "play" -> Color(0xFF8FAF9A)
-        "settings" -> Color(0xFF9A91B8)
-        else -> Color(0xFFB99A70)
-    }
-    Box(Modifier.fillMaxSize().background(Color(0xFF0B1016))) {
-        Canvas(Modifier.fillMaxSize()) {
-            drawRect(brush = Brush.verticalGradient(listOf(Color(0xFF111A24), Color(0xFF080C11))))
-            drawCircle(pageAccent.copy(alpha = 0.10f), size.minDimension * 0.48f, Offset(size.width * 0.82f, size.height * 0.22f))
-            drawCircle(Color(0xFF65758A).copy(alpha = 0.06f), size.minDimension * 0.32f, Offset(size.width * 0.12f, size.height * 0.82f))
-            drawRect(Color.White.copy(alpha = 0.025f), Offset(0f, size.height * 0.19f), Size(size.width, 1.5f))
-        }
-        Column(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 18.dp)) {
+    Box(Modifier.fillMaxSize()) {
+        GameBackdrop()
+        Box(Modifier.fillMaxSize().background(Color(0xE9080B10)))
+        Column(Modifier.fillMaxSize().padding(horizontal = 25.dp, vertical = 17.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("DGANIAL", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 2.8.sp)
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text("DGANIAL", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+                    Text("ROLE PLAY  /  MOBILE WORLD", color = NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                }
                 Spacer(Modifier.weight(1f))
-                Text("ПРОФИЛЬ: $username", color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(username, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(10.dp))
+                TextButton(onClick = onLogout) { Text("ВЫЙТИ", color = Color(0xFFFF8790), fontSize = 8.sp, fontWeight = FontWeight.Bold) }
+            }
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.10f)))
+            Spacer(Modifier.height(13.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = onBack, shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB93645))) {
+                    Text("←  ГЛАВНАЯ", color = Color(0xFFFF8790), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.width(13.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("РАЗДЕЛ ЛАУНЧЕРА", color = TextMuted, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                    Text(pageTitle, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                }
             }
             Spacer(Modifier.height(20.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = onBack, shape = RoundedCornerShape(9.dp), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 7.dp)) {
-                    Text("←  ГЛАВНАЯ", color = pageAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.width(15.dp))
-                Column {
-                    Text("РАЗДЕЛ ЛАУНЧЕРА", color = TextMuted, fontSize = 8.sp, letterSpacing = 1.5.sp)
-                    Text(pageTitle, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
-                }
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = onLogout) { Text("ВЫЙТИ", color = Color(0xFFE39A91), fontSize = 9.sp, fontWeight = FontWeight.Bold) }
-            }
-            Spacer(Modifier.height(22.dp))
             when (page) {
                 "about" -> {
-                    Text("СВОЯ ВСЕЛЕННАЯ. СВОИ ПРАВИЛА.", color = pageAccent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(10.dp))
-                    Text("Dganial RP — самостоятельная мобильная RP-вселенная. Собственный игровой мир, ролевая система, экономика и развитие проекта находятся в разработке.", color = Color(0xFFD4DCE4), fontSize = 13.sp, lineHeight = 21.sp)
-                    Spacer(Modifier.height(18.dp))
-                    Text("МИР: LARGE     ГРАФИКА: BALANCED     КЛИЕНТ: CUSTOM", color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text("СВОЙ МИР. СВОИ ПРАВИЛА.", color = NeonCyan, fontSize = 15.sp, fontWeight = FontWeight.Black)
+                    Spacer(Modifier.height(9.dp))
+                    Text("Dganial RP — самостоятельная мобильная RP-вселенная. Собственный игровой мир, ролевая система, экономика и развитие проекта находятся в разработке.", color = Color(0xFFD8DDE4), fontSize = 12.sp, lineHeight = 19.sp)
+                    Spacer(Modifier.height(17.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        InfoChip("КАРТА", "LARGE")
+                        InfoChip("ГРАФИКА", "BALANCED")
+                        InfoChip("КЛИЕНТ", "CUSTOM")
+                    }
                 }
                 "news" -> {
-                    Text("ЛЕНТА СОБЫТИЙ", color = pageAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(10.dp))
-                    Text("Пока новостей нет. Здесь будут отдельные публикации о ходе разработки, тестировании, обновлениях и запуске Dganial RP.", color = Color(0xFFD4DCE4), fontSize = 13.sp, lineHeight = 21.sp)
+                    Text("ПОСЛЕДНИЕ СОБЫТИЯ", color = NeonCyan, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                    Spacer(Modifier.height(9.dp))
+                    Text("Пока новостей нет. Здесь будут публикации о разработке, тестировании, обновлениях и запуске Dganial RP.", color = Color(0xFFD8DDE4), fontSize = 12.sp, lineHeight = 19.sp)
                 }
                 "account" -> {
-                    Text("ИГРОВОЙ ПРОФИЛЬ", color = pageAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("ПРОФИЛЬ ИГРОКА", color = NeonCyan, fontSize = 14.sp, fontWeight = FontWeight.Black)
                     Spacer(Modifier.height(12.dp))
-                    Text("НИКНЕЙМ     $username", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Text("СТАТУС       Локальный вход выполнен", color = TextMuted, fontSize = 11.sp)
-                    Text("Профиль пока хранится на этом устройстве.", color = TextMuted, fontSize = 11.sp)
-                    Spacer(Modifier.height(15.dp))
-                    OutlinedButton(onClick = onLogout, shape = RoundedCornerShape(9.dp)) { Text("ВЫЙТИ ИЗ АККАУНТА", color = Color(0xFFE39A91)) }
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xE9161B23)), shape = RoundedCornerShape(12.dp)) {
+                        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("НИКНЕЙМ", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                            Text(username, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black)
+                            Text("Статус: вход выполнен", color = NeonCyan, fontSize = 9.sp)
+                            Text("Профиль пока хранится на этом устройстве.", color = TextMuted, fontSize = 9.sp)
+                            Spacer(Modifier.height(4.dp))
+                            OutlinedButton(onClick = onLogout, border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB93645))) {
+                                Text("ВЫЙТИ ИЗ АККАУНТА", color = Color(0xFFFF8790), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
                 }
                 "play" -> {
-                    Text("ИГРОВОЙ СЕРВЕР", color = pageAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(10.dp))
-                    Text("Игровой сервер и мобильный игровой клиент ещё не подключены. Сейчас работает оболочка лаунчера и локальный профиль. Запуск станет доступен после подключения игрового сервера.", color = Color(0xFFD4DCE4), fontSize = 13.sp, lineHeight = 21.sp)
-                    Spacer(Modifier.height(16.dp))
-                    Text("СТАТУС: В РАЗРАБОТКЕ", color = pageAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text("ИГРОВОЙ СЕРВЕР", color = NeonCyan, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                    Spacer(Modifier.height(9.dp))
+                    Text("Игровой сервер и мобильный игровой клиент ещё не подключены. Сейчас работает оболочка лаунчера и локальный профиль. Запуск станет доступен после подключения игрового сервера.", color = Color(0xFFD8DDE4), fontSize = 12.sp, lineHeight = 19.sp)
+                    Spacer(Modifier.height(15.dp))
+                    InfoChip("СТАТУС", "В РАЗРАБОТКЕ")
                 }
                 else -> {
-                    Text("ПАРАМЕТРЫ ПРИЛОЖЕНИЯ", color = pageAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(10.dp))
-                    Text("ОРИЕНТАЦИЯ: альбомная\nВЕРСИЯ: 0.4.x\nДополнительные параметры появятся в следующих обновлениях.", color = Color(0xFFD4DCE4), fontSize = 13.sp, lineHeight = 21.sp)
+                    Text("ПАРАМЕТРЫ ПРИЛОЖЕНИЯ", color = NeonCyan, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                    Spacer(Modifier.height(9.dp))
+                    Text("ОРИЕНТАЦИЯ: альбомная\nВЕРСИЯ: 0.4.x\nДополнительные параметры появятся в следующих обновлениях.", color = Color(0xFFD8DDE4), fontSize = 12.sp, lineHeight = 19.sp)
                 }
             }
         }
@@ -590,18 +590,26 @@ private fun FullPageScreen(
 }
 
 @Composable
+private fun InfoChip(label: String, value: String) {
+    Card(colors = CardDefaults.cardColors(containerColor = Color(0xE9161B23)),
+        shape = RoundedCornerShape(8.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x443F4B59))) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(label, color = TextMuted, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+            Text(value, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
+        }
+    }
+}
+
+@Composable
 private fun LauncherNavItem(icon: String, title: String, selected: Boolean = false, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(46.dp),
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(containerColor = if (selected) Color(0xFF343B40) else Color(0xB81A222B)),
-        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) NeonPurple else Color(0x333F4B56))
-    ) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(icon, color = if (selected) NeonCyan else TextMuted, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().height(39.dp), shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(containerColor = if (selected) Color(0xFF672B35) else Color(0xB8181D25)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) Color(0xFFD94351) else Color(0x223F4B59))) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(icon, color = if (selected) Color.White else NeonCyan, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(9.dp))
-            Text(title, color = Color.White, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+            Text(title, color = Color.White, fontSize = 9.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
         }
     }
 }
