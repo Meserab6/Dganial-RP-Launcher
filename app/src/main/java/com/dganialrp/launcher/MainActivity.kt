@@ -29,11 +29,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val NeonPurple = Color(0xFFD94351)
-private val NeonBlue = Color(0xFF697584)
-private val NeonCyan = Color(0xFFFF7883)
-private val TextMuted = Color(0xFF9AA4B2)
-private val Panel = Color(0xF0161B23)
+private val NeonPurple = Color(0xFFB44CFF)
+private val NeonBlue = Color(0xFF6677FF)
+private val NeonCyan = Color(0xFF35E7FF)
+private val TextMuted = Color(0xFF9BA8C8)
+private val Panel = Color(0xF0101424)
 
 class MainActivity : ComponentActivity() {
     @Suppress("DEPRECATION")
@@ -93,7 +93,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     var error by remember { mutableStateOf("") }
     var page by remember { mutableStateOf("home") }
     val background = Brush.linearGradient(
-        colors = listOf(Color(0xFF090D12), Color(0xFF151D26), Color(0xFF202832))
+        colors = listOf(Color(0xFF090D12), Color(0xFF151D26), Color(0xFF20163A))
     )
 
     MaterialTheme(colorScheme = darkColorScheme(
@@ -325,11 +325,11 @@ private fun GameBackdrop() {
     Canvas(Modifier.fillMaxSize()) {
         drawRect(
             brush = Brush.verticalGradient(
-                listOf(Color(0xFF090D12), Color(0xFF18212A), Color(0xFF0B1016))
+                listOf(Color(0xFF090D12), Color(0xFF17152F), Color(0xFF0B1016))
             )
         )
-        drawCircle(Color(0xFFB38A50).copy(alpha = 0.10f), radius = size.minDimension * 0.34f, center = Offset(size.width * 0.78f, size.height * 0.28f))
-        drawCircle(Color(0xFF73889A).copy(alpha = 0.08f), radius = size.minDimension * 0.28f, center = Offset(size.width * 0.2f, size.height * 0.42f))
+        drawCircle(Color(0xFFB44CFF).copy(alpha = 0.10f), radius = size.minDimension * 0.34f, center = Offset(size.width * 0.78f, size.height * 0.28f))
+        drawCircle(Color(0xFF536CFF).copy(alpha = 0.08f), radius = size.minDimension * 0.28f, center = Offset(size.width * 0.2f, size.height * 0.42f))
         val base = size.height * 0.76f
         val widths = listOf(0.055f, 0.075f, 0.045f, 0.09f, 0.06f, 0.08f, 0.05f, 0.075f, 0.055f, 0.085f, 0.05f)
         val heights = listOf(0.23f, 0.34f, 0.19f, 0.42f, 0.29f, 0.37f, 0.22f, 0.32f, 0.25f, 0.39f, 0.2f)
@@ -337,13 +337,13 @@ private fun GameBackdrop() {
         widths.forEachIndexed { index, width ->
             val w = size.width * width
             val h = size.height * heights[index]
-            drawRect(Color(0xFF18212A), Offset(x, base - h), Size(w, h))
+            drawRect(Color(0xFF17152F), Offset(x, base - h), Size(w, h))
             val cols = (w / 13f).toInt().coerceAtLeast(1)
             val rows = (h / 19f).toInt().coerceAtLeast(1)
             for (row in 0 until rows) for (col in 0 until cols) {
                 val wx = x + 5f + col * 12f
                 val wy = base - h + 8f + row * 17f
-                drawRect(Color(0xFFB7A17D).copy(alpha = 0.13f), Offset(wx, wy), Size(3.5f, 5f))
+                drawRect(Color(0xFF35E7FF).copy(alpha = 0.13f), Offset(wx, wy), Size(3.5f, 5f))
             }
             x += w + size.width * 0.012f
         }
@@ -355,8 +355,8 @@ private fun GameBackdrop() {
             close()
         }
         drawPath(road, Color(0xFF0A0E13))
-        drawLine(Color(0xFFB38A50).copy(alpha = 0.28f), Offset(size.width * 0.39f, base), Offset(size.width * 0.06f, size.height), strokeWidth = 2f)
-        drawLine(Color(0xFF73889A).copy(alpha = 0.22f), Offset(size.width * 0.61f, base), Offset(size.width * 0.94f, size.height), strokeWidth = 2f)
+        drawLine(Color(0xFFB44CFF).copy(alpha = 0.28f), Offset(size.width * 0.39f, base), Offset(size.width * 0.06f, size.height), strokeWidth = 2f)
+        drawLine(Color(0xFF536CFF).copy(alpha = 0.22f), Offset(size.width * 0.61f, base), Offset(size.width * 0.94f, size.height), strokeWidth = 2f)
         drawLine(Color.White.copy(alpha = 0.22f), Offset(size.width * 0.5f, base + 8f), Offset(size.width * 0.5f, size.height), strokeWidth = 2f)
     }
 }
@@ -364,7 +364,7 @@ private fun GameBackdrop() {
 @Composable
 private fun neonFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = NeonCyan,
-    unfocusedBorderColor = Color(0xFF454D6B),
+    unfocusedBorderColor = Color(0xFF5966A8),
     focusedLabelColor = NeonCyan,
     cursorColor = NeonCyan,
     focusedTextColor = Color.White,
@@ -375,7 +375,7 @@ private fun neonFieldColors() = OutlinedTextFieldDefaults.colors(
 private fun MainScreen(username: String, page: String, onPage: (String) -> Unit, onLogout: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         GameBackdrop()
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xD9080A0E), Color(0xE9090C12), Color(0xF2080A0E)))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xD9060815), Color(0xE9090B1C), Color(0xF2060815)))))
         if (page != "home") {
             FullPageScreen(page, username, { onPage("home") }, onLogout)
         } else {
@@ -386,10 +386,10 @@ private fun MainScreen(username: String, page: String, onPage: (String) -> Unit,
                         Text("ROLE PLAY  /  MOBILE WORLD", color = NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
                     }
                     Spacer(Modifier.width(26.dp))
-                    Box(Modifier.background(Color(0xCC28171D), RoundedCornerShape(20.dp)).padding(horizontal = 11.dp, vertical = 6.dp)) {
+                    Box(Modifier.background(Color(0xCC24133B), RoundedCornerShape(20.dp)).padding(horizontal = 11.dp, vertical = 6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Box(Modifier.size(6.dp).background(Color(0xFFFF6874), RoundedCornerShape(50)))
-                            Text("ПРОЕКТ В РАЗРАБОТКЕ", color = Color(0xFFFFA0A8), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                            Box(Modifier.size(6.dp).background(Color(0xFF35E7FF), RoundedCornerShape(50)))
+                            Text("ПРОЕКТ В РАЗРАБОТКЕ", color = Color(0xFFD9A2FF), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
                         }
                     }
                     Spacer(Modifier.weight(1f))
@@ -398,11 +398,11 @@ private fun MainScreen(username: String, page: String, onPage: (String) -> Unit,
                         Text(username, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.width(9.dp))
-                    Box(Modifier.size(34.dp).background(Color(0xFF672B35), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(34.dp).background(Color(0xFF35165D), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
                         Text(username.take(1).uppercase(), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black)
                     }
                     TextButton(onClick = onLogout, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
-                        Text("ВЫЙТИ", color = Color(0xFFFF8790), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        Text("ВЫЙТИ", color = Color(0xFFFF5DBB), fontSize = 8.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 Spacer(Modifier.height(9.dp))
@@ -425,11 +425,11 @@ private fun MainScreen(username: String, page: String, onPage: (String) -> Unit,
                         Text("ГОРОД ЖДЁТ.", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black, letterSpacing = 0.6.sp)
                         Text("ТВОЙ ХОД.", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black, letterSpacing = 0.6.sp)
                         Spacer(Modifier.height(7.dp))
-                        Text("Создай персонажа, выбери свой путь и стань частью нового RP-мира.", color = Color(0xFFB8C0CA), fontSize = 10.sp, lineHeight = 15.sp)
+                        Text("Создай персонажа, выбери свой путь и стань частью нового RP-мира.", color = Color(0xFFC1C9E8), fontSize = 10.sp, lineHeight = 15.sp)
                         Spacer(Modifier.weight(1f))
                         Card(Modifier.fillMaxWidth().height(84.dp), shape = RoundedCornerShape(13.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xD91B2029)),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x66D94351))) {
+                            colors = CardDefaults.cardColors(containerColor = Color(0xD9151930)),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x99B44CFF))) {
                             Row(Modifier.fillMaxSize().padding(horizontal = 13.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text("DGANIAL ROLE PLAY", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
@@ -437,7 +437,7 @@ private fun MainScreen(username: String, page: String, onPage: (String) -> Unit,
                                     Text("МОБИЛЬНЫЙ ПРОЕКТ", color = NeonCyan, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                                 }
                                 Button(onClick = { onPage("play") }, modifier = Modifier.width(132.dp).height(43.dp),
-                                    shape = RoundedCornerShape(9.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC93645)),
+                                    shape = RoundedCornerShape(9.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9B35FF)),
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
                                     Text("▶  ИГРАТЬ", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                                 }
@@ -446,20 +446,20 @@ private fun MainScreen(username: String, page: String, onPage: (String) -> Unit,
                     }
                     Column(Modifier.width(190.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xE9161B23)),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x443F4B59))) {
+                            colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x66556CBB))) {
                             Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text("СОСТОЯНИЕ СЕРВЕРА", color = TextMuted, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Box(Modifier.size(7.dp).background(Color(0xFFFFB45C), RoundedCornerShape(50)))
-                                    Text("СКОРО ОТКРЫТИЕ", color = Color(0xFFFFC078), fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                    Box(Modifier.size(7.dp).background(Color(0xFF35E7FF), RoundedCornerShape(50)))
+                                    Text("СКОРО ОТКРЫТИЕ", color = Color(0xFF8FEFFF), fontSize = 10.sp, fontWeight = FontWeight.Black)
                                 }
                                 Text("Игровой сервер и клиент ещё создаются.", color = TextMuted, fontSize = 8.sp, lineHeight = 12.sp)
                             }
                         }
                         Card(Modifier.weight(1f).fillMaxWidth(), shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xE9161B23)),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x443F4B59))) {
+                            colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x66556CBB))) {
                             Column(Modifier.fillMaxSize().padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text("ТВОЙ ПРОФИЛЬ", color = TextMuted, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                                 Text(username, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black)
@@ -494,7 +494,7 @@ private fun SocialLinkButton(label: String) {
         modifier = Modifier.height(32.dp),
         contentPadding = PaddingValues(horizontal = 9.dp, vertical = 0.dp),
         shape = RoundedCornerShape(8.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF65758A))
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF6677FF))
     ) {
         Text(label, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp)
     }
@@ -511,7 +511,7 @@ private fun FullPageScreen(page: String, username: String, onBack: () -> Unit, o
     }
     Box(Modifier.fillMaxSize()) {
         GameBackdrop()
-        Box(Modifier.fillMaxSize().background(Color(0xE9080B10)))
+        Box(Modifier.fillMaxSize().background(Color(0xE9060815)))
         Column(Modifier.fillMaxSize().padding(horizontal = 25.dp, vertical = 17.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -521,7 +521,7 @@ private fun FullPageScreen(page: String, username: String, onBack: () -> Unit, o
                 Spacer(Modifier.weight(1f))
                 Text(username, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(10.dp))
-                TextButton(onClick = onLogout) { Text("ВЫЙТИ", color = Color(0xFFFF8790), fontSize = 8.sp, fontWeight = FontWeight.Bold) }
+                TextButton(onClick = onLogout) { Text("ВЫЙТИ", color = Color(0xFFFF5DBB), fontSize = 8.sp, fontWeight = FontWeight.Bold) }
             }
             Spacer(Modifier.height(12.dp))
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.10f)))
@@ -529,8 +529,8 @@ private fun FullPageScreen(page: String, username: String, onBack: () -> Unit, o
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = onBack, shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB93645))) {
-                    Text("←  ГЛАВНАЯ", color = Color(0xFFFF8790), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB44CFF))) {
+                    Text("←  ГЛАВНАЯ", color = Color(0xFFFF5DBB), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.width(13.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -559,15 +559,15 @@ private fun FullPageScreen(page: String, username: String, onBack: () -> Unit, o
                 "account" -> {
                     Text("ПРОФИЛЬ ИГРОКА", color = NeonCyan, fontSize = 14.sp, fontWeight = FontWeight.Black)
                     Spacer(Modifier.height(12.dp))
-                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xE9161B23)), shape = RoundedCornerShape(12.dp)) {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(12.dp)) {
                         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("НИКНЕЙМ", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                             Text(username, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black)
                             Text("Статус: вход выполнен", color = NeonCyan, fontSize = 9.sp)
                             Text("Профиль пока хранится на этом устройстве.", color = TextMuted, fontSize = 9.sp)
                             Spacer(Modifier.height(4.dp))
-                            OutlinedButton(onClick = onLogout, border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB93645))) {
-                                Text("ВЫЙТИ ИЗ АККАУНТА", color = Color(0xFFFF8790), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            OutlinedButton(onClick = onLogout, border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB44CFF))) {
+                                Text("ВЫЙТИ ИЗ АККАУНТА", color = Color(0xFFFF5DBB), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -591,9 +591,9 @@ private fun FullPageScreen(page: String, username: String, onBack: () -> Unit, o
 
 @Composable
 private fun InfoChip(label: String, value: String) {
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xE9161B23)),
+    Card(colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
         shape = RoundedCornerShape(8.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x443F4B59))) {
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x66556CBB))) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(label, color = TextMuted, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
             Text(value, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
@@ -604,8 +604,8 @@ private fun InfoChip(label: String, value: String) {
 @Composable
 private fun LauncherNavItem(icon: String, title: String, selected: Boolean = false, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth().height(39.dp), shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(containerColor = if (selected) Color(0xFF672B35) else Color(0xB8181D25)),
-        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) Color(0xFFD94351) else Color(0x223F4B59))) {
+        colors = CardDefaults.cardColors(containerColor = if (selected) Color(0xFF35165D) else Color(0xB8181D25)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) Color(0xFFB44CFF) else Color(0x223F4B59))) {
         Row(Modifier.fillMaxSize().padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(icon, color = if (selected) Color.White else NeonCyan, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(9.dp))
@@ -620,13 +620,13 @@ private fun HeroScene(modifier: Modifier = Modifier) {
         val w = size.width
         val h = size.height
         // Ночной городской горизонт и свет от витрин.
-        drawCircle(Color(0xFFB38A50).copy(alpha = 0.08f), w * 0.34f, Offset(w * 0.52f, h * 0.32f))
+        drawCircle(Color(0xFFB44CFF).copy(alpha = 0.08f), w * 0.34f, Offset(w * 0.52f, h * 0.32f))
         val skyline = listOf(0.08f, 0.17f, 0.11f, 0.21f, 0.13f, 0.18f, 0.1f, 0.2f)
         skyline.forEachIndexed { i, height ->
             val x = w * (i * 0.13f)
-            drawRect(Color(0xFF111A30), Offset(x, h * (0.66f - height)), Size(w * 0.115f, h * height))
+            drawRect(Color(0xFF11152D), Offset(x, h * (0.66f - height)), Size(w * 0.115f, h * height))
             for (r in 0..2) for (c in 0..1) {
-                drawRect(Color(0xFFB7A17D).copy(alpha = 0.12f), Offset(x + w * (0.025f + c * 0.045f), h * (0.69f - height + r * 0.055f)), Size(w * 0.012f, h * 0.025f))
+                drawRect(Color(0xFF35E7FF).copy(alpha = 0.12f), Offset(x + w * (0.025f + c * 0.045f), h * (0.69f - height + r * 0.055f)), Size(w * 0.012f, h * 0.025f))
             }
         }
         // Асфальт и перспектива дороги.
@@ -634,8 +634,8 @@ private fun HeroScene(modifier: Modifier = Modifier) {
             moveTo(0f, h * 0.68f); lineTo(w, h * 0.68f); lineTo(w, h); lineTo(0f, h); close()
         }
         drawPath(ground, Color(0xFF090E1B))
-        drawLine(Color(0xFFB38A50).copy(alpha = 0.25f), Offset(w * 0.18f, h * 0.72f), Offset(w * 0.03f, h), 2f)
-        drawLine(Color(0xFF73889A).copy(alpha = 0.2f), Offset(w * 0.82f, h * 0.72f), Offset(w * 0.97f, h), 2f)
+        drawLine(Color(0xFFB44CFF).copy(alpha = 0.25f), Offset(w * 0.18f, h * 0.72f), Offset(w * 0.03f, h), 2f)
+        drawLine(Color(0xFF536CFF).copy(alpha = 0.2f), Offset(w * 0.82f, h * 0.72f), Offset(w * 0.97f, h), 2f)
 
         // Спортивный седан на заднем плане — стилизованный, не фотография.
         val car = Path().apply {
@@ -649,36 +649,36 @@ private fun HeroScene(modifier: Modifier = Modifier) {
             lineTo(w * 0.16f, h * 0.77f)
             close()
         }
-        drawPath(car, Color(0xFF172A43))
+        drawPath(car, Color(0xFF171B3B))
         val windows = Path().apply {
             moveTo(w * 0.3f, h * 0.59f); lineTo(w * 0.42f, h * 0.56f)
             lineTo(w * 0.59f, h * 0.57f); lineTo(w * 0.68f, h * 0.65f)
             lineTo(w * 0.25f, h * 0.65f); close()
         }
-        drawPath(windows, Color(0xFF263F5D))
-        drawLine(Color(0xFF5BCFE8), Offset(w * 0.18f, h * 0.7f), Offset(w * 0.83f, h * 0.7f), 2.5f)
-        drawRoundRect(Color(0xFFFF536D), Offset(w * 0.18f, h * 0.68f), Size(w * 0.07f, h * 0.025f), CornerRadius(5f))
-        drawRoundRect(Color(0xFFFF536D), Offset(w * 0.76f, h * 0.68f), Size(w * 0.07f, h * 0.025f), CornerRadius(5f))
+        drawPath(windows, Color(0xFF25285C))
+        drawLine(Color(0xFF35E7FF), Offset(w * 0.18f, h * 0.7f), Offset(w * 0.83f, h * 0.7f), 2.5f)
+        drawRoundRect(Color(0xFFFF5DBB), Offset(w * 0.18f, h * 0.68f), Size(w * 0.07f, h * 0.025f), CornerRadius(5f))
+        drawRoundRect(Color(0xFFFF5DBB), Offset(w * 0.76f, h * 0.68f), Size(w * 0.07f, h * 0.025f), CornerRadius(5f))
         drawCircle(Color(0xFF05070D), w * 0.055f, Offset(w * 0.31f, h * 0.77f))
         drawCircle(Color(0xFF05070D), w * 0.055f, Offset(w * 0.7f, h * 0.77f))
-        drawCircle(Color(0xFF71849B), w * 0.026f, Offset(w * 0.31f, h * 0.77f))
-        drawCircle(Color(0xFF71849B), w * 0.026f, Offset(w * 0.7f, h * 0.77f))
+        drawCircle(Color(0xFF697BBD), w * 0.026f, Offset(w * 0.31f, h * 0.77f))
+        drawCircle(Color(0xFF697BBD), w * 0.026f, Offset(w * 0.7f, h * 0.77f))
 
         // Персонаж-бандит на переднем плане: куртка, голова, руки и ноги.
         val cx = w * 0.51f
         drawCircle(Color(0xFFB88C70), w * 0.047f, Offset(cx, h * 0.37f))
-        drawRoundRect(Color(0xFF151B2A), Offset(cx - w * 0.075f, h * 0.42f), Size(w * 0.15f, h * 0.22f), CornerRadius(w * 0.025f))
+        drawRoundRect(Color(0xFF1D1839), Offset(cx - w * 0.075f, h * 0.42f), Size(w * 0.15f, h * 0.22f), CornerRadius(w * 0.025f))
         drawRoundRect(Color(0xFFB88C70), Offset(cx - w * 0.11f, h * 0.44f), Size(w * 0.045f, h * 0.2f), CornerRadius(w * 0.02f))
         drawRoundRect(Color(0xFFB88C70), Offset(cx + w * 0.065f, h * 0.44f), Size(w * 0.045f, h * 0.2f), CornerRadius(w * 0.02f))
         drawRoundRect(Color(0xFF101522), Offset(cx - w * 0.067f, h * 0.61f), Size(w * 0.055f, h * 0.18f), CornerRadius(w * 0.015f))
         drawRoundRect(Color(0xFF101522), Offset(cx + w * 0.012f, h * 0.61f), Size(w * 0.055f, h * 0.18f), CornerRadius(w * 0.015f))
-        drawRoundRect(Color(0xFF29354B), Offset(cx - w * 0.08f, h * 0.78f), Size(w * 0.08f, h * 0.035f), CornerRadius(6f))
-        drawRoundRect(Color(0xFF29354B), Offset(cx + w * 0.005f, h * 0.78f), Size(w * 0.08f, h * 0.035f), CornerRadius(6f))
+        drawRoundRect(Color(0xFF303A6B), Offset(cx - w * 0.08f, h * 0.78f), Size(w * 0.08f, h * 0.035f), CornerRadius(6f))
+        drawRoundRect(Color(0xFF303A6B), Offset(cx + w * 0.005f, h * 0.78f), Size(w * 0.08f, h * 0.035f), CornerRadius(6f))
         // Капюшон и тень на лице.
-        drawArc(Color(0xFF252E43), 180f, 180f, false, Offset(cx - w * 0.06f, h * 0.32f), Size(w * 0.12f, h * 0.1f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.018f))
-        drawRect(Color(0xFF182033), Offset(cx - w * 0.035f, h * 0.375f), Size(w * 0.07f, h * 0.018f))
+        drawArc(Color(0xFF30204E), 180f, 180f, false, Offset(cx - w * 0.06f, h * 0.32f), Size(w * 0.12f, h * 0.1f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.018f))
+        drawRect(Color(0xFF201744), Offset(cx - w * 0.035f, h * 0.375f), Size(w * 0.07f, h * 0.018f))
         // Неоновая подсветка сцены.
-        drawLine(Color(0xFFB38A50).copy(alpha = 0.3f), Offset(w * 0.12f, h * 0.84f), Offset(w * 0.88f, h * 0.84f), 1.5f)
+        drawLine(Color(0xFFB44CFF).copy(alpha = 0.3f), Offset(w * 0.12f, h * 0.84f), Offset(w * 0.88f, h * 0.84f), 1.5f)
     }
 }
 
