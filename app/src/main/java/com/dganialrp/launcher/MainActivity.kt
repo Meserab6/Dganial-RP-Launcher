@@ -154,6 +154,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                         } else if (validUser(prefs, username.trim(), password)) {
                             username = username.trim()
                             prefs.edit().putString("logged_in_user", username).apply()
+                            password = ""
                             loggedIn = true
                             page = "home"
                             error = ""
