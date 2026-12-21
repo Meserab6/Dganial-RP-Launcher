@@ -867,9 +867,20 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             ProfileAvatar(username, avatarUri, 29.dp)
-                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text("АККАУНТ", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                                Text(username, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Column(
+                                modifier = Modifier.widthIn(max = 108.dp),
+                                verticalArrangement = Arrangement.spacedBy(1.dp)
+                            ) {
+                                Text("АККАУНТ", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, maxLines = 1, softWrap = false)
+                                Text(
+                                    username,
+                                    color = Color.White,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
                             }
                             Text("›", color = NeonCyan, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                         }
