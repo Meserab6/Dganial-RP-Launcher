@@ -395,6 +395,7 @@ private fun LoginScreen(
                                 customKeyboard = customKeyboard, password = false,
                                 keyboardType = KeyboardType.Ascii
                             )
+                            Text("3–20 символов • латиница, цифры и _", color = TextMuted, fontSize = 9.sp)
                             Spacer(Modifier.height(8.dp))
                             DganialInputField(
                                 value = password, onValueChange = { onPasswordChange(it); localRegisterError = "" },
