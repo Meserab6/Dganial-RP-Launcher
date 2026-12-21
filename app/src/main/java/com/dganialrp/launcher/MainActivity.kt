@@ -40,6 +40,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -589,6 +591,8 @@ private fun DganialInputField(
     var fieldValue by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value)) }
     var focused by remember { mutableStateOf(false) }
     var keyboardVisible by remember { mutableStateOf(false) }
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val fieldScope = rememberCoroutineScope()
     var russian by remember { mutableStateOf(true) }
     var shifted by remember { mutableStateOf(false) }
     var symbols by remember { mutableStateOf(false) }
@@ -628,10 +632,14 @@ private fun DganialInputField(
                 }
             }) else null,
             modifier = Modifier.fillMaxWidth()
+                .bringIntoViewRequester(bringIntoViewRequester)
                 .clickable { if (customKeyboard) keyboardVisible = true }
                 .onFocusChanged {
                     focused = it.isFocused
-                    if (it.isFocused && customKeyboard) keyboardVisible = true
+                    if (it.isFocused && customKeyboard) {
+                        keyboardVisible = true
+                        fieldScope.launch { bringIntoViewRequester.bringIntoView() }
+                    }
                     if (!it.isFocused) keyboardVisible = false
                 },
             colors = neonFieldColors()
