@@ -588,6 +588,7 @@ private fun DganialInputField(
 ) {
     var fieldValue by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value)) }
     var focused by remember { mutableStateOf(false) }
+    var keyboardVisible by remember { mutableStateOf(false) }
     var russian by remember { mutableStateOf(true) }
     var shifted by remember { mutableStateOf(false) }
     var symbols by remember { mutableStateOf(false) }
@@ -626,18 +627,29 @@ private fun DganialInputField(
                     Text(if (visible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp)
                 }
             }) else null,
-            modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+            modifier = Modifier.fillMaxWidth()
+                .clickable { if (customKeyboard) keyboardVisible = true }
+                .onFocusChanged {
+                    focused = it.isFocused
+                    if (it.isFocused && customKeyboard) keyboardVisible = true
+                    if (!it.isFocused) keyboardVisible = false
+                },
             colors = neonFieldColors()
         )
-        if (customKeyboard && focused) {
+        if (customKeyboard && keyboardVisible) {
             val rows = if (symbols) listOf("1234567890", "@#$%&*-+()", "/:;!?.,'") else if (russian)
                 listOf("йцукенгшщзх", "фывапролджэ", "ячсмитьбю")
             else listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
             androidx.compose.ui.window.Dialog(
-                onDismissRequest = { focused = false },
+                onDismissRequest = { keyboardVisible = false },
                 properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+                    androidx.compose.runtime.SideEffect {
+                        dialogWindow?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                        dialogWindow?.setDimAmount(0f)
+                    }
                     Column(
                         Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)
                             .background(Color(0xF00C111E), RoundedCornerShape(12.dp)).padding(7.dp),
@@ -646,7 +658,7 @@ private fun DganialInputField(
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text("DGANIAL KEYBOARD", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                             KeyboardKey(if (russian) "🇷🇺" else "🇬🇧", true, Modifier.width(42.dp)) { russian = !russian; symbols = false }
-                            KeyboardKey("⌄", true, Modifier.width(38.dp)) { focused = false }
+                            KeyboardKey("⌄", true, Modifier.width(38.dp)) { keyboardVisible = false }
                         }
                         rows.forEachIndexed { index, row ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -661,7 +673,7 @@ private fun DganialInputField(
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             KeyboardKey(if (symbols) "АБВ" else "?123", true, Modifier.weight(1.25f)) { symbols = !symbols }
                             KeyboardKey("ПРОБЕЛ", false, Modifier.weight(4f)) { insert(" ") }
-                            KeyboardKey("↵", true, Modifier.weight(1.25f)) { focused = false }
+                            KeyboardKey("↵", true, Modifier.weight(1.25f)) { keyboardVisible = false }
                         }
                     }
                 }
