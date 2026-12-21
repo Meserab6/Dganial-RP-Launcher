@@ -404,7 +404,6 @@ private fun LoginScreen(
                             )
                             if (screen == "register") {
                                 PasswordStrengthIndicator(password)
-                            }
                                 Spacer(Modifier.height(8.dp))
                                 DganialInputField(
                                     value = confirmPassword, onValueChange = { confirmPassword = it; localRegisterError = "" },
