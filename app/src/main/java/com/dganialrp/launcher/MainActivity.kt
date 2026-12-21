@@ -633,26 +633,37 @@ private fun DganialInputField(
             val rows = if (symbols) listOf("1234567890", "@#$%&*-+()", "/:;!?.,'") else if (russian)
                 listOf("йцукенгшщзх", "фывапролджэ", "ячсмитьбю")
             else listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
-            Column(Modifier.fillMaxWidth().background(Color(0xF00C111E), RoundedCornerShape(10.dp)).padding(5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("DGANIAL KEYBOARD", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    KeyboardKey(if (russian) "🇷🇺" else "🇬🇧", true, Modifier.width(42.dp)) { russian = !russian; symbols = false }
-                    KeyboardKey("⌄", true, Modifier.width(38.dp)) { focused = false }
-                }
-                rows.forEachIndexed { index, row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        if (index == 2 && !symbols) KeyboardKey(if (shifted) "⇧" else "↑", true, Modifier.weight(1.15f)) { shifted = !shifted }
-                        row.forEach { char ->
-                            val key = if (shifted && !symbols) char.uppercaseChar().toString() else char.toString()
-                            KeyboardKey(key, false, Modifier.weight(1f)) { insert(key); if (shifted) shifted = false }
+            Dialog(
+                onDismissRequest = { focused = false },
+                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)
+                            .background(Color(0xF00C111E), RoundedCornerShape(12.dp)).padding(7.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("DGANIAL KEYBOARD", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            KeyboardKey(if (russian) "🇷🇺" else "🇬🇧", true, Modifier.width(42.dp)) { russian = !russian; symbols = false }
+                            KeyboardKey("⌄", true, Modifier.width(38.dp)) { focused = false }
                         }
-                        if (index == 2) KeyboardKey("⌫", true, Modifier.weight(1.25f), ::backspace)
+                        rows.forEachIndexed { index, row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                if (index == 2 && !symbols) KeyboardKey(if (shifted) "⇧" else "↑", true, Modifier.weight(1.15f)) { shifted = !shifted }
+                                row.forEach { char ->
+                                    val key = if (shifted && !symbols) char.uppercaseChar().toString() else char.toString()
+                                    KeyboardKey(key, false, Modifier.weight(1f)) { insert(key); if (shifted) shifted = false }
+                                }
+                                if (index == 2) KeyboardKey("⌫", true, Modifier.weight(1.25f), ::backspace)
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            KeyboardKey(if (symbols) "АБВ" else "?123", true, Modifier.weight(1.25f)) { symbols = !symbols }
+                            KeyboardKey("ПРОБЕЛ", false, Modifier.weight(4f)) { insert(" ") }
+                            KeyboardKey("↵", true, Modifier.weight(1.25f)) { focused = false }
+                        }
                     }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    KeyboardKey(if (symbols) "АБВ" else "?123", true, Modifier.weight(1.25f)) { symbols = !symbols }
-                    KeyboardKey("ПРОБЕЛ", false, Modifier.weight(4f)) { insert(" ") }
-                    KeyboardKey("↵", true, Modifier.weight(1.25f)) { focused = false }
                 }
             }
         }
@@ -835,15 +846,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Box(
-                                Modifier.size(25.dp).background(
-                                    Brush.linearGradient(listOf(NeonPurple, NeonBlue)),
-                                    RoundedCornerShape(8.dp)
-                                ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(username.take(1).uppercase(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black)
-                            }
+                            ProfileAvatar(username, avatarUri, 29.dp)
                             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                 Text("АККАУНТ", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                                 Text(username, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -866,6 +869,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                     SocialLinkButton("YOUTUBE")
                     SocialLinkButton("TWITCH")
                     SocialLinkButton("САЙТ")
+                    SocialLinkButton("ФОРУМ")
                 }
 
                 val navItems = listOf(
@@ -1370,70 +1374,42 @@ private fun FullPageScreen(
                     }
                 }
                 "news" -> {
+                    var selectedNews by remember { mutableIntStateOf(0) }
+                    val newsTitles = listOf("Собственная система аккаунтов", "Обновлена главная страница", "Подготовлена страница проекта")
+                    val newsDescriptions = listOf(
+                        "В лаунчере появились окна входа и регистрации. Профиль и пароль сохраняются локально на устройстве.",
+                        "Добавлены навигация по разделам, карточка статуса проекта и быстрый переход к игровому экрану.",
+                        "В лаунчере отображаются основные параметры задумки и текущая стадия разработки — предальфа."
+                    )
+                    val newsAccents = listOf(NeonPurple, NeonCyan, NeonBlue)
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text("ДНЕВНИК РАЗРАБОТКИ", color = NeonCyan, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                                Text("Что уже появилось в Dganial RP", color = TextMuted, fontSize = 10.sp)
+                                Text("Выбери карточку — подробности появятся ниже", color = TextMuted, fontSize = 10.sp)
                             }
                             Spacer(Modifier.weight(1f))
                             InfoChip("ЛЕНТА", "ЛОКАЛЬНАЯ")
                         }
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            NewsCard(
-                                modifier = Modifier.weight(1f),
-                                number = "01",
-                                category = "ЛАУНЧЕР",
-                                title = "Собственная система аккаунтов",
-                                description = "В лаунчере появились окна входа и регистрации. Профиль и пароль сохраняются локально на устройстве.",
-                                status = "РЕАЛИЗОВАНО",
-                                accent = NeonPurple
-                            )
-                            NewsCard(
-                                modifier = Modifier.weight(1f),
-                                number = "02",
-                                category = "ИНТЕРФЕЙС",
-                                title = "Обновлена главная страница",
-                                description = "Добавлены навигация по разделам, карточка статуса проекта и быстрый переход к игровому экрану.",
-                                status = "РЕАЛИЗОВАНО",
-                                accent = NeonCyan
-                            )
-                            NewsCard(
-                                modifier = Modifier.weight(1f),
-                                number = "03",
-                                category = "ПРОЕКТ",
-                                title = "Подготовлена страница проекта",
-                                description = "В лаунчере отображаются основные параметры задумки и текущая стадия разработки — предальфа.",
-                                status = "РЕАЛИЗОВАНО",
-                                accent = NeonBlue
-                            )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            NewsCard(Modifier.weight(1f), "01", "ЛАУНЧЕР", newsTitles[0], newsDescriptions[0], "РЕАЛИЗОВАНО", NeonPurple, selectedNews == 0) { selectedNews = 0 }
+                            NewsCard(Modifier.weight(1f), "02", "ИНТЕРФЕЙС", newsTitles[1], newsDescriptions[1], "РЕАЛИЗОВАНО", NeonCyan, selectedNews == 1) { selectedNews = 1 }
+                            NewsCard(Modifier.weight(1f), "03", "ПРОЕКТ", newsTitles[2], newsDescriptions[2], "РЕАЛИЗОВАНО", NeonBlue, selectedNews == 2) { selectedNews = 2 }
                         }
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(11.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xB91B2033)),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x3355DDEB))
+                            colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, newsAccents[selectedNews].copy(alpha = 0.65f))
                         ) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(9.dp)
-                            ) {
-                                Text("i", color = NeonCyan, fontSize = 16.sp, fontWeight = FontWeight.Black)
-                                Text(
-                                    "Это стартовая локальная лента: публикации пока встроены в приложение. Онлайн-загрузка появится позже, когда будем подключать сервер.",
-                                    color = TextMuted,
-                                    fontSize = 9.sp,
-                                    lineHeight = 12.sp
-                                )
+                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("ПОДРОБНОСТИ • " + (selectedNews + 1), color = newsAccents[selectedNews], fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
+                                Text(newsTitles[selectedNews], color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                                Text(newsDescriptions[selectedNews], color = Color(0xFFD0D5DE), fontSize = 11.sp, lineHeight = 15.sp)
+                                Text("Статус: реализовано в локальной версии лаунчера.", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
                         }
+                        Text("Лента встроена в приложение. Онлайн-публикации появятся после подключения сервера.", color = TextMuted, fontSize = 9.sp)
                     }
                 }
                 "play" -> {
@@ -1455,13 +1431,17 @@ private fun NewsCard(
     title: String,
     description: String,
     status: String,
-    accent: Color
+    accent: Color,
+    selected: Boolean = false,
+    onClick: () -> Unit = {}
 ) {
     Card(
+        onClick = onClick,
         modifier = modifier.heightIn(min = 142.dp),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
-        border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.42f))
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) accent else accent.copy(alpha = 0.42f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 5.dp else 1.dp)
     ) {
         Column(
             Modifier.fillMaxWidth().padding(11.dp),
