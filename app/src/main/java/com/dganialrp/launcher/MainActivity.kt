@@ -3,9 +3,11 @@ package com.dganialrp.launcher
 import android.content.Context
 import android.os.Bundle
 import java.security.MessageDigest
+import java.util.UUID
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -16,6 +18,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -65,6 +71,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var loggedIn by remember { mutableStateOf(false) }
+    var authScreen by remember { mutableStateOf("welcome") }
     var error by remember { mutableStateOf("") }
     var page by remember { mutableStateOf("home") }
     val background = Brush.linearGradient(
@@ -80,11 +87,14 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
         Box(Modifier.fillMaxSize().background(background)) {
             if (!loggedIn) {
                 LoginScreen(
+                    screen = authScreen,
                     username = username,
                     onUsernameChange = { username = it; error = "" },
                     password = password,
                     onPasswordChange = { password = it; error = "" },
                     error = error,
+                    onChoose = { authScreen = it; error = "" },
+                    onBack = { authScreen = "welcome"; error = "" },
                     onLogin = {
                         if (username.isBlank() || password.isBlank()) {
                             error = "Заполни никнейм и пароль"
@@ -95,6 +105,27 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                             error = ""
                         } else {
                             error = "Неверный никнейм или пароль"
+                        }
+                    },
+                    onRegister = { newName, newPassword ->
+                        val cleanName = newName.trim()
+                        when {
+                            !cleanName.matches(Regex("[A-Za-z0-9_]{3,20}")) -> "Ник: 3–20 символов, латиница, цифры или _"
+                            newPassword.length < 6 -> "Пароль должен содержать минимум 6 символов"
+                            prefs.contains("user_${cleanName}_salt") -> "Этот ник уже занят"
+                            else -> {
+                                val salt = UUID.randomUUID().toString()
+                                prefs.edit()
+                                    .putString("user_${cleanName}_salt", salt)
+                                    .putString("user_${cleanName}_hash", hash(newPassword, salt))
+                                    .apply()
+                                username = cleanName
+                                password = ""
+                                loggedIn = true
+                                page = "home"
+                                error = ""
+                                ""
+                            }
                         }
                     }
                 )
@@ -117,67 +148,183 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
 
 @Composable
 private fun LoginScreen(
+    screen: String,
     username: String,
     onUsernameChange: (String) -> Unit,
     password: String,
     onPasswordChange: (String) -> Unit,
     error: String,
-    onLogin: () -> Unit
+    onChoose: (String) -> Unit,
+    onBack: () -> Unit,
+    onLogin: () -> Unit,
+    onRegister: (String, String) -> String
 ) {
-    Box(Modifier.fillMaxSize().padding(horizontal = 12.dp).verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-        Card(
-            modifier = Modifier.widthIn(max = 470.dp).fillMaxWidth().padding(vertical = 10.dp),
-            shape = RoundedCornerShape(26.dp),
-            colors = CardDefaults.cardColors(containerColor = Panel),
-            border = androidx.compose.foundation.BorderStroke(1.dp, NeonPurple.copy(alpha = 0.65f))
+    var confirmPassword by remember { mutableStateOf("") }
+    Box(Modifier.fillMaxSize()) {
+        GameBackdrop()
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 14.dp).verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Column(
-                Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+            Card(
+                modifier = Modifier.widthIn(max = 510.dp).fillMaxWidth().padding(vertical = 14.dp),
+                shape = RoundedCornerShape(26.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xE9101426)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, NeonBlue.copy(alpha = 0.75f))
             ) {
-                Text("DGANIAL", fontSize = 34.sp, fontWeight = FontWeight.Black, color = Color.White, letterSpacing = 4.sp)
-                Text("ROLE PLAY", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NeonCyan, letterSpacing = 7.sp)
-                Spacer(Modifier.height(18.dp))
-                Text("АВТОРИЗАЦИЯ", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Text("Введи данные своего аккаунта", color = TextMuted, fontSize = 12.sp)
-                Spacer(Modifier.height(14.dp))
-                OutlinedTextField(
-                    value = username,
-                    onValueChange = onUsernameChange,
-                    label = { Text("Никнейм") },
-                    placeholder = { Text("Введи свой ник") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = neonFieldColors()
-                )
-                Spacer(Modifier.height(9.dp))
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = onPasswordChange,
-                    label = { Text("Пароль") },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = neonFieldColors()
-                )
-                if (error.isNotEmpty()) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(error, color = Color(0xFFFF788B), fontSize = 12.sp)
-                }
-                Spacer(Modifier.height(14.dp))
-                Button(
-                    onClick = onLogin,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = RoundedCornerShape(13.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                Column(
+                    Modifier.padding(horizontal = 26.dp, vertical = 22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("ВОЙТИ В АККАУНТ", fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+                    Text("DGANIAL", fontSize = 36.sp, fontWeight = FontWeight.Black, color = Color.White, letterSpacing = 5.sp)
+                    Text("ROLE PLAY", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NeonCyan, letterSpacing = 8.sp)
+                    Spacer(Modifier.height(9.dp))
+                    Text("ТВОЯ ИСТОРИЯ НАЧИНАЕТСЯ ЗДЕСЬ", color = TextMuted, fontSize = 10.sp, letterSpacing = 1.4.sp)
+                    Spacer(Modifier.height(20.dp))
+                    when (screen) {
+                        "welcome" -> {
+                            Text("ДОБРО ПОЖАЛОВАТЬ", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                            Text("Войди в свой профиль или создай новый аккаунт", color = TextMuted, fontSize = 12.sp)
+                            Spacer(Modifier.height(20.dp))
+                            Button(
+                                onClick = { onChoose("login") },
+                                modifier = Modifier.fillMaxWidth().height(50.dp),
+                                shape = RoundedCornerShape(13.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                            ) { Text("ВОЙТИ В АККАУНТ", fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp) }
+                            Spacer(Modifier.height(10.dp))
+                            OutlinedButton(
+                                onClick = { onChoose("register") },
+                                modifier = Modifier.fillMaxWidth().height(50.dp),
+                                shape = RoundedCornerShape(13.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, NeonCyan),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = NeonCyan)
+                            ) { Text("СОЗДАТЬ НОВЫЙ АККАУНТ", fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp) }
+                        }
+                        else -> {
+                            Text(
+                                if (screen == "login") "ВХОД В АККАУНТ" else "РЕГИСТРАЦИЯ",
+                                color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp
+                            )
+                            Text(
+                                if (screen == "login") "Рады снова видеть тебя в Dganial RP" else "Придумай никнейм и пароль игрока",
+                                color = TextMuted, fontSize = 12.sp
+                            )
+                            Spacer(Modifier.height(15.dp))
+                            OutlinedTextField(
+                                value = username,
+                                onValueChange = onUsernameChange,
+                                label = { Text("Никнейм") },
+                                placeholder = { Text("Например, Meserab6") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = neonFieldColors()
+                            )
+                            Spacer(Modifier.height(9.dp))
+                            OutlinedTextField(
+                                value = password,
+                                onValueChange = onPasswordChange,
+                                label = { Text("Пароль") },
+                                singleLine = true,
+                                visualTransformation = PasswordVisualTransformation(),
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = neonFieldColors()
+                            )
+                            if (screen == "register") {
+                                Spacer(Modifier.height(9.dp))
+                                OutlinedTextField(
+                                    value = confirmPassword,
+                                    onValueChange = { confirmPassword = it },
+                                    label = { Text("Повтори пароль") },
+                                    singleLine = true,
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = neonFieldColors()
+                                )
+                            }
+                            if (error.isNotEmpty()) {
+                                Spacer(Modifier.height(7.dp))
+                                Text(error, color = Color(0xFFFF788B), fontSize = 11.sp)
+                            }
+                            Spacer(Modifier.height(14.dp))
+                            Button(
+                                onClick = {
+                                    if (screen == "login") onLogin()
+                                    else if (password != confirmPassword) {
+                                        onChoose("register")
+                                    } else {
+                                        val result = onRegister(username, password)
+                                        if (result.isNotEmpty()) {
+                                            // Validation feedback is displayed below.
+                                            registerErrorBridge = result
+                                        } else {
+                                            registerErrorBridge = ""
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth().height(49.dp),
+                                shape = RoundedCornerShape(13.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                            ) {
+                                Text(if (screen == "login") "ВОЙТИ" else "СОЗДАТЬ АККАУНТ", fontWeight = FontWeight.ExtraBold, letterSpacing = 1.3.sp)
+                            }
+                            if (screen == "register" && password != confirmPassword && confirmPassword.isNotEmpty()) {
+                                Text("Пароли не совпадают", color = Color(0xFFFF788B), fontSize = 11.sp)
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            TextButton(onClick = onBack) { Text("←  НАЗАД", color = NeonCyan, fontWeight = FontWeight.Bold) }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text("DGANIAL RP  •  OFFICIAL LAUNCHER", color = TextMuted, fontSize = 9.sp, letterSpacing = 1.2.sp)
                 }
-                Spacer(Modifier.height(8.dp))
-                Text("DGANIAL RP  •  LAUNCHER", color = TextMuted, fontSize = 10.sp, letterSpacing = 1.5.sp)
             }
         }
+    }
+}
+
+private var registerErrorBridge: String = ""
+
+@Composable
+private fun GameBackdrop() {
+    Canvas(Modifier.fillMaxSize()) {
+        drawRect(
+            brush = Brush.verticalGradient(
+                listOf(Color(0xFF080B18), Color(0xFF17152F), Color(0xFF090D19))
+            )
+        )
+        drawCircle(Color(0xFF5A3D9B).copy(alpha = 0.16f), radius = size.minDimension * 0.34f, center = Offset(size.width * 0.78f, size.height * 0.28f))
+        drawCircle(Color(0xFF287CA8).copy(alpha = 0.12f), radius = size.minDimension * 0.28f, center = Offset(size.width * 0.2f, size.height * 0.42f))
+        val base = size.height * 0.76f
+        val widths = listOf(0.055f, 0.075f, 0.045f, 0.09f, 0.06f, 0.08f, 0.05f, 0.075f, 0.055f, 0.085f, 0.05f)
+        val heights = listOf(0.23f, 0.34f, 0.19f, 0.42f, 0.29f, 0.37f, 0.22f, 0.32f, 0.25f, 0.39f, 0.2f)
+        var x = 0f
+        widths.forEachIndexed { index, width ->
+            val w = size.width * width
+            val h = size.height * heights[index]
+            drawRect(Color(0xFF101A30), Offset(x, base - h), Size(w, h))
+            val cols = (w / 13f).toInt().coerceAtLeast(1)
+            val rows = (h / 19f).toInt().coerceAtLeast(1)
+            for (row in 0 until rows) for (col in 0 until cols) {
+                val wx = x + 5f + col * 12f
+                val wy = base - h + 8f + row * 17f
+                drawRect(Color(0xFF5AD9E8).copy(alpha = 0.24f), Offset(wx, wy), Size(3.5f, 5f))
+            }
+            x += w + size.width * 0.012f
+        }
+        val road = Path().apply {
+            moveTo(size.width * 0.39f, base)
+            lineTo(size.width * 0.61f, base)
+            lineTo(size.width * 0.94f, size.height)
+            lineTo(size.width * 0.06f, size.height)
+            close()
+        }
+        drawPath(road, Color(0xFF080B14))
+        drawLine(Color(0xFF36CDE0).copy(alpha = 0.5f), Offset(size.width * 0.39f, base), Offset(size.width * 0.06f, size.height), strokeWidth = 2f)
+        drawLine(Color(0xFF9B6CFF).copy(alpha = 0.5f), Offset(size.width * 0.61f, base), Offset(size.width * 0.94f, size.height), strokeWidth = 2f)
+        drawLine(Color.White.copy(alpha = 0.22f), Offset(size.width * 0.5f, base + 8f), Offset(size.width * 0.5f, size.height), strokeWidth = 2f)
     }
 }
 
