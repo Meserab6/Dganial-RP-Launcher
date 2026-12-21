@@ -853,6 +853,21 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                     }
                 }
 
+                Row(
+                    Modifier.fillMaxWidth().height(32.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("СОЦСЕТИ", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
+                    Spacer(Modifier.width(2.dp))
+                    SocialLinkButton("VK")
+                    SocialLinkButton("TELEGRAM")
+                    SocialLinkButton("DISCORD")
+                    SocialLinkButton("YOUTUBE")
+                    SocialLinkButton("TWITCH")
+                    SocialLinkButton("САЙТ")
+                }
+
                 val navItems = listOf(
                     "ГЛАВНАЯ" to "home",
                     "ПРОЕКТ" to "about",
