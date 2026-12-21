@@ -498,26 +498,14 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) {
         if (gameImage == null) {
             gameImage = withContext(Dispatchers.IO) {
-                val cached = File(context.cacheDir, "dganial-custom-background-v2.png")
                 try {
-                    if (!cached.exists() || cached.length() == 0L) {
-                        val connection = URL("https://i.ibb.co/8DVdrp69/file-00000000652881f4baecc2e134330262.png").openConnection()
-                        connection.connectTimeout = 8000
-                        connection.readTimeout = 8000
-                        connection.setRequestProperty("User-Agent", "DganialRP/1.0")
-                        val temporary = File(context.cacheDir, "dganial-crmp-background.tmp")
-                        connection.getInputStream().use { input -> temporary.outputStream().use { output -> input.copyTo(output) } }
-                        if (!temporary.renameTo(cached)) {
-                            temporary.copyTo(cached, overwrite = true)
-                            temporary.delete()
-                        }
-                    }
+                    val resourceId = R.drawable.dganial_background_clean
                     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeFile(cached.absolutePath, bounds)
+                    BitmapFactory.decodeResource(context.resources, resourceId, bounds)
                     var sample = 1
                     while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1000) sample *= 2
                     val options = BitmapFactory.Options().apply { inSampleSize = sample }
-                    BitmapFactory.decodeFile(cached.absolutePath, options)?.asImageBitmap()
+                    BitmapFactory.decodeResource(context.resources, resourceId, options)?.asImageBitmap()
                 } catch (_: Exception) {
                     null
                 }
