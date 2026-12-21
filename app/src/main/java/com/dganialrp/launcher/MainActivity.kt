@@ -6,6 +6,7 @@ import java.security.MessageDigest
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -122,15 +123,15 @@ private fun LoginScreen(
     error: String,
     onLogin: () -> Unit
 ) {
-    Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().padding(horizontal = 12.dp).verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
         Card(
-            modifier = Modifier.widthIn(max = 470.dp).fillMaxWidth(),
+            modifier = Modifier.widthIn(max = 470.dp).fillMaxWidth().padding(vertical = 10.dp),
             shape = RoundedCornerShape(26.dp),
             colors = CardDefaults.cardColors(containerColor = Panel),
             border = androidx.compose.foundation.BorderStroke(1.dp, NeonPurple.copy(alpha = 0.65f))
         ) {
             Column(
-                Modifier.padding(horizontal = 30.dp, vertical = 22.dp),
+                Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text("DGANIAL", fontSize = 34.sp, fontWeight = FontWeight.Black, color = Color.White, letterSpacing = 4.sp)
