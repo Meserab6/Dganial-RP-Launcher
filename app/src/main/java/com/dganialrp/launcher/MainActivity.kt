@@ -1347,9 +1347,71 @@ private fun FullPageScreen(
                     }
                 }
                 "news" -> {
-                    Text("ПОСЛЕДНИЕ СОБЫТИЯ", color = NeonCyan, fontSize = 14.sp, fontWeight = FontWeight.Black)
-                    Spacer(Modifier.height(9.dp))
-                    Text("Пока новостей нет. Здесь будут публикации о разработке, тестировании, обновлениях и запуске Dganial RP.", color = Color(0xFFD8DDE4), fontSize = 12.sp, lineHeight = 19.sp)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("ДНЕВНИК РАЗРАБОТКИ", color = NeonCyan, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                                Text("Что уже появилось в Dganial RP", color = TextMuted, fontSize = 10.sp)
+                            }
+                            Spacer(Modifier.weight(1f))
+                            InfoChip("ЛЕНТА", "ЛОКАЛЬНАЯ")
+                        }
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            NewsCard(
+                                modifier = Modifier.weight(1f),
+                                number = "01",
+                                category = "ЛАУНЧЕР",
+                                title = "Собственная система аккаунтов",
+                                description = "В лаунчере появились окна входа и регистрации. Профиль и пароль сохраняются локально на устройстве.",
+                                status = "РЕАЛИЗОВАНО",
+                                accent = NeonPurple
+                            )
+                            NewsCard(
+                                modifier = Modifier.weight(1f),
+                                number = "02",
+                                category = "ИНТЕРФЕЙС",
+                                title = "Обновлена главная страница",
+                                description = "Добавлены навигация по разделам, карточка статуса проекта и быстрый переход к игровому экрану.",
+                                status = "РЕАЛИЗОВАНО",
+                                accent = NeonCyan
+                            )
+                            NewsCard(
+                                modifier = Modifier.weight(1f),
+                                number = "03",
+                                category = "ПРОЕКТ",
+                                title = "Подготовлена страница проекта",
+                                description = "В лаунчере отображаются основные параметры задумки и текущая стадия разработки — предальфа.",
+                                status = "РЕАЛИЗОВАНО",
+                                accent = NeonBlue
+                            )
+                        }
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(11.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xB91B2033)),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x3355DDEB))
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(9.dp)
+                            ) {
+                                Text("i", color = NeonCyan, fontSize = 16.sp, fontWeight = FontWeight.Black)
+                                Text(
+                                    "Это стартовая локальная лента: публикации пока встроены в приложение. Онлайн-загрузка появится позже, когда будем подключать сервер.",
+                                    color = TextMuted,
+                                    fontSize = 9.sp,
+                                    lineHeight = 12.sp
+                                )
+                            }
+                        }
+                    }
                 }
                 "play" -> {
                     Text("ИГРОВОЙ СЕРВЕР", color = NeonCyan, fontSize = 14.sp, fontWeight = FontWeight.Black)
@@ -1358,6 +1420,42 @@ private fun FullPageScreen(
                     Spacer(Modifier.height(15.dp)); InfoChip("СТАТУС", "В РАЗРАБОТКЕ")
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun NewsCard(
+    modifier: Modifier = Modifier,
+    number: String,
+    category: String,
+    title: String,
+    description: String,
+    status: String,
+    accent: Color
+) {
+    Card(
+        modifier = modifier.heightIn(min = 142.dp),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.42f))
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(11.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(number, color = accent, fontSize = 17.sp, fontWeight = FontWeight.Black)
+                Spacer(Modifier.weight(1f))
+                Text(category, color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
+            }
+            Text(title, color = Color.White, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Black)
+            Text(description, color = Color(0xFFD0D5DE), fontSize = 9.sp, lineHeight = 12.sp)
+            Spacer(Modifier.weight(1f))
+            Text(status, color = accent, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 0.7.sp)
         }
     }
 }
