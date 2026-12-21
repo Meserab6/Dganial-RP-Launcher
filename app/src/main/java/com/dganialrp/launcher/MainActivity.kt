@@ -633,7 +633,7 @@ private fun DganialInputField(
             val rows = if (symbols) listOf("1234567890", "@#$%&*-+()", "/:;!?.,'") else if (russian)
                 listOf("йцукенгшщзх", "фывапролджэ", "ячсмитьбю")
             else listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
-            Dialog(
+            androidx.compose.ui.window.Dialog(
                 onDismissRequest = { focused = false },
                 properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
             ) {
