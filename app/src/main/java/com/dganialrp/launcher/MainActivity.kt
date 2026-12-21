@@ -29,11 +29,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val NeonPurple = Color(0xFF9B6CFF)
-private val NeonBlue = Color(0xFF43B7FF)
-private val NeonCyan = Color(0xFF35D6D0)
-private val TextMuted = Color(0xFF9DA8C4)
-private val Panel = Color(0xE8171D32)
+private val NeonPurple = Color(0xFFD3A65B)
+private val NeonBlue = Color(0xFF65758A)
+private val NeonCyan = Color(0xFFE0BC7A)
+private val TextMuted = Color(0xFFA5AFBA)
+private val Panel = Color(0xF018202A)
 
 class MainActivity : ComponentActivity() {
     @Suppress("DEPRECATION")
@@ -93,13 +93,13 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     var error by remember { mutableStateOf("") }
     var page by remember { mutableStateOf("home") }
     val background = Brush.linearGradient(
-        colors = listOf(Color(0xFF080B16), Color(0xFF11152A), Color(0xFF160F2C))
+        colors = listOf(Color(0xFF090D12), Color(0xFF151D26), Color(0xFF202832))
     )
 
     MaterialTheme(colorScheme = darkColorScheme(
         primary = NeonPurple,
         secondary = NeonCyan,
-        background = Color(0xFF080B16),
+        background = Color(0xFF090D12),
         surface = Panel
     )) {
         Box(Modifier.fillMaxSize().background(background)) {
@@ -186,7 +186,7 @@ private fun LoginScreen(
     var localRegisterError by remember { mutableStateOf("") }
     Box(Modifier.fillMaxSize()) {
         GameBackdrop()
-        Box(Modifier.fillMaxSize().background(Color(0xB8070B17)))
+        Box(Modifier.fillMaxSize().background(Color(0xC9090D12)))
         Row(
             Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -197,12 +197,12 @@ private fun LoginScreen(
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text("DGANIAL", color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
+                    Text("DGANIAL", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
                     Text("ROLE PLAY  /  MOBILE WORLD", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text("ТВОЙ ГОРОД.", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
-                    Text("ТВОЯ ИСТОРИЯ.", color = NeonCyan, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+                    Text("ТВОЙ ГОРОД.", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+                    Text("ТВОЯ ИСТОРИЯ.", color = NeonCyan, fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
                     Text("Создай персонажа, найди своё место в городе и начни путь с нуля.", color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -213,10 +213,10 @@ private fun LoginScreen(
                 Text("DGANIAL RP  •  OFFICIAL LAUNCHER  •  v0.4.0", color = TextMuted.copy(alpha = 0.75f), fontSize = 8.sp, letterSpacing = 1.sp)
             }
             Card(
-                modifier = Modifier.widthIn(min = 300.dp, max = 390.dp).fillMaxWidth(0.42f),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xF0141B2D)),
-                border = androidx.compose.foundation.BorderStroke(1.dp, NeonBlue.copy(alpha = 0.55f)),
+                modifier = Modifier.widthIn(min = 310.dp, max = 410.dp).fillMaxWidth(0.44f),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xF018202A)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF394653)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
             ) {
                 Column(
@@ -380,13 +380,12 @@ private fun MainScreen(
 ) {
     Box(Modifier.fillMaxSize()) {
         GameBackdrop()
-        HeroScene(Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Color(0x99070B16)))
-        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
+        Box(Modifier.fillMaxSize().background(Color(0xB8090D12)))
+        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column {
                     Text("DGANIAL", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 3.2.sp)
-                    Text("ROLE PLAY  /  MOBILE WORLD", color = NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+                    Text("ROLE PLAY  /  MOBILE WORLD", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
                 }
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End) {
@@ -394,23 +393,26 @@ private fun MainScreen(
                     Text(username, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.width(13.dp))
-                Box(Modifier.size(34.dp).background(Color(0xCC202B45), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
-                    Text(username.take(1).uppercase(), color = NeonCyan, fontSize = 16.sp, fontWeight = FontWeight.Black)
+                Box(Modifier.size(36.dp).background(Color(0xFF303A43), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                    Text(username.take(1).uppercase(), color = NeonCyan, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
+                Spacer(Modifier.width(10.dp))
+                TextButton(onClick = onLogout) { Text("ВЫЙТИ", color = Color(0xFFE39A91), fontWeight = FontWeight.Bold, fontSize = 10.sp) }
             }
             Spacer(Modifier.height(12.dp))
             if (page == "home") {
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Column(
-                        Modifier.width(132.dp).fillMaxHeight(),
+                        Modifier.width(148.dp).fillMaxHeight(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text("НАВИГАЦИЯ", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                        LauncherNavItem("⌂", "Главная", true) { onPage("home") }
-                        LauncherNavItem("▣", "О проекте") { onPage("about") }
-                        LauncherNavItem("◉", "Новости") { onPage("news") }
-                        LauncherNavItem("♙", "Аккаунт") { onPage("account") }
-                        LauncherNavItem("⚙", "Настройки") { onPage("settings") }
+                        LauncherNavItem("⌂", "Главная", page == "home") { onPage("home") }
+                        LauncherNavItem("▣", "О проекте", page == "about") { onPage("about") }
+                        LauncherNavItem("◉", "Новости", page == "news") { onPage("news") }
+                        LauncherNavItem("♙", "Аккаунт", page == "account") { onPage("account") }
+                        LauncherNavItem("⚙", "Настройки", page == "settings") { onPage("settings") }
+                        LauncherNavItem("▶", "Играть", page == "play") { onPage("play") }
                         Spacer(Modifier.weight(1f))
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()) {
@@ -418,8 +420,8 @@ private fun MainScreen(
                             Modifier.align(Alignment.TopStart).padding(top = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text("ГОРОД ЖДЁТ ТЕБЯ", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
-                            Text("ТВОЯ ИСТОРИЯ НАЧИНАЕТСЯ ЗДЕСЬ", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                            Text("ГОРОД ЖДЁТ ТЕБЯ", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                            Text("ТВОЯ ИСТОРИЯ НАЧИНАЕТСЯ ЗДЕСЬ", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                         }
                         Card(
                             Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp),
@@ -427,15 +429,15 @@ private fun MainScreen(
                             colors = CardDefaults.cardColors(containerColor = Color(0xB8131B2D)),
                             border = androidx.compose.foundation.BorderStroke(1.dp, NeonBlue.copy(alpha = 0.45f))
                         ) {
-                            Text("DGANIAL ROLE PLAY  •  OPEN WORLD", Modifier.padding(horizontal = 15.dp, vertical = 8.dp), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                            Text("DGANIAL ROLE PLAY  •  OPEN WORLD", Modifier.padding(horizontal = 15.dp, vertical = 8.dp), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
                         }
                     }
-                    Column(Modifier.width(205.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Column(Modifier.width(218.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Card(
                             Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xE8172035)),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, NeonCyan.copy(alpha = 0.5f))
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xF018202A)),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF394653))
                         ) {
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text("СОСТОЯНИЕ ПРОЕКТА", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
@@ -451,7 +453,7 @@ private fun MainScreen(
                             Modifier.weight(1f).fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = Color(0xE8172035)),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, NeonPurple.copy(alpha = 0.45f))
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF394653))
                         ) {
                             Column(Modifier.fillMaxSize().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 Text("ТВОЙ ПРОФИЛЬ", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
@@ -465,11 +467,11 @@ private fun MainScreen(
                         }
                         Button(
                             onClick = { onPage("play") },
-                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
                         ) {
-                            Text("▶  ИГРАТЬ", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                            Text("▶  НАЧАТЬ ИГРУ", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
                         }
                         Text("КЛИЕНТ СКОРО БУДЕТ ДОСТУПЕН", color = TextMuted, fontSize = 7.sp, letterSpacing = 0.5.sp)
                     }
@@ -478,8 +480,8 @@ private fun MainScreen(
                 Card(
                     modifier = Modifier.fillMaxSize(),
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xED111A2D)),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, NeonBlue.copy(alpha = 0.55f))
+                    colors = CardDefaults.cardColors(containerColor = Color(0xF018202A)),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF394653))
                 ) {
                     Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.Center) {
                         Text(
@@ -509,7 +511,7 @@ private fun MainScreen(
                             Spacer(Modifier.weight(1f))
                             if (page == "account") {
                                 TextButton(onClick = onLogout) {
-                                    Text("ВЫЙТИ ИЗ АККАУНТА", color = Color(0xFFFF8795), fontWeight = FontWeight.Bold)
+                                    Text("ВЫЙТИ ИЗ АККАУНТА", color = Color(0xFFE39A91), fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -524,15 +526,15 @@ private fun MainScreen(
 private fun LauncherNavItem(icon: String, title: String, selected: Boolean = false, onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(43.dp),
-        shape = RoundedCornerShape(11.dp),
-        colors = CardDefaults.cardColors(containerColor = if (selected) Color(0xE83C3260) else Color(0xB9162035)),
-        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) NeonPurple else Color(0x334A6282))
+        modifier = Modifier.fillMaxWidth().height(46.dp),
+        shape = RoundedCornerShape(10.dp),
+        colors = CardDefaults.cardColors(containerColor = if (selected) Color(0xFF343B40) else Color(0xB81A222B)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) NeonPurple else Color(0x333F4B56))
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(icon, color = if (selected) NeonCyan else TextMuted, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(9.dp))
-            Text(title, color = Color.White, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+            Text(title, color = Color.White, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
         }
     }
 }
