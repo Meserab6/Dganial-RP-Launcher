@@ -194,7 +194,7 @@ private fun LoginScreen(
     var confirmPassword by remember { mutableStateOf("") }
     var localRegisterError by remember { mutableStateOf("") }
     Box(Modifier.fillMaxSize()) {
-        GameBackdrop()
+        CrmpBackground(Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Color(0xC9090D12)))
         Row(
             Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 18.dp),
@@ -582,7 +582,6 @@ private fun FullPageScreen(page: String, username: String, onBack: () -> Unit, o
         else -> "НАСТРОЙКИ"
     }
     Box(Modifier.fillMaxSize()) {
-        CrmpBackground(Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Color(0x55060815)))
         Column(Modifier.fillMaxSize().padding(horizontal = 25.dp, vertical = 17.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
