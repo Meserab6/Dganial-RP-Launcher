@@ -170,7 +170,7 @@ private fun LoginScreen(
                     shape = RoundedCornerShape(13.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
                 ) {
-                    Text("ВОЙТИ В ИГРУ", fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+                    Text("ВОЙТИ В АККАУНТ", fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
                 }
                 Spacer(Modifier.height(8.dp))
                 Text("DGANIAL RP  •  LAUNCHER", color = TextMuted, fontSize = 10.sp, letterSpacing = 1.5.sp)
