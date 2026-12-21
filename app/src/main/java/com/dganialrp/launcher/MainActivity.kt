@@ -9,6 +9,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.Image
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -309,6 +318,10 @@ private fun LoginScreen(
                 }
                 Text("DGANIAL RP  •  OFFICIAL LAUNCHER  •  v0.4.x", color = TextMuted.copy(alpha = 0.75f), fontSize = 10.sp, letterSpacing = 1.sp)
             }
+            AnimatedVisibility(
+                visible = true,
+                enter = fadeIn(tween(520)) + slideInVertically(initialOffsetY = { it / 12 }, animationSpec = tween(520)) + scaleIn(initialScale = 0.96f, animationSpec = tween(520))
+            ) {
             Card(
                 modifier = Modifier.widthIn(min = 310.dp, max = 410.dp).fillMaxWidth(0.44f),
                 shape = RoundedCornerShape(18.dp),
@@ -325,7 +338,15 @@ private fun LoginScreen(
                 ) {
                     Text("АККАУНТ ИГРОКА", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
                     Spacer(Modifier.height(5.dp))
-                    when (screen) {
+                    AnimatedContent(
+                        targetState = screen,
+                        transitionSpec = {
+                            (fadeIn(tween(220)) + slideInHorizontally(initialOffsetX = { it / 14 }, animationSpec = tween(260))) togetherWith
+                                (fadeOut(tween(140)) + slideOutHorizontally(targetOffsetX = { -it / 18 }, animationSpec = tween(180)))
+                        },
+                        label = "auth-screen-transition"
+                    ) { animatedScreen ->
+                    when (animatedScreen) {
                         "welcome" -> {
                             Text("Добро пожаловать", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
                             Text("Войди в профиль или создай новый аккаунт.", color = TextMuted, fontSize = 11.sp)
@@ -414,9 +435,11 @@ private fun LoginScreen(
                             }
                         }
                     }
+                    }
                     Spacer(Modifier.height(7.dp))
                     Text("ЗАЩИЩЁННЫЙ ЛОКАЛЬНЫЙ ПРОФИЛЬ", color = TextMuted.copy(alpha = 0.7f), fontSize = 10.sp, letterSpacing = 0.8.sp)
                 }
+            }
             }
         }
     }
@@ -603,8 +626,16 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
 private fun MainScreen(username: String, page: String, avatarUri: String?, accountCount: Int, onPickAvatar: () -> Unit, onChangePassword: (String, String) -> String, onDeleteAccount: () -> Unit, onPage: (String) -> Unit, onLogout: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         CrmpBackground(Modifier.fillMaxSize())
-        if (page != "home") {
-            FullPageScreen(page, username, avatarUri, accountCount, onPickAvatar, onChangePassword, onDeleteAccount, { onPage("home") }, onLogout)
+        AnimatedContent(
+            targetState = page,
+            transitionSpec = {
+                (fadeIn(tween(260)) + slideInHorizontally(initialOffsetX = { it / 16 }, animationSpec = tween(300))) togetherWith
+                    (fadeOut(tween(180)) + slideOutHorizontally(targetOffsetX = { -it / 20 }, animationSpec = tween(220)))
+            },
+            label = "launcher-page-transition"
+        ) { animatedPage ->
+        if (animatedPage != "home") {
+            FullPageScreen(animatedPage, username, avatarUri, accountCount, onPickAvatar, onChangePassword, onDeleteAccount, { onPage("home") }, onLogout)
         } else {
             Column(
                 Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 10.dp),
@@ -633,9 +664,9 @@ private fun MainScreen(username: String, page: String, avatarUri: String?, accou
                         ) {
                             Text(
                                 item.first,
-                                color = if (item.second == "home") Color.White else Color(0xFFB8BFCA),
+                                color = if (item.second == page) Color.White else Color(0xFFB8BFCA),
                                 fontSize = 11.sp,
-                                fontWeight = if (item.second == "home") FontWeight.Black else FontWeight.Medium,
+                                fontWeight = if (item.second == page) FontWeight.Black else FontWeight.Medium,
                                 letterSpacing = 0.35.sp
                             )
                         }
@@ -724,6 +755,7 @@ private fun MainScreen(username: String, page: String, avatarUri: String?, accou
                     }
                 }
             }
+        }
         }
     }
 }
