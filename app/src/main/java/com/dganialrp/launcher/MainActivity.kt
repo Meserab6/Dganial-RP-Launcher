@@ -649,31 +649,39 @@ private fun MainScreen(username: String, page: String, avatarUri: String?, accou
                         Text("DGANIAL", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 2.4.sp)
                         Text("ROLE PLAY", color = Color(0xFFB5A0FF), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
                     }
-                    Spacer(Modifier.width(20.dp))
-                    val navItems = listOf(
-                        "ГЛАВНАЯ" to "home",
-                        "ПРОЕКТ" to "about",
-                        "НОВОСТИ" to "news",
-                        "АККАУНТ" to "account",
-                        "НАСТРОЙКИ" to "settings"
-                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(username, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+
+                val navItems = listOf(
+                    "ГЛАВНАЯ" to "home",
+                    "ПРОЕКТ" to "about",
+                    "НОВОСТИ" to "news",
+                    "АККАУНТ" to "account",
+                    "НАСТРОЙКИ" to "settings"
+                )
+                Row(
+                    Modifier.fillMaxWidth().height(34.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     navItems.forEach { item ->
                         TextButton(
                             onClick = { onPage(item.second) },
-                            contentPadding = PaddingValues(horizontal = 5.dp, vertical = 2.dp)
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp)
                         ) {
                             Text(
                                 item.first,
                                 color = if (item.second == page) Color.White else Color(0xFFB8BFCA),
-                                fontSize = 11.sp,
+                                fontSize = 9.sp,
+                                maxLines = 1,
+                                softWrap = false,
                                 fontWeight = if (item.second == page) FontWeight.Black else FontWeight.Medium,
-                                letterSpacing = 0.35.sp
+                                letterSpacing = 0.1.sp
                             )
                         }
                     }
-                    Spacer(Modifier.weight(1f))
-                    Text(username, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    Spacer(Modifier.width(8.dp))
                 }
 
                 Row(
