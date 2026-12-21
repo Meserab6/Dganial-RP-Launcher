@@ -816,13 +816,12 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
         AnimatedContent(
             targetState = page,
             transitionSpec = {
-                (fadeIn(tween(260)) + slideInHorizontally(initialOffsetX = { it / 16 }, animationSpec = tween(300))) togetherWith
-                    (fadeOut(tween(180)) + slideOutHorizontally(targetOffsetX = { -it / 20 }, animationSpec = tween(220)))
+                fadeIn(tween(180)) togetherWith fadeOut(tween(140))
             },
             label = "launcher-page-transition"
         ) { animatedPage ->
         if (animatedPage != "home") {
-            FullPageScreen(animatedPage, username, avatarUri, accountCount, customKeyboard, onCustomKeyboardChange, onPickAvatar, onChangePassword, onDeleteAccount, { onPage("home") }, onLogout)
+            FullPageScreen(animatedPage, username, avatarUri, accountCount, customKeyboard, onCustomKeyboardChange, onPickAvatar, onChangePassword, onDeleteAccount, onPage, onLogout)
         } else {
             Column(
                 Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 10.dp),
@@ -1107,7 +1106,7 @@ private fun FullPageScreen(
     onPickAvatar: () -> Unit,
     onChangePassword: (String, String) -> String,
     onDeleteAccount: () -> Unit,
-    onBack: () -> Unit,
+    onPage: (String) -> Unit,
     onLogout: () -> Unit
 ) {
     val pageTitle = when (page) {
@@ -1142,18 +1141,43 @@ private fun FullPageScreen(
                 Spacer(Modifier.width(10.dp))
             }
             Spacer(Modifier.height(9.dp))
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.10f)))
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = onBack, shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB44CFF))) {
-                    Text("←  ГЛАВНАЯ", color = Color(0xFFFF5DBB), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Row(
+                Modifier.fillMaxWidth().height(34.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf(
+                    "ГЛАВНАЯ" to "home",
+                    "ПРОЕКТ" to "about",
+                    "НОВОСТИ" to "news",
+                    "АККАУНТ" to "account",
+                    "НАСТРОЙКИ" to "settings"
+                ).forEach { item ->
+                    Card(
+                        onClick = { onPage(item.second) },
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        shape = RoundedCornerShape(7.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (item.second == page) Color(0xFF38205B) else Color(0xA8171D2B)
+                        ),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            if (item.second == page) NeonPurple.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.07f)
+                        )
+                    ) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(item.first, color = if (item.second == page) Color.White else Color(0xFFB8BFCA),
+                                fontSize = 8.sp, maxLines = 1, softWrap = false,
+                                fontWeight = if (item.second == page) FontWeight.Black else FontWeight.Medium)
+                        }
+                    }
                 }
-                Spacer(Modifier.width(13.dp))
+            }
+            Spacer(Modifier.height(9.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("РАЗДЕЛ ЛАУНЧЕРА", color = TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                    Text(pageTitle, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black, letterSpacing = 0.7.sp)
+                    Text("РАЗДЕЛ ЛАУНЧЕРА", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Text(pageTitle, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 0.7.sp)
                 }
             }
             Spacer(Modifier.height(10.dp))
