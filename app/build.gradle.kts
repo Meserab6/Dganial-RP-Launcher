@@ -21,8 +21,8 @@ android {
         applicationId = "com.dganialrp.launcher"
         minSdk = 23
         targetSdk = 35
-        versionCode = (project.findProperty("VERSION_CODE") as String?)?.toIntOrNull() ?: 3
-        versionName = (project.findProperty("VERSION_NAME") as String?) ?: "0.3.0"
+        versionCode = (project.findProperty("VERSION_CODE") as String?)?.toIntOrNull() ?: 4
+        versionName = (project.findProperty("VERSION_NAME") as String?) ?: "0.4.0"
     }
 
     signingConfigs {
