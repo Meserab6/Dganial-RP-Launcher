@@ -540,22 +540,24 @@ private fun DganialInputField(
     var language by remember { mutableStateOf("РУС") }
     var shifted by remember { mutableStateOf(false) }
     var symbols by remember { mutableStateOf(false) }
-    OutlinedTextField(
-        value = value, onValueChange = onValueChange, readOnly = customKeyboard,
-        label = { Text(label) },
-        placeholder = if (placeholder.isNotEmpty()) ({ Text(placeholder) }) else null,
-        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        visualTransformation = if (password && !visible) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-        trailingIcon = if (onToggleVisibility != null) ({
-            TextButton(onClick = onToggleVisibility, contentPadding = PaddingValues(0.dp)) {
-                Text(if (visible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp)
-            }
-        }) else null,
-        modifier = Modifier.fillMaxWidth(),
-        colors = neonFieldColors()
-    )
-    if (customKeyboard) {
-        Box(Modifier.matchParentSize().padding(end = if (onToggleVisibility != null) 76.dp else 0.dp).clickable { keyboardOpen = true })
+    Box {
+        OutlinedTextField(
+            value = value, onValueChange = onValueChange, readOnly = customKeyboard,
+            label = { Text(label) },
+            placeholder = if (placeholder.isNotEmpty()) ({ Text(placeholder) }) else null,
+            singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            visualTransformation = if (password && !visible) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+            trailingIcon = if (onToggleVisibility != null) ({
+                TextButton(onClick = onToggleVisibility, contentPadding = PaddingValues(0.dp)) {
+                    Text(if (visible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp)
+                }
+            }) else null,
+            modifier = Modifier.fillMaxWidth(),
+            colors = neonFieldColors()
+        )
+        if (customKeyboard) {
+            Box(Modifier.matchParentSize().padding(end = if (onToggleVisibility != null) 76.dp else 0.dp).clickable { keyboardOpen = true })
+        }
     }
     if (customKeyboard && keyboardOpen) {
         Dialog(onDismissRequest = { keyboardOpen = false }) {
@@ -715,7 +717,7 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
     }
 }
 @Composable
-private fun MainScreen(username: String, page: String, avatarUri: String?, accountCount: Int, onPickAvatar: () -> Unit, onChangePassword: (String, String) -> String, onDeleteAccount: () -> Unit, onPage: (String) -> Unit, onLogout: () -> Unit) {
+private fun MainScreen(username: String, page: String, customKeyboard: Boolean, onCustomKeyboardChange: (Boolean) -> Unit, avatarUri: String?, accountCount: Int, onPickAvatar: () -> Unit, onChangePassword: (String, String) -> String, onDeleteAccount: () -> Unit, onPage: (String) -> Unit, onLogout: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         CrmpBackground(Modifier.fillMaxSize())
         AnimatedContent(
@@ -943,8 +945,6 @@ private fun ProfileAvatar(username: String, avatarUri: String?, size: androidx.c
 @Composable
 private fun FullPageScreen(
     page: String,
-    customKeyboard: Boolean,
-    onCustomKeyboardChange: (Boolean) -> Unit,
     username: String,
     avatarUri: String?,
     accountCount: Int,
