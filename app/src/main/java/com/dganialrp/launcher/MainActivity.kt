@@ -86,9 +86,9 @@ private fun validUser(prefs: android.content.SharedPreferences, username: String
 
 @Composable
 private fun DganialLauncher(prefs: android.content.SharedPreferences) {
-    var username by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf(prefs.getString("logged_in_user", "") ?: "") }
     var password by remember { mutableStateOf("") }
-    var loggedIn by remember { mutableStateOf(false) }
+    var loggedIn by remember { mutableStateOf(username.isNotBlank() && prefs.contains("user_${username}_salt")) }
     var authScreen by remember { mutableStateOf("welcome") }
     var error by remember { mutableStateOf("") }
     var page by remember { mutableStateOf("home") }
@@ -118,6 +118,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                             error = "Заполни никнейм и пароль"
                         } else if (validUser(prefs, username.trim(), password)) {
                             username = username.trim()
+                            prefs.edit().putString("logged_in_user", username).apply()
                             loggedIn = true
                             page = "home"
                             error = ""
@@ -138,6 +139,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                                     .putString("user_${cleanName}_hash", hash(newPassword, salt))
                                     .apply()
                                 username = cleanName
+                                prefs.edit().putString("logged_in_user", cleanName).apply()
                                 password = ""
                                 loggedIn = true
                                 page = "home"
@@ -156,6 +158,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                     onPage = { page = it },
                     onLogout = {
                         loggedIn = false
+                        prefs.edit().remove("logged_in_user").apply()
                         username = ""
                         password = ""
                         page = "home"
@@ -282,8 +285,27 @@ private fun LoginScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
                             ) { Text(if (screen == "login") "ВОЙТИ" else "ЗАРЕГИСТРИРОВАТЬСЯ", fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp) }
-                            TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                                Text("←  НАЗАД", color = NeonCyan, fontWeight = FontWeight.Bold)
+                            TextButton(
+                                onClick = {
+                                    localRegisterError = ""
+                                    confirmPassword = ""
+                                    onChoose(if (screen == "login") "register" else "login")
+                                },
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                            ) {
+                                Text(
+                                    if (screen == "login") "НЕТ АККАУНТА? СОЗДАТЬ" else "УЖЕ ЕСТЬ АККАУНТ? ВОЙТИ",
+                                    color = NeonCyan,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 9.sp
+                                )
+                            }
+                            TextButton(onClick = {
+                                localRegisterError = ""
+                                confirmPassword = ""
+                                onBack()
+                            }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                                Text("←  К ВЫБОРУ", color = TextMuted, fontWeight = FontWeight.Bold, fontSize = 9.sp)
                             }
                         }
                     }
@@ -387,7 +409,6 @@ private fun MainScreen(
                         LauncherNavItem("♙", "Аккаунт") { onPage("account") }
                         LauncherNavItem("⚙", "Настройки") { onPage("settings") }
                         Spacer(Modifier.weight(1f))
-                        TextButton(onClick = onLogout) { Text("ВЫЙТИ", color = Color(0xFFFF8795), fontSize = 9.sp, fontWeight = FontWeight.Bold) }
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()) {
                         Column(
@@ -483,7 +504,11 @@ private fun MainScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             OutlinedButton(onClick = { onPage("home") }, shape = RoundedCornerShape(10.dp)) { Text("←  НАЗАД", color = NeonCyan, fontWeight = FontWeight.Bold) }
                             Spacer(Modifier.weight(1f))
-                            TextButton(onClick = onLogout) { Text("ВЫЙТИ", color = Color(0xFFFF8795)) }
+                            if (page == "account") {
+                                TextButton(onClick = onLogout) {
+                                    Text("ВЫЙТИ ИЗ АККАУНТА", color = Color(0xFFFF8795), fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                     }
                 }
