@@ -674,9 +674,6 @@ private fun MainScreen(username: String, page: String, avatarUri: String?, accou
                     Spacer(Modifier.weight(1f))
                     Text(username, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Spacer(Modifier.width(8.dp))
-                    TextButton(onClick = onLogout, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 2.dp)) {
-                        Text("ВЫЙТИ", color = Color(0xFFFF7A9C), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
                 }
 
                 Row(
@@ -861,7 +858,6 @@ private fun FullPageScreen(
                 Spacer(Modifier.width(8.dp))
                 Text(username, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(10.dp))
-                TextButton(onClick = onLogout) { Text("ВЫЙТИ", color = Color(0xFFFF5DBB), fontSize = 10.sp, fontWeight = FontWeight.Bold) }
             }
             Spacer(Modifier.height(9.dp))
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.10f)))
