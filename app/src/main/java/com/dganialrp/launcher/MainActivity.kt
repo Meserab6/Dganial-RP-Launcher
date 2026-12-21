@@ -217,6 +217,11 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                         }
                     },
                     onDeleteAccount = {
+                        val avatarValue = prefs.getString("avatar_uri_$username", null)
+                        try {
+                            val avatarUri = avatarValue?.let { Uri.parse(it) }
+                            if (avatarUri?.scheme == "file") avatarUri.path?.let { File(it).delete() }
+                        } catch (_: Exception) { }
                         val editor = prefs.edit()
                         prefs.all.keys.filter { it.startsWith("user_${username}_") || it == "avatar_uri_$username" }.forEach { editor.remove(it) }
                         editor.remove("logged_in_user").apply()
@@ -746,6 +751,8 @@ private fun FullPageScreen(
     var newPassword by remember { mutableStateOf("") }
     var repeatPassword by remember { mutableStateOf("") }
     var securityMessage by remember { mutableStateOf("") }
+    var changingPassword by remember { mutableStateOf(false) }
+    val passwordScope = rememberCoroutineScope()
     var showDeleteConfirm by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().background(Color(0x55060815)))
@@ -851,16 +858,26 @@ private fun FullPageScreen(
                                 OutlinedTextField(newPassword, { newPassword = it; securityMessage = "" }, label = { Text("Новый пароль") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), colors = neonFieldColors())
                                 OutlinedTextField(repeatPassword, { repeatPassword = it; securityMessage = "" }, label = { Text("Повтори новый пароль") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), colors = neonFieldColors())
                                 Button(onClick = {
-                                    securityMessage = when {
-                                        newPassword != repeatPassword -> "Новые пароли не совпадают"
-                                        else -> onChangePassword(currentPassword, newPassword)
+                                    if (newPassword != repeatPassword) {
+                                        securityMessage = "Новые пароли не совпадают"
+                                    } else if (changingPassword) {
+                                        securityMessage = "Подожди, проверяем пароль"
+                                    } else {
+                                        changingPassword = true
+                                        securityMessage = "Проверяем данные…"
+                                        passwordScope.launch {
+                                            val result = withContext(Dispatchers.Default) { onChangePassword(currentPassword, newPassword) }
+                                            changingPassword = false
+                                            if (result.isEmpty()) {
+                                                currentPassword = ""; newPassword = ""; repeatPassword = ""
+                                                securityMessage = "Пароль успешно изменён на этом устройстве"
+                                            } else {
+                                                securityMessage = result
+                                            }
+                                        }
                                     }
-                                    if (securityMessage.isEmpty()) {
-                                        currentPassword = ""; newPassword = ""; repeatPassword = ""
-                                        securityMessage = "Пароль успешно изменён на этом устройстве"
-                                    }
-                                }, modifier = Modifier.height(37.dp), colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)) {
-                                    Text("СОХРАНИТЬ НОВЫЙ ПАРОЛЬ", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                }, enabled = !changingPassword, modifier = Modifier.height(40.dp), colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)) {
+                                    Text(if (changingPassword) "ПРОВЕРКА…" else "СОХРАНИТЬ НОВЫЙ ПАРОЛЬ", fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                                 if (securityMessage.isNotEmpty()) Text(securityMessage, color = if (securityMessage.startsWith("Пароль успешно")) NeonCyan else Color(0xFFFF8AA4), fontSize = 10.sp)
                             }
