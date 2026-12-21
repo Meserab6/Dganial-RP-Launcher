@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.Bundle
 import android.graphics.BitmapFactory
 import java.net.URL
+import java.io.File
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.Image
@@ -118,13 +120,17 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     var error by remember { mutableStateOf("") }
     var page by remember { mutableStateOf("home") }
     val context = LocalContext.current
+    val launcherScope = rememberCoroutineScope()
     val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && username.isNotBlank()) {
-            try {
-                context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (_: Exception) { }
-            prefs.edit().putString("avatar_uri_$username", uri.toString()).apply()
-            page = "account"
+            val selectedUsername = username
+            launcherScope.launch {
+                val savedUri = saveAvatarToAppStorage(context, uri, selectedUsername)
+                if (savedUri != null) {
+                    prefs.edit().putString("avatar_uri_$selectedUsername", savedUri).apply()
+                    page = "account"
+                }
+            }
         }
     }
     val background = Brush.linearGradient(
@@ -262,7 +268,7 @@ private fun LoginScreen(
             ) {
                 Column {
                     Text("DGANIAL", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
-                    Text("ROLE PLAY  /  MOBILE WORLD", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp)
+                    Text("ROLE PLAY  /  MOBILE WORLD", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text("ТВОЙ ГОРОД.", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
@@ -271,10 +277,10 @@ private fun LoginScreen(
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.size(7.dp).background(NeonCyan, RoundedCornerShape(50)))
-                        Text("ПРОЕКТ В РАЗРАБОТКЕ", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+                        Text("ПРОЕКТ В РАЗРАБОТКЕ", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
                     }
                 }
-                Text("DGANIAL RP  •  OFFICIAL LAUNCHER  •  v0.4.x", color = TextMuted.copy(alpha = 0.75f), fontSize = 8.sp, letterSpacing = 1.sp)
+                Text("DGANIAL RP  •  OFFICIAL LAUNCHER  •  v0.4.x", color = TextMuted.copy(alpha = 0.75f), fontSize = 10.sp, letterSpacing = 1.sp)
             }
             Card(
                 modifier = Modifier.widthIn(min = 310.dp, max = 410.dp).fillMaxWidth(0.44f),
@@ -290,7 +296,7 @@ private fun LoginScreen(
                         .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.Start
                 ) {
-                    Text("АККАУНТ ИГРОКА", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+                    Text("АККАУНТ ИГРОКА", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
                     Spacer(Modifier.height(5.dp))
                     when (screen) {
                         "welcome" -> {
@@ -368,7 +374,7 @@ private fun LoginScreen(
                                     if (screen == "login") "НЕТ АККАУНТА? СОЗДАТЬ" else "УЖЕ ЕСТЬ АККАУНТ? ВОЙТИ",
                                     color = NeonCyan,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 9.sp
+                                    fontSize = 11.sp
                                 )
                             }
                             TextButton(onClick = {
@@ -376,12 +382,12 @@ private fun LoginScreen(
                                 confirmPassword = ""
                                 onBack()
                             }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                                Text("←  К ВЫБОРУ", color = TextMuted, fontWeight = FontWeight.Bold, fontSize = 9.sp)
+                                Text("←  К ВЫБОРУ", color = TextMuted, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                             }
                         }
                     }
                     Spacer(Modifier.height(7.dp))
-                    Text("ЗАЩИЩЁННЫЙ ЛОКАЛЬНЫЙ ПРОФИЛЬ", color = TextMuted.copy(alpha = 0.7f), fontSize = 8.sp, letterSpacing = 0.8.sp)
+                    Text("ЗАЩИЩЁННЫЙ ЛОКАЛЬНЫЙ ПРОФИЛЬ", color = TextMuted.copy(alpha = 0.7f), fontSize = 10.sp, letterSpacing = 0.8.sp)
                 }
             }
         }
@@ -391,7 +397,7 @@ private fun LoginScreen(
 @Composable
 private fun SocialAuthPlaceholder() {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("ИЛИ ЧЕРЕЗ СОЦСЕТЬ", color = TextMuted, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+        Text("ИЛИ ЧЕРЕЗ СОЦСЕТЬ", color = TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(
                 onClick = { },
@@ -399,16 +405,16 @@ private fun SocialAuthPlaceholder() {
                 modifier = Modifier.weight(1f).height(32.dp),
                 contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp),
                 shape = RoundedCornerShape(8.dp)
-            ) { Text("Google · скоро", fontSize = 8.sp) }
+            ) { Text("Google · скоро", fontSize = 10.sp) }
             OutlinedButton(
                 onClick = { },
                 enabled = false,
                 modifier = Modifier.weight(1f).height(32.dp),
                 contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp),
                 shape = RoundedCornerShape(8.dp)
-            ) { Text("Apple ID · скоро", fontSize = 8.sp) }
+            ) { Text("Apple ID · скоро", fontSize = 10.sp) }
         }
-        Text("Потребуется подключение защищённой серверной авторизации.", color = TextMuted, fontSize = 7.sp, lineHeight = 9.sp)
+        Text("Потребуется подключение защищённой серверной авторизации.", color = TextMuted, fontSize = 11.sp, lineHeight = 9.sp)
     }
 }
 
@@ -465,16 +471,31 @@ private fun neonFieldColors() = OutlinedTextFieldDefaults.colors(
 
 @Composable
 private fun CrmpBackground(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     var gameImage by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(Unit) {
         if (gameImage == null) {
             gameImage = withContext(Dispatchers.IO) {
+                val cached = File(context.cacheDir, "dganial-crmp-background.webp")
                 try {
-                    val connection = URL("https://app-time.ru/uploads/games/screen/2021/06/060620211155348f0.webp").openConnection()
-                    connection.connectTimeout = 10000
-                    connection.readTimeout = 10000
-                    connection.setRequestProperty("User-Agent", "Mozilla/5.0")
-                    connection.getInputStream().use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+                    if (!cached.exists() || cached.length() == 0L) {
+                        val connection = URL("https://app-time.ru/uploads/games/screen/2021/06/060620211155348f0.webp").openConnection()
+                        connection.connectTimeout = 8000
+                        connection.readTimeout = 8000
+                        connection.setRequestProperty("User-Agent", "DganialRP/1.0")
+                        val temporary = File(context.cacheDir, "dganial-crmp-background.tmp")
+                        connection.getInputStream().use { input -> temporary.outputStream().use { output -> input.copyTo(output) } }
+                        if (!temporary.renameTo(cached)) {
+                            temporary.copyTo(cached, overwrite = true)
+                            temporary.delete()
+                        }
+                    }
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(cached.absolutePath, bounds)
+                    var sample = 1
+                    while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1000) sample *= 2
+                    val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                    BitmapFactory.decodeFile(cached.absolutePath, options)?.asImageBitmap()
                 } catch (_: Exception) {
                     null
                 }
@@ -485,8 +506,8 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
         if (gameImage != null) {
             Image(
                 bitmap = gameImage!!,
-                contentDescription = "Временный игровой скриншот CRMP",
-                modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = -1f },
+                contentDescription = "Фоновый игровой скриншот Dganial RP",
+                modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
         }
@@ -511,7 +532,6 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
         )
     }
 }
-
 @Composable
 private fun MainScreen(username: String, page: String, avatarUri: String?, accountCount: Int, onPickAvatar: () -> Unit, onChangePassword: (String, String) -> String, onDeleteAccount: () -> Unit, onPage: (String) -> Unit, onLogout: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
@@ -529,7 +549,7 @@ private fun MainScreen(username: String, page: String, avatarUri: String?, accou
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                         Text("DGANIAL", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 2.4.sp)
-                        Text("ROLE PLAY", color = Color(0xFFB5A0FF), fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+                        Text("ROLE PLAY", color = Color(0xFFB5A0FF), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
                     }
                     Spacer(Modifier.width(20.dp))
                     val navItems = listOf(
@@ -547,17 +567,17 @@ private fun MainScreen(username: String, page: String, avatarUri: String?, accou
                             Text(
                                 item.first,
                                 color = if (item.second == "home") Color.White else Color(0xFFB8BFCA),
-                                fontSize = 7.sp,
+                                fontSize = 11.sp,
                                 fontWeight = if (item.second == "home") FontWeight.Black else FontWeight.Medium,
                                 letterSpacing = 0.35.sp
                             )
                         }
                     }
                     Spacer(Modifier.weight(1f))
-                    Text(username, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(username, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Spacer(Modifier.width(8.dp))
                     TextButton(onClick = onLogout, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 2.dp)) {
-                        Text("ВЫЙТИ", color = Color(0xFFFF7A9C), fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                        Text("ВЫЙТИ", color = Color(0xFFFF7A9C), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -572,7 +592,7 @@ private fun MainScreen(username: String, page: String, avatarUri: String?, accou
                         Text(
                             "МОБИЛЬНЫЙ ROLE PLAY",
                             color = Color(0xFFB7A1FF),
-                            fontSize = 8.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = 1.9.sp
                         )
@@ -597,7 +617,7 @@ private fun MainScreen(username: String, page: String, avatarUri: String?, accou
                         Text(
                             "Создай персонажа и начни собственную историю в мире Dganial RP.",
                             color = Color(0xFFD0D5DE),
-                            fontSize = 8.sp,
+                            fontSize = 10.sp,
                             lineHeight = 12.sp,
                             maxLines = 2
                         )
@@ -612,7 +632,7 @@ private fun MainScreen(username: String, page: String, avatarUri: String?, accou
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("▶", color = Color.White, fontSize = 11.sp)
                                 Spacer(Modifier.width(9.dp))
-                                Text("ВОЙТИ В ИГРУ", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 0.9.sp)
+                                Text("ВОЙТИ В ИГРУ", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 0.9.sp)
                             }
                         }
                     }
@@ -623,15 +643,15 @@ private fun MainScreen(username: String, page: String, avatarUri: String?, accou
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Box(Modifier.size(6.dp).background(Color(0xFFFFB45C), RoundedCornerShape(50)))
-                            Text("ПРЕДАЛЬФА", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                            Text("ПРЕДАЛЬФА", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                         }
                         Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.45f)))
-                        Text("ИГРОВОЙ МИР", color = Color(0xFFB9C1CD), fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                        Text("ИГРОВОЙ МИР", color = Color(0xFFB9C1CD), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
                         Text("В РАЗРАБОТКЕ", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black)
                         Text(
                             "Сервер и игровой клиент готовятся к подключению.",
                             color = Color(0xFFD0D5DE),
-                            fontSize = 7.sp,
+                            fontSize = 11.sp,
                             lineHeight = 10.sp
                         )
                     }
@@ -651,7 +671,27 @@ private fun SocialLinkButton(label: String) {
         shape = RoundedCornerShape(8.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF6677FF))
     ) {
-        Text(label, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp)
+        Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp)
+    }
+}
+
+private suspend fun saveAvatarToAppStorage(context: Context, source: Uri, username: String): String? = withContext(Dispatchers.IO) {
+    try {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(source)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
+        var sample = 1
+        while (bounds.outWidth / sample > 640 || bounds.outHeight / sample > 640) sample *= 2
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        val bitmap = context.contentResolver.openInputStream(source)?.use { BitmapFactory.decodeStream(it, null, options) }
+            ?: return@withContext null
+        val safeName = username.replace(Regex("[^A-Za-z0-9_]"), "_")
+        val target = File(context.filesDir, "avatar_$safeName.jpg")
+        target.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 86, it) }
+        bitmap.recycle()
+        Uri.fromFile(target).toString()
+    } catch (_: Exception) {
+        null
     }
 }
 
@@ -662,9 +702,13 @@ private fun ProfileAvatar(username: String, avatarUri: String?, size: androidx.c
     LaunchedEffect(avatarUri) {
         bitmap = if (avatarUri.isNullOrBlank()) null else withContext(Dispatchers.IO) {
             try {
-                context.contentResolver.openInputStream(Uri.parse(avatarUri))?.use {
-                    BitmapFactory.decodeStream(it)?.asImageBitmap()
-                }
+                val uri = Uri.parse(avatarUri)
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                var sample = 1
+                while (bounds.outWidth / sample > 512 || bounds.outHeight / sample > 512) sample *= 2
+                val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options)?.asImageBitmap() }
             } catch (_: Exception) { null }
         }
     }
@@ -679,7 +723,6 @@ private fun ProfileAvatar(username: String, avatarUri: String?, size: androidx.c
         }
     }
 }
-
 @Composable
 private fun FullPageScreen(
     page: String,
@@ -706,18 +749,18 @@ private fun FullPageScreen(
     var showDeleteConfirm by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().background(Color(0x55060815)))
-        Column(Modifier.fillMaxSize().padding(horizontal = 25.dp, vertical = 13.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 25.dp, vertical = 13.dp).verticalScroll(rememberScrollState())) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text("DGANIAL", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
-                    Text("ROLE PLAY  /  MOBILE WORLD", color = NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                    Text("ROLE PLAY  /  MOBILE WORLD", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 }
                 Spacer(Modifier.weight(1f))
                 ProfileAvatar(username, avatarUri, 31.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(username, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(10.dp))
-                TextButton(onClick = onLogout) { Text("ВЫЙТИ", color = Color(0xFFFF5DBB), fontSize = 8.sp, fontWeight = FontWeight.Bold) }
+                TextButton(onClick = onLogout) { Text("ВЫЙТИ", color = Color(0xFFFF5DBB), fontSize = 10.sp, fontWeight = FontWeight.Bold) }
             }
             Spacer(Modifier.height(9.dp))
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.10f)))
@@ -726,11 +769,11 @@ private fun FullPageScreen(
                 OutlinedButton(onClick = onBack, shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                     border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB44CFF))) {
-                    Text("←  ГЛАВНАЯ", color = Color(0xFFFF5DBB), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text("←  ГЛАВНАЯ", color = Color(0xFFFF5DBB), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.width(13.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("РАЗДЕЛ ЛАУНЧЕРА", color = TextMuted, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                    Text("РАЗДЕЛ ЛАУНЧЕРА", color = TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                     Text(pageTitle, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black, letterSpacing = 0.7.sp)
                 }
             }
@@ -744,43 +787,43 @@ private fun FullPageScreen(
                                     ProfileAvatar(username, avatarUri, 68.dp)
                                     Spacer(Modifier.width(13.dp))
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Text("ПРОФИЛЬ ИГРОКА", color = NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                        Text("ПРОФИЛЬ ИГРОКА", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                                         Text(username, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black)
-                                        Text("Локальный аккаунт • вход выполнен", color = TextMuted, fontSize = 9.sp)
+                                        Text("Локальный аккаунт • вход выполнен", color = TextMuted, fontSize = 11.sp)
                                         TextButton(onClick = onPickAvatar, contentPadding = PaddingValues(0.dp)) {
-                                            Text("ИЗМЕНИТЬ ФОТО", color = NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                            Text("ИЗМЕНИТЬ ФОТО", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }
                             }
                             Card(colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    Text("СВЕДЕНИЯ ОБ АККАУНТЕ", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                    Text("СВЕДЕНИЯ ОБ АККАУНТЕ", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Black)
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("Аккаунтов на этом устройстве", color = TextMuted, fontSize = 9.sp)
+                                        Text("Аккаунтов на этом устройстве", color = TextMuted, fontSize = 11.sp)
                                         Text(accountCount.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("Игровых персонажей", color = TextMuted, fontSize = 9.sp)
-                                        Text("0 — сервер не подключён", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                        Text("Игровых персонажей", color = TextMuted, fontSize = 11.sp)
+                                        Text("0 — сервер не подключён", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     }
-                                    Text("Глобальное количество игровых аккаунтов появится после подключения сервера.", color = TextMuted, fontSize = 8.sp, lineHeight = 11.sp)
+                                    Text("Глобальное количество игровых аккаунтов появится после подключения сервера.", color = TextMuted, fontSize = 10.sp, lineHeight = 11.sp)
                                 }
                             }
                         }
                         Column(Modifier.weight(0.82f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Card(colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Text("ПРИВЯЗКИ", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                    Text("ПРИВЯЗКИ", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Black)
                                     Text("Google и Apple ID", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                    Text("Подключение станет доступно после настройки серверной авторизации.", color = TextMuted, fontSize = 8.sp, lineHeight = 11.sp)
+                                    Text("Подключение станет доступно после настройки серверной авторизации.", color = TextMuted, fontSize = 10.sp, lineHeight = 11.sp)
                                 }
                             }
                             OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth(), border = androidx.compose.foundation.BorderStroke(1.dp, NeonPurple)) {
-                                Text("ВЫЙТИ ИЗ АККАУНТА", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                Text("ВЫЙТИ ИЗ АККАУНТА", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
                             OutlinedButton(onClick = { showDeleteConfirm = true }, modifier = Modifier.fillMaxWidth(), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF6688))) {
-                                Text("УДАЛИТЬ АККАУНТ", color = Color(0xFFFF8AA4), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                Text("УДАЛИТЬ АККАУНТ", color = Color(0xFFFF8AA4), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -817,17 +860,17 @@ private fun FullPageScreen(
                                         securityMessage = "Пароль успешно изменён на этом устройстве"
                                     }
                                 }, modifier = Modifier.height(37.dp), colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)) {
-                                    Text("СОХРАНИТЬ НОВЫЙ ПАРОЛЬ", fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                    Text("СОХРАНИТЬ НОВЫЙ ПАРОЛЬ", fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
-                                if (securityMessage.isNotEmpty()) Text(securityMessage, color = if (securityMessage.startsWith("Пароль успешно")) NeonCyan else Color(0xFFFF8AA4), fontSize = 8.sp)
+                                if (securityMessage.isNotEmpty()) Text(securityMessage, color = if (securityMessage.startsWith("Пароль успешно")) NeonCyan else Color(0xFFFF8AA4), fontSize = 10.sp)
                             }
                         }
                         Card(Modifier.weight(0.85f), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                Text("ПОДКЛЮЧЕНИЕ СОЦСЕТЕЙ", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                Text("ПОДКЛЮЧЕНИЕ СОЦСЕТЕЙ", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Black)
                                 Text("Google", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 Text("Apple ID", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                Text("Привязка аккаунтов появится после подключения OAuth и серверного профиля. Сейчас эти способы не активны.", color = TextMuted, fontSize = 8.sp, lineHeight = 11.sp)
+                                Text("Привязка аккаунтов появится после подключения OAuth и серверного профиля. Сейчас эти способы не активны.", color = TextMuted, fontSize = 10.sp, lineHeight = 11.sp)
                             }
                         }
                     }
@@ -863,7 +906,7 @@ private fun InfoChip(label: String, value: String) {
         shape = RoundedCornerShape(8.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x66556CBB))) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(label, color = TextMuted, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+            Text(label, color = TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
             Text(value, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
         }
     }
@@ -877,7 +920,7 @@ private fun LauncherNavItem(icon: String, title: String, selected: Boolean = fal
         Row(Modifier.fillMaxSize().padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(icon, color = if (selected) Color.White else NeonCyan, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(9.dp))
-            Text(title, color = Color.White, fontSize = 9.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+            Text(title, color = Color.White, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
         }
     }
 }
@@ -988,7 +1031,7 @@ private fun MenuTile(
             Text(
                 subtitle,
                 color = TextMuted,
-                fontSize = 8.sp,
+                fontSize = 10.sp,
                 lineHeight = 10.sp,
                 maxLines = 1,
                 softWrap = false
