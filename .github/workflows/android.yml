@@ -45,11 +45,11 @@ jobs:
 
       - name: Build signed release APK
         if: steps.signing.outputs.enabled == 'true'
-        run: gradle assembleRelease -PVERSION_CODE=${{ github.run_number }} -PVERSION_NAME=0.3.${{ github.run_number }}
+        run: gradle assembleRelease -PVERSION_CODE=${{ github.run_number }} -PVERSION_NAME=0.4.${{ github.run_number }}
 
       - name: Build temporary debug APK
         if: steps.signing.outputs.enabled != 'true'
-        run: gradle assembleDebug -PVERSION_CODE=${{ github.run_number }} -PVERSION_NAME=0.3.${{ github.run_number }}
+        run: gradle assembleDebug -PVERSION_CODE=${{ github.run_number }} -PVERSION_NAME=0.4.${{ github.run_number }}
 
       - name: Prepare APK for download
         run: |
