@@ -992,7 +992,6 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
             }
             }
         }
-        }
     }
 }
 
