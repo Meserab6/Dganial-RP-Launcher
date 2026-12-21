@@ -551,9 +551,12 @@ private fun DganialInputField(
                 Text(if (visible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp)
             }
         }) else null,
-        modifier = Modifier.fillMaxWidth().then(if (customKeyboard) Modifier.clickable { keyboardOpen = true } else Modifier),
+        modifier = Modifier.fillMaxWidth(),
         colors = neonFieldColors()
     )
+    if (customKeyboard) {
+        Box(Modifier.matchParentSize().padding(end = if (onToggleVisibility != null) 76.dp else 0.dp).clickable { keyboardOpen = true })
+    }
     if (customKeyboard && keyboardOpen) {
         Dialog(onDismissRequest = { keyboardOpen = false }) {
             Surface(Modifier.fillMaxWidth(0.96f).widthIn(max = 680.dp), shape = RoundedCornerShape(16.dp),
@@ -1069,8 +1072,11 @@ private fun FullPageScreen(
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 Text("КЛАВИАТУРА", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
                                 Text(if (customKeyboard) "DGANIAL KEYBOARD" else "КЛАВИАТУРА ТЕЛЕФОНА", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                Slider(value = if (customKeyboard) 1f else 0f, onValueChange = { onCustomKeyboardChange(it >= 0.5f) }, valueRange = 0f..1f, steps = 0,
-                                    colors = SliderDefaults.colors(thumbColor = NeonCyan, activeTrackColor = NeonPurple, inactiveTrackColor = Color(0xFF48516A)))
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(if (customKeyboard) "DGANIAL KEYBOARD" else "КЛАВИАТУРА ТЕЛЕФОНА", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Switch(checked = customKeyboard, onCheckedChange = onCustomKeyboardChange,
+                                        colors = SwitchDefaults.colors(checkedThumbColor = NeonCyan, checkedTrackColor = NeonPurple))
+                                }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text("СИСТЕМНАЯ", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                                     Text("DGANIAL", color = NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold)
