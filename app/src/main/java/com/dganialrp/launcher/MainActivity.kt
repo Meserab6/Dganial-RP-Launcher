@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import java.net.URL
 import java.io.File
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.Image
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 
 private val NeonPurple = Color(0xFFB44CFF)
 private val NeonBlue = Color(0xFF6677FF)
@@ -560,33 +562,65 @@ private fun DganialInputField(
         }
     }
     if (customKeyboard && keyboardOpen) {
-        Dialog(onDismissRequest = { keyboardOpen = false }) {
-            Surface(Modifier.fillMaxWidth(0.96f).widthIn(max = 680.dp), shape = RoundedCornerShape(16.dp),
-                color = Color(0xFF101626), border = androidx.compose.foundation.BorderStroke(1.dp, NeonPurple), shadowElevation = 18.dp) {
-                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("DGANIAL KEYBOARD", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
-                        Spacer(Modifier.weight(1f))
-                        TextButton(onClick = { language = if (language == "РУС") "ENG" else "РУС" }) { Text(language, color = NeonCyan, fontWeight = FontWeight.Black) }
-                        TextButton(onClick = { keyboardOpen = false }) { Text("ГОТОВО", color = Color.White, fontSize = 10.sp) }
-                    }
-                    val rows = if (symbols) listOf("1234567890", "@#$%&*-+()", "/:;!?.,'\"")
-                        else if (language == "РУС") listOf("ЙЦУКЕНГШЩЗХ", "ФЫВАПРОЛДЖЭ", "ЯЧСМИТЬБЮ")
-                        else listOf("QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM")
-                    rows.forEachIndexed { index, row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            if (index == 2 && !symbols) KeyboardKey(if (shifted) "⇧" else "↑", Modifier.weight(1.15f), true) { shifted = !shifted }
-                            row.forEach { raw ->
-                                val key = if (shifted && !symbols) raw.toString().uppercase() else raw.toString().lowercase()
-                                KeyboardKey(key, Modifier.weight(1f)) { onValueChange(value + key); shifted = false }
+        var keyboardVisible by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { keyboardVisible = true }
+        LaunchedEffect(keyboardVisible) {
+            if (!keyboardVisible) {
+                delay(240)
+                keyboardOpen = false
+            }
+        }
+        Dialog(
+            onDismissRequest = { keyboardVisible = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                AnimatedVisibility(
+                    visible = keyboardVisible,
+                    modifier = Modifier.fillMaxWidth(),
+                    enter = slideInVertically(initialOffsetY = { it }, animationSpec = tween(260)) + fadeIn(tween(180)),
+                    exit = slideOutVertically(targetOffsetY = { it }, animationSpec = tween(220)) + fadeOut(tween(150))
+                ) {
+                    Surface(
+                        Modifier.fillMaxWidth().widthIn(max = 760.dp).padding(horizontal = 6.dp),
+                        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+                        color = Color(0xFF101626),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, NeonPurple),
+                        shadowElevation = 18.dp
+                    ) {
+                        Column(Modifier.padding(horizontal = 9.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("DGANIAL KEYBOARD", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+                                Spacer(Modifier.weight(1f))
+                                IconButton(
+                                    onClick = { language = if (language == "РУС") "ENG" else "РУС" },
+                                    modifier = Modifier.size(38.dp)
+                                ) {
+                                    Text(if (language == "РУС") "🇷🇺" else "🇬🇧", fontSize = 20.sp)
+                                }
+                                TextButton(onClick = { keyboardVisible = false }) {
+                                    Text("ГОТОВО", color = Color.White, fontSize = 10.sp)
+                                }
                             }
-                            if (index == 2) KeyboardKey("⌫", Modifier.weight(1.25f), true) { if (value.isNotEmpty()) onValueChange(value.dropLast(1)) }
+                            val rows = if (symbols) listOf("1234567890", "@#$%&*-+()", "/:;!?.,'\"")
+                                else if (language == "РУС") listOf("ЙЦУКЕНГШЩЗХ", "ФЫВАПРОЛДЖЭ", "ЯЧСМИТЬБЮ")
+                                else listOf("QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM")
+                            rows.forEachIndexed { index, row ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    if (index == 2 && !symbols) KeyboardKey(if (shifted) "⇧" else "↑", Modifier.weight(1.15f), true) { shifted = !shifted }
+                                    row.forEach { raw ->
+                                        val key = if (shifted && !symbols) raw.toString().uppercase() else raw.toString().lowercase()
+                                        KeyboardKey(key, Modifier.weight(1f)) { onValueChange(value + key); shifted = false }
+                                    }
+                                    if (index == 2) KeyboardKey("⌫", Modifier.weight(1.25f), true) { if (value.isNotEmpty()) onValueChange(value.dropLast(1)) }
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                KeyboardKey(if (symbols) "АБВ" else "?123", Modifier.weight(1.2f), true) { symbols = !symbols }
+                                KeyboardKey("ПРОБЕЛ", Modifier.weight(4f)) { onValueChange(value + " ") }
+                                KeyboardKey("↵", Modifier.weight(1.2f), true) { keyboardVisible = false }
+                            }
                         }
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        KeyboardKey(if (symbols) "АБВ" else "?123", Modifier.weight(1.2f), true) { symbols = !symbols }
-                        KeyboardKey("ПРОБЕЛ", Modifier.weight(4f)) { onValueChange(value + " ") }
-                        KeyboardKey("↵", Modifier.weight(1.2f), true) { keyboardOpen = false }
                     }
                 }
             }
