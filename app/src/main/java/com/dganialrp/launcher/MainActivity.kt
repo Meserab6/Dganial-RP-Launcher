@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 
 private val NeonPurple = Color(0xFFB44CFF)
 private val NeonBlue = Color(0xFF6677FF)
@@ -135,6 +137,8 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     var error by remember { mutableStateOf("") }
     var authBusy by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf("home") }
+    var customKeyboard by remember { mutableStateOf(prefs.getBoolean("custom_keyboard", true)) }
+    fun setCustomKeyboard(enabled: Boolean) { customKeyboard = enabled; prefs.edit().putBoolean("custom_keyboard", enabled).apply() }
     val context = LocalContext.current
     val launcherScope = rememberCoroutineScope()
     val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -163,6 +167,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
             if (!loggedIn) {
                 LoginScreen(
                     screen = authScreen,
+                    customKeyboard = customKeyboard,
                     username = username,
                     onUsernameChange = { username = it; error = "" },
                     password = password,
@@ -228,6 +233,8 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                 MainScreen(
                     username = username,
                     page = page,
+                    customKeyboard = customKeyboard,
+                    onCustomKeyboardChange = ::setCustomKeyboard,
                     avatarUri = prefs.getString("avatar_uri_$username", null),
                     accountCount = prefs.all.keys.count { it.startsWith("user_") && it.endsWith("_salt") },
                     onPickAvatar = { avatarPicker.launch(arrayOf("image/*")) },
@@ -277,6 +284,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
 @Composable
 private fun LoginScreen(
     screen: String,
+    customKeyboard: Boolean,
     username: String,
     onUsernameChange: (String) -> Unit,
     password: String,
@@ -381,38 +389,26 @@ private fun LoginScreen(
                             Text(if (screen == "login") "С возвращением" else "Новый персонаж", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
                             Text(if (screen == "login") "Введи данные своего профиля." else "Заполни данные для регистрации.", color = TextMuted, fontSize = 11.sp)
                             Spacer(Modifier.height(13.dp))
-                            OutlinedTextField(
+                            DganialInputField(
                                 value = username, onValueChange = { onUsernameChange(it); localRegisterError = "" },
-                                label = { Text("Никнейм") }, placeholder = { Text("Например, Meserab6") },
-                                singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-                                modifier = Modifier.fillMaxWidth(), colors = neonFieldColors()
+                                label = "Никнейм", placeholder = "Например, Meserab6",
+                                customKeyboard = customKeyboard, password = false,
+                                keyboardType = KeyboardType.Ascii
                             )
                             Spacer(Modifier.height(8.dp))
-                            OutlinedTextField(
+                            DganialInputField(
                                 value = password, onValueChange = { onPasswordChange(it); localRegisterError = "" },
-                                label = { Text("Пароль") }, singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                                visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
-                                trailingIcon = {
-                                    TextButton(onClick = { passwordVisible = !passwordVisible }, contentPadding = PaddingValues(0.dp)) {
-                                        Text(if (passwordVisible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp)
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth(), colors = neonFieldColors()
+                                label = "Пароль", customKeyboard = customKeyboard, password = true,
+                                visible = passwordVisible,
+                                onToggleVisibility = { passwordVisible = !passwordVisible }
                             )
                             if (screen == "register") {
                                 Spacer(Modifier.height(8.dp))
-                                OutlinedTextField(
+                                DganialInputField(
                                     value = confirmPassword, onValueChange = { confirmPassword = it; localRegisterError = "" },
-                                    label = { Text("Повтори пароль") }, singleLine = true,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                                    visualTransformation = if (confirmPasswordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
-                                    trailingIcon = {
-                                        TextButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }, contentPadding = PaddingValues(0.dp)) {
-                                            Text(if (confirmPasswordVisible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp)
-                                        }
-                                    },
-                                    modifier = Modifier.fillMaxWidth(), colors = neonFieldColors()
+                                    label = "Повтори пароль", customKeyboard = customKeyboard, password = true,
+                                    visible = confirmPasswordVisible,
+                                    onToggleVisibility = { confirmPasswordVisible = !confirmPasswordVisible }
                                 )
                             }
                             if (error.isNotEmpty() || localRegisterError.isNotEmpty()) {
@@ -529,6 +525,77 @@ private fun GameBackdrop() {
         drawLine(Color(0xFFB44CFF).copy(alpha = 0.28f), Offset(size.width * 0.39f, base), Offset(size.width * 0.06f, size.height), strokeWidth = 2f)
         drawLine(Color(0xFF536CFF).copy(alpha = 0.22f), Offset(size.width * 0.61f, base), Offset(size.width * 0.94f, size.height), strokeWidth = 2f)
         drawLine(Color.White.copy(alpha = 0.22f), Offset(size.width * 0.5f, base + 8f), Offset(size.width * 0.5f, size.height), strokeWidth = 2f)
+    }
+}
+
+
+@Composable
+private fun DganialInputField(
+    value: String, onValueChange: (String) -> Unit, label: String,
+    customKeyboard: Boolean, password: Boolean, placeholder: String = "",
+    keyboardType: KeyboardType = if (password) KeyboardType.Password else KeyboardType.Text,
+    visible: Boolean = false, onToggleVisibility: (() -> Unit)? = null
+) {
+    var keyboardOpen by remember { mutableStateOf(false) }
+    var language by remember { mutableStateOf("РУС") }
+    var shifted by remember { mutableStateOf(false) }
+    var symbols by remember { mutableStateOf(false) }
+    OutlinedTextField(
+        value = value, onValueChange = onValueChange, readOnly = customKeyboard,
+        label = { Text(label) },
+        placeholder = if (placeholder.isNotEmpty()) ({ Text(placeholder) }) else null,
+        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        visualTransformation = if (password && !visible) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        trailingIcon = if (onToggleVisibility != null) ({
+            TextButton(onClick = onToggleVisibility, contentPadding = PaddingValues(0.dp)) {
+                Text(if (visible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp)
+            }
+        }) else null,
+        modifier = Modifier.fillMaxWidth().then(if (customKeyboard) Modifier.clickable { keyboardOpen = true } else Modifier),
+        colors = neonFieldColors()
+    )
+    if (customKeyboard && keyboardOpen) {
+        Dialog(onDismissRequest = { keyboardOpen = false }) {
+            Surface(Modifier.fillMaxWidth(0.96f).widthIn(max = 680.dp), shape = RoundedCornerShape(16.dp),
+                color = Color(0xFF101626), border = androidx.compose.foundation.BorderStroke(1.dp, NeonPurple), shadowElevation = 18.dp) {
+                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("DGANIAL KEYBOARD", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = { language = if (language == "РУС") "ENG" else "РУС" }) { Text(language, color = NeonCyan, fontWeight = FontWeight.Black) }
+                        TextButton(onClick = { keyboardOpen = false }) { Text("ГОТОВО", color = Color.White, fontSize = 10.sp) }
+                    }
+                    val rows = if (symbols) listOf("1234567890", "@#$%&*-+()", "/:;!?.,'\"")
+                        else if (language == "РУС") listOf("ЙЦУКЕНГШЩЗХ", "ФЫВАПРОЛДЖЭ", "ЯЧСМИТЬБЮ")
+                        else listOf("QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM")
+                    rows.forEachIndexed { index, row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (index == 2 && !symbols) KeyboardKey(if (shifted) "⇧" else "↑", Modifier.weight(1.15f), true) { shifted = !shifted }
+                            row.forEach { raw ->
+                                val key = if (shifted && !symbols) raw.toString().uppercase() else raw.toString().lowercase()
+                                KeyboardKey(key, Modifier.weight(1f)) { onValueChange(value + key); shifted = false }
+                            }
+                            if (index == 2) KeyboardKey("⌫", Modifier.weight(1.25f), true) { if (value.isNotEmpty()) onValueChange(value.dropLast(1)) }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        KeyboardKey(if (symbols) "АБВ" else "?123", Modifier.weight(1.2f), true) { symbols = !symbols }
+                        KeyboardKey("ПРОБЕЛ", Modifier.weight(4f)) { onValueChange(value + " ") }
+                        KeyboardKey("↵", Modifier.weight(1.2f), true) { keyboardOpen = false }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KeyboardKey(label: String, modifier: Modifier = Modifier, accent: Boolean = false, onClick: () -> Unit) {
+    Button(onClick = onClick, modifier = modifier.height(38.dp), shape = RoundedCornerShape(7.dp),
+        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = if (accent) Color(0xFF39275B) else Color(0xFF202B40),
+            contentColor = if (accent) NeonCyan else Color.White)) {
+        Text(label, fontSize = if (label.length > 1) 9.sp else 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -657,7 +724,7 @@ private fun MainScreen(username: String, page: String, avatarUri: String?, accou
             label = "launcher-page-transition"
         ) { animatedPage ->
         if (animatedPage != "home") {
-            FullPageScreen(animatedPage, username, avatarUri, accountCount, onPickAvatar, onChangePassword, onDeleteAccount, { onPage("home") }, onLogout)
+            FullPageScreen(animatedPage, username, avatarUri, accountCount, customKeyboard, onCustomKeyboardChange, onPickAvatar, onChangePassword, onDeleteAccount, { onPage("home") }, onLogout)
         } else {
             Column(
                 Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 10.dp),
@@ -873,9 +940,13 @@ private fun ProfileAvatar(username: String, avatarUri: String?, size: androidx.c
 @Composable
 private fun FullPageScreen(
     page: String,
+    customKeyboard: Boolean,
+    onCustomKeyboardChange: (Boolean) -> Unit,
     username: String,
     avatarUri: String?,
     accountCount: Int,
+    customKeyboard: Boolean,
+    onCustomKeyboardChange: (Boolean) -> Unit,
     onPickAvatar: () -> Unit,
     onChangePassword: (String, String) -> String,
     onDeleteAccount: () -> Unit,
@@ -996,11 +1067,20 @@ private fun FullPageScreen(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.Top) {
                         Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Text("КЛАВИАТУРА", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                Text(if (customKeyboard) "DGANIAL KEYBOARD" else "КЛАВИАТУРА ТЕЛЕФОНА", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Slider(value = if (customKeyboard) 1f else 0f, onValueChange = { onCustomKeyboardChange(it >= 0.5f) }, valueRange = 0f..1f, steps = 0,
+                                    colors = SliderDefaults.colors(thumbColor = NeonCyan, activeTrackColor = NeonPurple, inactiveTrackColor = Color(0xFF48516A)))
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("СИСТЕМНАЯ", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                    Text("DGANIAL", color = NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Divider(color = Color.White.copy(alpha = 0.10f))
                                 Text("БЕЗОПАСНОСТЬ", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
                                 Text("Смена пароля", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                OutlinedTextField(currentPassword, { currentPassword = it; securityMessage = "" }, label = { Text("Текущий пароль") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), visualTransformation = if (currentPasswordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { currentPasswordVisible = !currentPasswordVisible }, contentPadding = PaddingValues(0.dp)) { Text(if (currentPasswordVisible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp) } }, modifier = Modifier.fillMaxWidth(), colors = neonFieldColors())
-                                OutlinedTextField(newPassword, { newPassword = it; securityMessage = "" }, label = { Text("Новый пароль") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), visualTransformation = if (newPasswordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { newPasswordVisible = !newPasswordVisible }, contentPadding = PaddingValues(0.dp)) { Text(if (newPasswordVisible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp) } }, modifier = Modifier.fillMaxWidth(), colors = neonFieldColors())
-                                OutlinedTextField(repeatPassword, { repeatPassword = it; securityMessage = "" }, label = { Text("Повтори новый пароль") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), visualTransformation = if (repeatPasswordVisible) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { repeatPasswordVisible = !repeatPasswordVisible }, contentPadding = PaddingValues(0.dp)) { Text(if (repeatPasswordVisible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp) } }, modifier = Modifier.fillMaxWidth(), colors = neonFieldColors())
+                                DganialInputField(currentPassword, { currentPassword = it; securityMessage = "" }, "Текущий пароль", customKeyboard, password = true, visible = currentPasswordVisible, onToggleVisibility = { currentPasswordVisible = !currentPasswordVisible })
+                                DganialInputField(newPassword, { newPassword = it; securityMessage = "" }, "Новый пароль", customKeyboard, password = true, visible = newPasswordVisible, onToggleVisibility = { newPasswordVisible = !newPasswordVisible })
+                                DganialInputField(repeatPassword, { repeatPassword = it; securityMessage = "" }, "Повтори новый пароль", customKeyboard, password = true, visible = repeatPasswordVisible, onToggleVisibility = { repeatPasswordVisible = !repeatPasswordVisible })
                                 Button(onClick = {
                                     if (currentPassword.isBlank() || newPassword.isBlank() || repeatPassword.isBlank()) {
                                         securityMessage = "Заполни все поля пароля"
