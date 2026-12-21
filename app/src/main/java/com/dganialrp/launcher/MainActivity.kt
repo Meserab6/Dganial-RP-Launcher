@@ -220,7 +220,10 @@ private fun LoginScreen(
                 elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
             ) {
                 Column(
-                    Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
+                    Modifier
+                        .padding(horizontal = 22.dp, vertical = 10.dp)
+                        .heightIn(max = 290.dp)
+                        .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.Start
                 ) {
                     Text("АККАУНТ ИГРОКА", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
