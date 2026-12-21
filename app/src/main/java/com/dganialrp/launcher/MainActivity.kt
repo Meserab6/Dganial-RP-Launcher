@@ -118,6 +118,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     var loggedIn by remember { mutableStateOf(username.isNotBlank() && prefs.contains("user_${username}_salt")) }
     var authScreen by remember { mutableStateOf("welcome") }
     var error by remember { mutableStateOf("") }
+    var authBusy by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf("home") }
     val context = LocalContext.current
     val launcherScope = rememberCoroutineScope()
@@ -152,46 +153,60 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                     password = password,
                     onPasswordChange = { password = it; error = "" },
                     error = error,
+                    busy = authBusy,
                     onChoose = { authScreen = it; error = "" },
                     onBack = { authScreen = "welcome"; error = "" },
                     onLogin = {
                         if (username.isBlank() || password.isBlank()) {
                             error = "Заполни никнейм и пароль"
-                        } else if (validUser(prefs, username.trim(), password)) {
-                            username = username.trim()
-                            prefs.edit().putString("logged_in_user", username).apply()
-                            password = ""
-                            loggedIn = true
-                            page = "home"
-                            error = ""
-                        } else {
-                            error = "Неверный никнейм или пароль"
+                        } else if (!authBusy) {
+                            val loginName = username.trim()
+                            val loginPassword = password
+                            authBusy = true
+                            launcherScope.launch {
+                                val isValid = withContext(Dispatchers.Default) { validUser(prefs, loginName, loginPassword) }
+                                authBusy = false
+                                if (isValid) {
+                                    username = loginName
+                                    prefs.edit().putString("logged_in_user", username).apply()
+                                    password = ""
+                                    loggedIn = true
+                                    page = "home"
+                                    error = ""
+                                } else {
+                                    error = "Неверный никнейм или пароль"
+                                }
+                            }
                         }
                     },
                     onRegister = { newName, newPassword ->
                         val cleanName = newName.trim()
-                        val result = when {
+                        when {
                             !cleanName.matches(Regex("[A-Za-z0-9_]{3,20}")) -> "Ник: 3–20 символов, латиница, цифры или _"
                             newPassword.length < 6 -> "Пароль должен содержать минимум 6 символов"
                             prefs.contains("user_${cleanName}_salt") -> "Этот ник уже занят"
+                            authBusy -> "Подожди, создаём профиль"
                             else -> {
-                                val salt = UUID.randomUUID().toString()
-                                prefs.edit()
-                                    .putString("user_${cleanName}_salt", salt)
-                                    .putString("user_${cleanName}_hash", hash(newPassword, salt))
-                                    .putString("user_${cleanName}_hash_version", PASSWORD_HASH_VERSION)
-                                    .apply()
-                                username = cleanName
-                                prefs.edit().putString("logged_in_user", cleanName).apply()
-                                password = ""
-                                loggedIn = true
-                                page = "home"
-                                error = ""
+                                authBusy = true
+                                launcherScope.launch {
+                                    val salt = UUID.randomUUID().toString()
+                                    val passwordHash = withContext(Dispatchers.Default) { hash(newPassword, salt) }
+                                    prefs.edit()
+                                        .putString("user_${cleanName}_salt", salt)
+                                        .putString("user_${cleanName}_hash", passwordHash)
+                                        .putString("user_${cleanName}_hash_version", PASSWORD_HASH_VERSION)
+                                        .apply()
+                                    username = cleanName
+                                    prefs.edit().putString("logged_in_user", cleanName).apply()
+                                    password = ""
+                                    authBusy = false
+                                    loggedIn = true
+                                    page = "home"
+                                    error = ""
+                                }
                                 ""
                             }
                         }
-                        error = result
-                        result
                     }
                 )
             } else {
@@ -252,6 +267,7 @@ private fun LoginScreen(
     password: String,
     onPasswordChange: (String) -> Unit,
     error: String,
+    busy: Boolean,
     onChoose: (String) -> Unit,
     onBack: () -> Unit,
     onLogin: () -> Unit,
@@ -362,9 +378,10 @@ private fun LoginScreen(
                                     else { localRegisterError = ""; onRegister(username, password) }
                                 },
                                 modifier = Modifier.fillMaxWidth().height(46.dp),
+                                enabled = !busy,
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
-                            ) { Text(if (screen == "login") "ВОЙТИ" else "ЗАРЕГИСТРИРОВАТЬСЯ", fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp) }
+                            ) { Text(if (busy) "ПОДОЖДИ…" else if (screen == "login") "ВОЙТИ" else "ЗАРЕГИСТРИРОВАТЬСЯ", fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp) }
                             Spacer(Modifier.height(5.dp))
                             SocialAuthPlaceholder()
                             TextButton(
