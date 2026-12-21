@@ -15,6 +15,10 @@ import java.security.MessageDigest
 import java.util.UUID
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.verticalScroll
@@ -101,6 +105,16 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     var authScreen by remember { mutableStateOf("welcome") }
     var error by remember { mutableStateOf("") }
     var page by remember { mutableStateOf("home") }
+    val context = LocalContext.current
+    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && username.isNotBlank()) {
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) { }
+            prefs.edit().putString("avatar_uri_$username", uri.toString()).apply()
+            page = "account"
+        }
+    }
     val background = Brush.linearGradient(
         colors = listOf(Color(0xFF090D12), Color(0xFF151D26), Color(0xFF20163A))
     )
@@ -164,6 +178,32 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                 MainScreen(
                     username = username,
                     page = page,
+                    avatarUri = prefs.getString("avatar_uri_$username", null),
+                    accountCount = prefs.all.keys.count { it.startsWith("user_") && it.endsWith("_salt") },
+                    onPickAvatar = { avatarPicker.launch(arrayOf("image/*")) },
+                    onChangePassword = { current, next ->
+                        when {
+                            !validUser(prefs, username, current) -> "Текущий пароль указан неверно"
+                            next.length < 6 -> "Новый пароль должен содержать минимум 6 символов"
+                            else -> {
+                                val salt = UUID.randomUUID().toString()
+                                prefs.edit()
+                                    .putString("user_${username}_salt", salt)
+                                    .putString("user_${username}_hash", hash(next, salt))
+                                    .apply()
+                                ""
+                            }
+                        }
+                    },
+                    onDeleteAccount = {
+                        val editor = prefs.edit()
+                        prefs.all.keys.filter { it.startsWith("user_${username}_") || it == "avatar_uri_$username" }.forEach { editor.remove(it) }
+                        editor.remove("logged_in_user").apply()
+                        loggedIn = false
+                        username = ""
+                        password = ""
+                        page = "home"
+                    },
                     onPage = { page = it },
                     onLogout = {
                         loggedIn = false
@@ -430,11 +470,11 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MainScreen(username: String, page: String, onPage: (String) -> Unit, onLogout: () -> Unit) {
+private fun MainScreen(username: String, page: String, avatarUri: String?, accountCount: Int, onPickAvatar: () -> Unit, onChangePassword: (String, String) -> String, onDeleteAccount: () -> Unit, onPage: (String) -> Unit, onLogout: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         CrmpBackground(Modifier.fillMaxSize())
         if (page != "home") {
-            FullPageScreen(page, username, { onPage("home") }, onLogout)
+            FullPageScreen(page, username, avatarUri, accountCount, onPickAvatar, onChangePassword, onDeleteAccount, { onPage("home") }, onLogout)
         } else {
             Column(
                 Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 10.dp),
@@ -573,30 +613,72 @@ private fun SocialLinkButton(label: String) {
 }
 
 @Composable
-private fun FullPageScreen(page: String, username: String, onBack: () -> Unit, onLogout: () -> Unit) {
+private fun ProfileAvatar(username: String, avatarUri: String?, size: androidx.compose.ui.unit.Dp = 64.dp) {
+    val context = LocalContext.current
+    var bitmap by remember(avatarUri) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(avatarUri) {
+        bitmap = if (avatarUri.isNullOrBlank()) null else withContext(Dispatchers.IO) {
+            try {
+                context.contentResolver.openInputStream(Uri.parse(avatarUri))?.use {
+                    BitmapFactory.decodeStream(it)?.asImageBitmap()
+                }
+            } catch (_: Exception) { null }
+        }
+    }
+    Box(
+        Modifier.size(size).background(Color(0xFF29213F), RoundedCornerShape(50)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (bitmap != null) {
+            Image(bitmap!!, contentDescription = "Фото профиля", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else {
+            Text(username.firstOrNull()?.uppercase() ?: "D", color = Color.White, fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Black)
+        }
+    }
+}
+
+@Composable
+private fun FullPageScreen(
+    page: String,
+    username: String,
+    avatarUri: String?,
+    accountCount: Int,
+    onPickAvatar: () -> Unit,
+    onChangePassword: (String, String) -> String,
+    onDeleteAccount: () -> Unit,
+    onBack: () -> Unit,
+    onLogout: () -> Unit
+) {
     val pageTitle = when (page) {
         "about" -> "О ПРОЕКТЕ"
         "news" -> "НОВОСТИ"
         "account" -> "МОЙ АККАУНТ"
         "play" -> "ИГРОВОЙ МИР"
-        else -> "НАСТРОЙКИ"
+        else -> "НАСТРОЙКИ И БЕЗОПАСНОСТЬ"
     }
+    var currentPassword by remember { mutableStateOf("") }
+    var newPassword by remember { mutableStateOf("") }
+    var repeatPassword by remember { mutableStateOf("") }
+    var securityMessage by remember { mutableStateOf("") }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().background(Color(0x55060815)))
-        Column(Modifier.fillMaxSize().padding(horizontal = 25.dp, vertical = 17.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 25.dp, vertical = 13.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text("DGANIAL", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
                     Text("ROLE PLAY  /  MOBILE WORLD", color = NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 }
                 Spacer(Modifier.weight(1f))
+                ProfileAvatar(username, avatarUri, 31.dp)
+                Spacer(Modifier.width(8.dp))
                 Text(username, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(10.dp))
                 TextButton(onClick = onLogout) { Text("ВЫЙТИ", color = Color(0xFFFF5DBB), fontSize = 8.sp, fontWeight = FontWeight.Bold) }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(9.dp))
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.10f)))
-            Spacer(Modifier.height(13.dp))
+            Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = onBack, shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
@@ -606,20 +688,114 @@ private fun FullPageScreen(page: String, username: String, onBack: () -> Unit, o
                 Spacer(Modifier.width(13.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("РАЗДЕЛ ЛАУНЧЕРА", color = TextMuted, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                    Text(pageTitle, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    Text(pageTitle, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black, letterSpacing = 0.7.sp)
                 }
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(10.dp))
             when (page) {
+                "account" -> {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.Top) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Card(colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
+                                Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    ProfileAvatar(username, avatarUri, 68.dp)
+                                    Spacer(Modifier.width(13.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text("ПРОФИЛЬ ИГРОКА", color = NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                        Text(username, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                                        Text("Локальный аккаунт • вход выполнен", color = TextMuted, fontSize = 9.sp)
+                                        TextButton(onClick = onPickAvatar, contentPadding = PaddingValues(0.dp)) {
+                                            Text("ИЗМЕНИТЬ ФОТО", color = NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                            }
+                            Card(colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    Text("СВЕДЕНИЯ ОБ АККАУНТЕ", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("Аккаунтов на этом устройстве", color = TextMuted, fontSize = 9.sp)
+                                        Text(accountCount.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("Игровых персонажей", color = TextMuted, fontSize = 9.sp)
+                                        Text("0 — сервер не подключён", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    Text("Глобальное количество игровых аккаунтов появится после подключения сервера.", color = TextMuted, fontSize = 8.sp, lineHeight = 11.sp)
+                                }
+                            }
+                        }
+                        Column(Modifier.weight(0.82f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Card(colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text("ПРИВЯЗКИ", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                    Text("Google и Apple ID", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text("Подключение станет доступно после настройки серверной авторизации.", color = TextMuted, fontSize = 8.sp, lineHeight = 11.sp)
+                                }
+                            }
+                            OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth(), border = androidx.compose.foundation.BorderStroke(1.dp, NeonPurple)) {
+                                Text("ВЫЙТИ ИЗ АККАУНТА", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                            }
+                            OutlinedButton(onClick = { showDeleteConfirm = true }, modifier = Modifier.fillMaxWidth(), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF6688))) {
+                                Text("УДАЛИТЬ АККАУНТ", color = Color(0xFFFF8AA4), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    if (showDeleteConfirm) {
+                        AlertDialog(
+                            onDismissRequest = { showDeleteConfirm = false },
+                            title = { Text("Удалить локальный аккаунт?") },
+                            text = { Text("Профиль и сохранённый пароль будут удалены с этого устройства. Это не удаляет глобальный игровой аккаунт на сервере.") },
+                            confirmButton = {
+                                TextButton(onClick = { showDeleteConfirm = false; onDeleteAccount() }) {
+                                    Text("УДАЛИТЬ", color = Color(0xFFFF6688))
+                                }
+                            },
+                            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("ОТМЕНА") } }
+                        )
+                    }
+                }
+                "settings" -> {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.Top) {
+                        Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Text("БЕЗОПАСНОСТЬ", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                Text("Смена пароля", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                OutlinedTextField(currentPassword, { currentPassword = it; securityMessage = "" }, label = { Text("Текущий пароль") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), colors = neonFieldColors())
+                                OutlinedTextField(newPassword, { newPassword = it; securityMessage = "" }, label = { Text("Новый пароль") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), colors = neonFieldColors())
+                                OutlinedTextField(repeatPassword, { repeatPassword = it; securityMessage = "" }, label = { Text("Повтори новый пароль") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), colors = neonFieldColors())
+                                Button(onClick = {
+                                    securityMessage = when {
+                                        newPassword != repeatPassword -> "Новые пароли не совпадают"
+                                        else -> onChangePassword(currentPassword, newPassword)
+                                    }
+                                    if (securityMessage.isEmpty()) {
+                                        currentPassword = ""; newPassword = ""; repeatPassword = ""
+                                        securityMessage = "Пароль успешно изменён на этом устройстве"
+                                    }
+                                }, modifier = Modifier.height(37.dp), colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)) {
+                                    Text("СОХРАНИТЬ НОВЫЙ ПАРОЛЬ", fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                }
+                                if (securityMessage.isNotEmpty()) Text(securityMessage, color = if (securityMessage.startsWith("Пароль успешно")) NeonCyan else Color(0xFFFF8AA4), fontSize = 8.sp)
+                            }
+                        }
+                        Card(Modifier.weight(0.85f), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Text("ПОДКЛЮЧЕНИЕ СОЦСЕТЕЙ", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                Text("Google", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text("Apple ID", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text("Привязка аккаунтов появится после подключения OAuth и серверного профиля. Сейчас эти способы не активны.", color = TextMuted, fontSize = 8.sp, lineHeight = 11.sp)
+                            }
+                        }
+                    }
+                }
                 "about" -> {
                     Text("СВОЙ МИР. СВОИ ПРАВИЛА.", color = NeonCyan, fontSize = 15.sp, fontWeight = FontWeight.Black)
                     Spacer(Modifier.height(9.dp))
                     Text("Dganial RP — самостоятельная мобильная RP-вселенная. Собственный игровой мир, ролевая система, экономика и развитие проекта находятся в разработке.", color = Color(0xFFD8DDE4), fontSize = 12.sp, lineHeight = 19.sp)
                     Spacer(Modifier.height(17.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        InfoChip("КАРТА", "LARGE")
-                        InfoChip("ГРАФИКА", "BALANCED")
-                        InfoChip("КЛИЕНТ", "CUSTOM")
+                        InfoChip("КАРТА", "LARGE"); InfoChip("ГРАФИКА", "BALANCED"); InfoChip("КЛИЕНТ", "CUSTOM")
                     }
                 }
                 "news" -> {
@@ -627,33 +803,11 @@ private fun FullPageScreen(page: String, username: String, onBack: () -> Unit, o
                     Spacer(Modifier.height(9.dp))
                     Text("Пока новостей нет. Здесь будут публикации о разработке, тестировании, обновлениях и запуске Dganial RP.", color = Color(0xFFD8DDE4), fontSize = 12.sp, lineHeight = 19.sp)
                 }
-                "account" -> {
-                    Text("ПРОФИЛЬ ИГРОКА", color = NeonCyan, fontSize = 14.sp, fontWeight = FontWeight.Black)
-                    Spacer(Modifier.height(12.dp))
-                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(12.dp)) {
-                        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("НИКНЕЙМ", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                            Text(username, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black)
-                            Text("Статус: вход выполнен", color = NeonCyan, fontSize = 9.sp)
-                            Text("Профиль пока хранится на этом устройстве.", color = TextMuted, fontSize = 9.sp)
-                            Spacer(Modifier.height(4.dp))
-                            OutlinedButton(onClick = onLogout, border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB44CFF))) {
-                                Text("ВЫЙТИ ИЗ АККАУНТА", color = Color(0xFFFF5DBB), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
                 "play" -> {
                     Text("ИГРОВОЙ СЕРВЕР", color = NeonCyan, fontSize = 14.sp, fontWeight = FontWeight.Black)
                     Spacer(Modifier.height(9.dp))
                     Text("Игровой сервер и мобильный игровой клиент ещё не подключены. Сейчас работает оболочка лаунчера и локальный профиль. Запуск станет доступен после подключения игрового сервера.", color = Color(0xFFD8DDE4), fontSize = 12.sp, lineHeight = 19.sp)
-                    Spacer(Modifier.height(15.dp))
-                    InfoChip("СТАТУС", "В РАЗРАБОТКЕ")
-                }
-                else -> {
-                    Text("ПАРАМЕТРЫ ПРИЛОЖЕНИЯ", color = NeonCyan, fontSize = 14.sp, fontWeight = FontWeight.Black)
-                    Spacer(Modifier.height(9.dp))
-                    Text("ОРИЕНТАЦИЯ: альбомная\nВЕРСИЯ: 0.4.x\nДополнительные параметры появятся в следующих обновлениях.", color = Color(0xFFD8DDE4), fontSize = 12.sp, lineHeight = 19.sp)
+                    Spacer(Modifier.height(15.dp)); InfoChip("СТАТУС", "В РАЗРАБОТКЕ")
                 }
             }
         }
