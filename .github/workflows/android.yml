@@ -23,7 +23,7 @@ jobs:
           python -m pip install --quiet Pillow
           python - <<'PY'
           from PIL import Image, ImageOps
-          src = Image.open("$RUNNER_TEMP/dganial-icon-source.png").convert("RGBA")
+          import os\nsrc = Image.open(os.path.join(os.environ["RUNNER_TEMP"], "dganial-icon-source.png")).convert("RGBA")
           w, h = src.size
           side = min(w, h)
           left = (w - side) // 2
