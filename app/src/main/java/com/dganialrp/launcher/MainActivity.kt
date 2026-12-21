@@ -9,6 +9,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.Image
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -512,13 +518,64 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
             }
         }
     }
+    val ambientMotion = rememberInfiniteTransition(label = "dganial_ambient")
+    val imageZoom by ambientMotion.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.045f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 14000, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "background_zoom"
+    )
+    val glowPulse by ambientMotion.animateFloat(
+        initialValue = 0.10f,
+        targetValue = 0.23f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3600, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "neon_pulse"
+    )
+    val lightSweep by ambientMotion.animateFloat(
+        initialValue = -0.25f,
+        targetValue = 1.25f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 10500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "light_sweep"
+    )
     Box(modifier.background(Color(0xFF080B12))) {
         if (gameImage != null) {
             Image(
                 bitmap = gameImage!!,
                 contentDescription = "Фоновый игровой скриншот Dganial RP",
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = imageZoom
+                    scaleY = imageZoom
+                },
                 contentScale = ContentScale.Crop
+            )
+        }
+        Canvas(Modifier.fillMaxSize()) {
+            val glowRadius = size.minDimension * 0.32f
+            drawCircle(
+                color = NeonPurple.copy(alpha = glowPulse),
+                radius = glowRadius,
+                center = Offset(size.width * (0.72f - lightSweep * 0.10f), size.height * 0.28f)
+            )
+            drawCircle(
+                color = NeonCyan.copy(alpha = glowPulse * 0.42f),
+                radius = glowRadius * 0.72f,
+                center = Offset(size.width * (0.18f + lightSweep * 0.08f), size.height * 0.72f)
+            )
+            val sweepX = size.width * lightSweep
+            drawLine(
+                color = NeonCyan.copy(alpha = 0.10f),
+                start = Offset(sweepX - size.width * 0.16f, 0f),
+                end = Offset(sweepX + size.width * 0.16f, size.height),
+                strokeWidth = size.width * 0.035f
             )
         }
         Box(
