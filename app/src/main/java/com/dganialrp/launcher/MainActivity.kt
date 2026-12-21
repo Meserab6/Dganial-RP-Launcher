@@ -1222,7 +1222,16 @@ private fun FullPageScreen(
                                 Text("Смена пароля", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 DganialInputField(currentPassword, { currentPassword = it; securityMessage = "" }, "Текущий пароль", customKeyboard, password = true, visible = currentPasswordVisible, onToggleVisibility = { currentPasswordVisible = !currentPasswordVisible })
                                 DganialInputField(newPassword, { newPassword = it; securityMessage = "" }, "Новый пароль", customKeyboard, password = true, visible = newPasswordVisible, onToggleVisibility = { newPasswordVisible = !newPasswordVisible })
+                                PasswordStrengthIndicator(newPassword)
                                 DganialInputField(repeatPassword, { repeatPassword = it; securityMessage = "" }, "Повтори новый пароль", customKeyboard, password = true, visible = repeatPasswordVisible, onToggleVisibility = { repeatPasswordVisible = !repeatPasswordVisible })
+                                if (repeatPassword.isNotEmpty()) {
+                                    Text(
+                                        if (newPassword == repeatPassword) "Пароли совпадают" else "Пароли пока не совпадают",
+                                        color = if (newPassword == repeatPassword) NeonCyan else Color(0xFFFF8AA4),
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                                 Button(onClick = {
                                     if (currentPassword.isBlank() || newPassword.isBlank() || repeatPassword.isBlank()) {
                                         securityMessage = "Заполни все поля пароля"
@@ -1257,7 +1266,13 @@ private fun FullPageScreen(
                                 Text("ПОДКЛЮЧЕНИЕ СОЦСЕТЕЙ", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Black)
                                 Text("Google", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 Text("Apple ID", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                Text("Привязка аккаунтов появится после подключения OAuth и серверного профиля. Сейчас эти способы не активны.", color = TextMuted, fontSize = 10.sp, lineHeight = 11.sp)
+                                Text("Пока недоступно", color = Color(0xFFFFC56B), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text("Привязка Google и Apple ID появится после подключения серверной авторизации. Сейчас кнопки входа через эти сервисы не выполняют действий.", color = TextMuted, fontSize = 10.sp, lineHeight = 12.sp)
+                                Divider(color = Color.White.copy(alpha = 0.10f))
+                                Text("ХРАНЕНИЕ ДАННЫХ", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                Text("Профиль и настройки сохраняются локально на этом устройстве. Пароль хранится в виде криптографического хеша, а не обычного текста.", color = TextMuted, fontSize = 10.sp, lineHeight = 12.sp)
+                                Spacer(Modifier.height(2.dp))
+                                InfoChip("РЕЖИМ", "ОФЛАЙН")
                             }
                         }
                     }
