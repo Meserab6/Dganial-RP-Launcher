@@ -294,7 +294,8 @@ private fun LoginScreen(
         CrmpBackground(Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Color(0xC9090D12)))
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val compactLayout = maxWidth < 720.dp
+            // Phone landscape can be wide in dp but still too short for the two-column layout.
+            val compactLayout = maxWidth < 900.dp || maxHeight < 440.dp
             Row(
                 Modifier.fillMaxSize().padding(
                     horizontal = if (compactLayout) 14.dp else 26.dp,
@@ -325,6 +326,13 @@ private fun LoginScreen(
                         Text("DGANIAL RP  •  OFFICIAL LAUNCHER  •  v0.4.x", color = TextMuted.copy(alpha = 0.75f), fontSize = 10.sp, letterSpacing = 1.sp)
                     }
                 }
+                AnimatedVisibility(
+                    modifier = if (compactLayout) Modifier.fillMaxWidth() else Modifier.weight(1f),
+                    visible = true,
+                    enter = fadeIn(tween(520)) +
+                        slideInVertically(initialOffsetY = { it / 12 }, animationSpec = tween(520)) +
+                        scaleIn(initialScale = 0.96f, animationSpec = tween(520))
+                ) {
             Card(
                 modifier = Modifier.fillMaxWidth().widthIn(min = 260.dp, max = 410.dp),
                 shape = RoundedCornerShape(18.dp),
@@ -341,7 +349,19 @@ private fun LoginScreen(
                 ) {
                     Text("АККАУНТ ИГРОКА", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
                     Spacer(Modifier.height(5.dp))
-                    when (screen) {
+                    AnimatedContent(
+                        targetState = screen,
+                        transitionSpec = {
+                            (fadeIn(tween(220, delayMillis = 180)) +
+                                slideInHorizontally(
+                                    initialOffsetX = { it / 18 },
+                                    animationSpec = tween(220, delayMillis = 180)
+                                )) togetherWith fadeOut(tween(160))
+                        },
+                        contentAlignment = Alignment.TopStart,
+                        label = "auth-screen-transition"
+                    ) { animatedScreen ->
+                    when (animatedScreen) {
                         "welcome" -> {
                             Text("Добро пожаловать", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
                             Text("Войди в профиль или создай новый аккаунт.", color = TextMuted, fontSize = 11.sp)
@@ -430,10 +450,12 @@ private fun LoginScreen(
                             }
                         }
                     }
+                    }
                     Spacer(Modifier.height(7.dp))
                     Text("ЗАЩИЩЁННЫЙ ЛОКАЛЬНЫЙ ПРОФИЛЬ", color = TextMuted.copy(alpha = 0.7f), fontSize = 10.sp, letterSpacing = 0.8.sp)
                 }
             }
+                }
             }
         }
     }
