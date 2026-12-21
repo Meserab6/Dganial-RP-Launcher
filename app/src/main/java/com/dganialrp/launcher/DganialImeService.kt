@@ -127,7 +127,7 @@ class DganialImeService : InputMethodService() {
     }
 
     private fun refreshKeyboard() {
-        inputView = buildKeyboard()
+        setInputView(buildKeyboard())
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
