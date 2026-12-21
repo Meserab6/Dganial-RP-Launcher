@@ -375,7 +375,7 @@ private fun LoginScreen(
                                 onClick = {
                                     if (screen == "login") onLogin()
                                     else if (password != confirmPassword) localRegisterError = "Пароли не совпадают"
-                                    else { localRegisterError = ""; onRegister(username, password) }
+                                    else { localRegisterError = onRegister(username, password) }
                                 },
                                 modifier = Modifier.fillMaxWidth().height(46.dp),
                                 enabled = !busy,
