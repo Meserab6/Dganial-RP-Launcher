@@ -318,6 +318,9 @@ private fun LoginScreen(
     onRegister: (String, String) -> String
 ) {
     var confirmPassword by remember { mutableStateOf("") }
+    val authScrollState = rememberScrollState()
+    val authScope = rememberCoroutineScope()
+    val authDensity = LocalDensity.current
     var passwordVisible by remember { mutableStateOf(false) }
     var confirmPasswordVisible by remember { mutableStateOf(false) }
     var localRegisterError by remember { mutableStateOf("") }
@@ -377,7 +380,7 @@ private fun LoginScreen(
                     Modifier
                         .padding(horizontal = 22.dp, vertical = 10.dp)
                         .heightIn(max = authCardMaxHeight)
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(authScrollState),
                     horizontalAlignment = Alignment.Start
                 ) {
                     Text("АККАУНТ ИГРОКА", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
@@ -414,7 +417,13 @@ private fun LoginScreen(
                                 value = username, onValueChange = { onUsernameChange(it); localRegisterError = "" },
                                 label = "Никнейм", placeholder = "Например, Nick_Name",
                                 customKeyboard = customKeyboard, password = false,
-                                keyboardType = KeyboardType.Ascii
+                                keyboardType = KeyboardType.Ascii,
+                                onKeyboardShown = {
+                                    authScope.launch {
+                                        kotlinx.coroutines.delay(220)
+                                        authScrollState.animateScrollBy(with(authDensity) { 170.dp.toPx() })
+                                    }
+                                }
                             )
                             Text("3–20 символов • латиница, цифры и _", color = TextMuted, fontSize = 9.sp)
                             Spacer(Modifier.height(8.dp))
@@ -422,7 +431,13 @@ private fun LoginScreen(
                                 value = password, onValueChange = { onPasswordChange(it); localRegisterError = "" },
                                 label = "Пароль", customKeyboard = customKeyboard, password = true,
                                 visible = passwordVisible,
-                                onToggleVisibility = { passwordVisible = !passwordVisible }
+                                onToggleVisibility = { passwordVisible = !passwordVisible },
+                                onKeyboardShown = {
+                                    authScope.launch {
+                                        kotlinx.coroutines.delay(220)
+                                        authScrollState.animateScrollBy(with(authDensity) { 170.dp.toPx() })
+                                    }
+                                }
                             )
                             if (screen == "register") {
                                 PasswordStrengthIndicator(password)
@@ -431,7 +446,13 @@ private fun LoginScreen(
                                     value = confirmPassword, onValueChange = { confirmPassword = it; localRegisterError = "" },
                                     label = "Повтори пароль", customKeyboard = customKeyboard, password = true,
                                     visible = confirmPasswordVisible,
-                                    onToggleVisibility = { confirmPasswordVisible = !confirmPasswordVisible }
+                                    onToggleVisibility = { confirmPasswordVisible = !confirmPasswordVisible },
+                                    onKeyboardShown = {
+                                    authScope.launch {
+                                        kotlinx.coroutines.delay(220)
+                                        authScrollState.animateScrollBy(with(authDensity) { 170.dp.toPx() })
+                                    }
+                                }
                                 )
                             }
                             if (error.isNotEmpty() || localRegisterError.isNotEmpty()) {
@@ -682,15 +703,25 @@ private fun DganialInputField(
                 onDismissRequest = { keyboardVisible = false },
                 properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
             ) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                Box(
+                    Modifier.fillMaxSize().clickable(
+                        indication = null,
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    ) { keyboardVisible = false },
+                    contentAlignment = Alignment.BottomCenter
+                ) {
                     val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
                     androidx.compose.runtime.SideEffect {
                         dialogWindow?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
                         dialogWindow?.setDimAmount(0f)
                     }
                     Column(
-                        Modifier.fillMaxWidth(0.94f).padding(bottom = 10.dp)
-                            .background(Color(0xF00C111E), RoundedCornerShape(12.dp)).padding(horizontal = 6.dp, vertical = 7.dp),
+                        Modifier.fillMaxWidth(0.90f).widthIn(max = 760.dp).padding(bottom = 10.dp)
+                            .background(Color(0xF00C111E), RoundedCornerShape(12.dp)).padding(horizontal = 6.dp, vertical = 7.dp)
+                            .clickable(
+                                indication = null,
+                                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                            ) {},
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
