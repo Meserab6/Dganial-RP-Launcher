@@ -33,9 +33,30 @@ footer{text-align:center;margin-top:25px;color:#5e5759;font-size:10px;letter-spa
 <footer>Только для служебного использования</footer>
 </main>
 <script>
+const API='https://red-administration.pages.dev/api';
+const tokenKey='dganial_admin_token';
+const errorBox=document.getElementById('error');
+const btn=document.getElementById('submit');
+const showError=(message)=>{errorBox.style.display='block';errorBox.textContent=message;};
 document.getElementById('login').addEventListener('submit',async e=>{
- e.preventDefault();const btn=document.getElementById('submit'),err=document.getElementById('error');
- err.style.display='block';err.textContent='Система авторизации ещё подключается. Учётные данные пока не принимаются.';
- btn.disabled=true;setTimeout(()=>btn.disabled=false,1200);
+ e.preventDefault();btn.disabled=true;btn.textContent='Проверяем данные…';errorBox.style.display='none';
+ try{
+  const response=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('username').value,password:document.getElementById('password').value})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(data.error||'Не удалось войти');
+  if(!data.token) throw new Error('Сервер не вернул токен сессии');
+  sessionStorage.setItem(tokenKey,data.token);
+  showError('Вход выполнен. Панель управления подключается следующим этапом.');
+  errorBox.style.color='#9de0a8';
+ }catch(err){showError(err.message||'Ошибка соединения с сервером');}
+ finally{btn.disabled=false;btn.textContent='Войти в систему';}
 });
+(async()=>{
+ try{
+  const token=sessionStorage.getItem(tokenKey);if(!token)return;
+  const r=await fetch(API+'/auth/me',{headers:{Authorization:'Bearer '+token}});
+  if(r.ok){const d=await r.json();showError('Вы уже авторизованы: '+d.user.username);errorBox.style.color='#9de0a8';}
+  else sessionStorage.removeItem(tokenKey);
+ }catch{}
+})();
 </script></body></html>
