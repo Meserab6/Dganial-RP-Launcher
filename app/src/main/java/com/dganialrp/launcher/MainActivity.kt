@@ -1734,6 +1734,7 @@ private fun ProfileAvatar(username: String, avatarUri: String?, size: androidx.c
         }
     }
 }
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FullPageScreen(
     page: String,
@@ -1891,8 +1892,12 @@ private fun FullPageScreen(
             Spacer(Modifier.height(10.dp))
             when (page) {
                 "account" -> {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.Top) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(13.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Column(Modifier.fillMaxWidth(if (compactWidth) 1f else 0.58f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Card(colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
                                 Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                                     ProfileAvatar(username, avatarUri, 68.dp)
@@ -1990,7 +1995,7 @@ private fun FullPageScreen(
                                 }
                             }
                         }
-                        Column(Modifier.weight(0.82f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.fillMaxWidth(if (compactWidth) 1f else 0.38f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Card(colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Text("ПРИВЯЗКИ", color = UiAccentText, fontSize = 11.sp, fontWeight = FontWeight.Black)
