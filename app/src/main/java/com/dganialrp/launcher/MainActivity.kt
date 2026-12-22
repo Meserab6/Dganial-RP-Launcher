@@ -1681,7 +1681,7 @@ private fun FullPageScreen(
         "about" -> "О ПРОЕКТЕ"
         "news" -> "НОВОСТИ"
         "account" -> "МОЙ АККАУНТ"
-        "play" -> "ИГРОВОЙ МИР"
+        "play" -> "ЗАГРУЗКА ИГРЫ"
         else -> "НАСТРОЙКИ И БЕЗОПАСНОСТЬ"
     }
     var currentPassword by remember { mutableStateOf("") }
@@ -2129,10 +2129,53 @@ private fun FullPageScreen(
                     }
                 }
                 "play" -> {
-                    Text("ИГРОВОЙ СЕРВЕР", color = NeonCyan, fontSize = 14.sp, fontWeight = FontWeight.Black)
-                    Spacer(Modifier.height(9.dp))
-                    Text("Игровой сервер и мобильный игровой клиент ещё не подключены. Сейчас работает оболочка лаунчера и локальный профиль. Запуск станет доступен после подключения игрового сервера.", color = Color(0xFFD8DDE4), fontSize = 12.sp, lineHeight = 19.sp)
-                    Spacer(Modifier.height(15.dp)); InfoChip("СТАТУС", "В РАЗРАБОТКЕ")
+                    Box(
+                        Modifier.fillMaxWidth().weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x665C5C9B))
+                        ) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(22.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                Text(
+                                    "СКОРО В ИГРЕ",
+                                    color = NeonCyan,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 1.5.sp
+                                )
+                                Text(
+                                    "Скачивание пока недоступно",
+                                    color = Color.White,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Black,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    "Игровой клиент ещё готовится. Мы сообщим, когда загрузка станет доступна.",
+                                    color = Color(0xFFD8DDE4),
+                                    fontSize = 11.sp,
+                                    lineHeight = 16.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                                Button(
+                                    onClick = { onPage("home") },
+                                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                                ) {
+                                    Text("НАЗАД", color = Color.White, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
