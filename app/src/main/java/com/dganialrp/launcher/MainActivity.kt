@@ -45,6 +45,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.activity.result.contract.ActivityResultContracts
@@ -1780,6 +1781,14 @@ private fun FullPageScreen(
     val pageScrollState = rememberScrollState()
     val pageScope = rememberCoroutineScope()
     val pageDensity = LocalDensity.current
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val compactWidth = screenWidthDp < 520
+    val pageHorizontalPadding = when {
+        screenWidthDp < 360 -> 10.dp
+        screenWidthDp < 600 -> 14.dp
+        screenWidthDp < 840 -> 20.dp
+        else -> 28.dp
+    }
     val settingsContext = LocalContext.current
     val settingsPrefs = remember { settingsContext.getSharedPreferences("dganial_settings", Context.MODE_PRIVATE) }
     var diagnosticsEnabled by remember { mutableStateOf(settingsPrefs.getBoolean("diagnostics_enabled", false)) }
@@ -1819,7 +1828,7 @@ private fun FullPageScreen(
     }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().background(if (LightAppearanceEnabled) Color.Transparent else Color(0x55060815)))
-        Column(Modifier.fillMaxSize().padding(horizontal = 25.dp, vertical = 13.dp).verticalScroll(pageScrollState)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = pageHorizontalPadding, vertical = if (compactWidth) 8.dp else 13.dp).verticalScroll(pageScrollState)) {
             if (showNavigation) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -2012,15 +2021,22 @@ private fun FullPageScreen(
                 }
                 "settings" -> {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            MenuTile("🎨", "ВНЕШНИЙ ВИД", "Тема, цвета и анимация", NeonPurple, Modifier.weight(1f).heightIn(min = 104.dp)) { onPage("settings_appearance") }
-                            MenuTile("🔔", "УВЕДОМЛЕНИЯ", "Новости и оповещения", NeonBlue, Modifier.weight(1f).heightIn(min = 104.dp)) { onPage("settings_notifications") }
+                        if (compactWidth) {
+                            MenuTile("🎨", "ВНЕШНИЙ ВИД", "Тема, цвета и анимация", NeonPurple, Modifier.fillMaxWidth().heightIn(min = 84.dp)) { onPage("settings_appearance") }
+                            MenuTile("🔔", "УВЕДОМЛЕНИЯ", "Новости и оповещения", NeonBlue, Modifier.fillMaxWidth().heightIn(min = 84.dp)) { onPage("settings_notifications") }
+                            MenuTile("⬇️", "ЗАГРУЗКА", "Обновления и версия", NeonCyan, Modifier.fillMaxWidth().heightIn(min = 84.dp)) { onPage("settings_downloads") }
+                            MenuTile("🛠️", "ДОПОЛНИТЕЛЬНО", "Клавиатура и инструменты", Color(0xFFFFB45C), Modifier.fillMaxWidth().heightIn(min = 84.dp)) { onPage("settings_advanced") }
+                        } else {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                MenuTile("🎨", "ВНЕШНИЙ ВИД", "Тема, цвета и анимация", NeonPurple, Modifier.weight(1f).heightIn(min = 104.dp)) { onPage("settings_appearance") }
+                                MenuTile("🔔", "УВЕДОМЛЕНИЯ", "Новости и оповещения", NeonBlue, Modifier.weight(1f).heightIn(min = 104.dp)) { onPage("settings_notifications") }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                MenuTile("⬇️", "ЗАГРУЗКА", "Обновления и версия", NeonCyan, Modifier.weight(1f).heightIn(min = 104.dp)) { onPage("settings_downloads") }
+                                MenuTile("🛠️", "ДОПОЛНИТЕЛЬНО", "Клавиатура и инструменты", Color(0xFFFFB45C), Modifier.weight(1f).heightIn(min = 104.dp)) { onPage("settings_advanced") }
+                            }
                         }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            MenuTile("⬇️", "ЗАГРУЗКА", "Обновления и версия", NeonCyan, Modifier.weight(1f).heightIn(min = 104.dp)) { onPage("settings_downloads") }
-                            MenuTile("🛠️", "ДОПОЛНИТЕЛЬНО", "Клавиатура и инструменты", Color(0xFFFFB45C), Modifier.weight(1f).heightIn(min = 104.dp)) { onPage("settings_advanced") }
-                        }
-                        MenuTile("ℹ️", "О ЛАУНЧЕРЕ", "Версия приложения и информация", NeonPurple, Modifier.fillMaxWidth().heightIn(min = 84.dp)) { onPage("settings_about") }
+                        MenuTile("ℹ️", "О ЛАУНЧЕРЕ", "Версия приложения и информация", NeonPurple, Modifier.fillMaxWidth().heightIn(min = if (compactWidth) 72.dp else 84.dp)) { onPage("settings_about") }
                     }
                 }
                 "settings_appearance" -> {
