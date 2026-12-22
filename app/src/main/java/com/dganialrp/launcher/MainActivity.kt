@@ -91,7 +91,7 @@ private var NeonCyan by mutableStateOf(Color(0xFF35E7FF))
 private var LightAppearanceEnabled by mutableStateOf(false)
 private var UiTextPrimary by mutableStateOf(Color.White)
 private var TextMuted by mutableStateOf(Color(0xFF9BA8C8))
-private var PanelSurface by mutableStateOf(PanelSurface)
+private var PanelSurface by mutableStateOf(Color(0xE9111529))
 private var Panel = Color(0xF0101424)
 
 private fun applyAccentPalette(index: Int) {
@@ -104,9 +104,9 @@ private fun applyAccentPalette(index: Int) {
 
 private fun applyAppearanceTheme(light: Boolean) {
     LightAppearanceEnabled = light
-    UiTextPrimary = if (light) Color(0xFF182033) else UiTextPrimary
+    UiTextPrimary = if (light) Color(0xFF182033) else Color.White
     TextMuted = if (light) Color(0xFF58647A) else Color(0xFF9BA8C8)
-    PanelSurface = if (light) Color(0xF7FFFFFF) else PanelSurface
+    PanelSurface = if (light) Color(0xF7FFFFFF) else Color(0xE9111529)
     Panel = if (light) Color(0xFFF9FAFE) else Color(0xF0101424)
 }
 
