@@ -1130,6 +1130,7 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
 }
 @Composable
 private fun MainScreen(username: String, page: String, customKeyboard: Boolean, appVersion: String, onCustomKeyboardChange: (Boolean) -> Unit, avatarUri: String?, accountCount: Int, onPickAvatar: () -> Unit, onChangePassword: (String, String) -> String, onDeleteAccount: () -> Unit, onPage: (String) -> Unit, onLogout: () -> Unit) {
+    var projectPanelVisible by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         CrmpBackground(Modifier.fillMaxSize())
         AnimatedContent(
@@ -1235,7 +1236,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                 ) {
                     navItems.forEach { item ->
                         Card(
-                            onClick = { onPage(item.second) },
+                            onClick = { if (item.second == "about") projectPanelVisible = true else onPage(item.second) },
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             shape = RoundedCornerShape(7.dp),
                             colors = CardDefaults.cardColors(
@@ -1358,6 +1359,81 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                     }
                 }
             }
+            }
+        }
+        ProjectBottomSheet(visible = projectPanelVisible, onDismiss = { projectPanelVisible = false })
+    }
+}
+
+@Composable
+private fun ProjectBottomSheet(visible: Boolean, onDismiss: () -> Unit) {
+    val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(160)) + slideInVertically(initialOffsetY = { it }),
+        exit = fadeOut(tween(120)) + slideOutVertically(targetOffsetY = { it })
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().background(Color(0x99040812)).clickable { onDismiss() })
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.98f).widthIn(max = 920.dp)
+                    .heightIn(max = screenHeight * 0.76f)
+                    .background(Color(0xF00C111E), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                    .border(1.dp, Color(0x665C5C9B), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                    .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(Modifier.align(Alignment.CenterHorizontally).width(42.dp).height(4.dp).background(Color(0xFF65708A), RoundedCornerShape(50.dp)))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("РАЗДЕЛ ЛАУНЧЕРА", color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                        Text("О ПРОЕКТЕ", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 0.7.sp)
+                    }
+                    TextButton(onClick = onDismiss) { Text("ЗАКРЫТЬ  ×", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                    Card(Modifier.weight(1.25f), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x665C5C9B))) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("О ПРОЕКТЕ", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                            Text("СВОЙ МИР. СВОИ ПРАВИЛА.", color = Color.White, fontSize = 18.sp, lineHeight = 21.sp, fontWeight = FontWeight.Black)
+                            Text("Dganial RP — проект мобильной ролевой игры. Мы готовим собственный игровой мир, в котором развитие персонажа и решения игрока станут основой истории.", color = Color(0xFFD8DDE4), fontSize = 11.sp, lineHeight = 15.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                InfoChip("КАРТА", "LARGE")
+                                InfoChip("ГРАФИКА", "BALANCED")
+                                InfoChip("КЛИЕНТ", "CUSTOM")
+                            }
+                        }
+                    }
+                    Column(Modifier.weight(0.9f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x665C5C9B))) {
+                            Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("ТЕКУЩИЙ ЭТАП", color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Box(Modifier.size(7.dp).background(Color(0xFFFFB45C), RoundedCornerShape(50)))
+                                    Text("ПРЕДАЛЬФА", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                }
+                                Text("Разрабатывается", color = Color(0xFFD8DDE4), fontSize = 10.sp)
+                            }
+                        }
+                        Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x3355DDEB))) {
+                            Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("УЖЕ РАБОТАЕТ", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                                Text("• Лаунчер и навигация", color = Color.White, fontSize = 10.sp)
+                                Text("• Локальный аккаунт", color = Color.White, fontSize = 10.sp)
+                                Text("• Настройки профиля", color = Color.White, fontSize = 10.sp)
+                            }
+                        }
+                        Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x3355DDEB))) {
+                            Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("ДАЛЬШЕ ПО ПЛАНУ", color = Color(0xFFB7A1FF), fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                                Text("• Игровой клиент", color = Color.White, fontSize = 10.sp)
+                                Text("• Серверная часть", color = Color.White, fontSize = 10.sp)
+                                Text("• Тестирование", color = Color.White, fontSize = 10.sp)
+                                Text("Эти функции ещё не подключены.", color = TextMuted, fontSize = 9.sp, lineHeight = 11.sp)
+                            }
+                        }
+                    }
+                }
             }
         }
     }
