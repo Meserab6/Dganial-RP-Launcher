@@ -460,7 +460,13 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                         username = ""
                         password = ""
                         page = "home"
-                    }
+                    },
+                    availableUpdate = availableLauncherUpdate,
+                    updateCheckCompleted = updateCheckCompleted,
+                    updateCheckError = updateCheckError,
+                    updateDownloadBusy = updateDownloadBusy,
+                    updateDownloadMessage = updateDownloadMessage,
+                    onInstallUpdate = { installLauncherUpdate() }
                 )
             }
                 }
@@ -1185,7 +1191,7 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
     }
 }
 @Composable
-private fun MainScreen(username: String, page: String, customKeyboard: Boolean, appVersion: String, onCustomKeyboardChange: (Boolean) -> Unit, avatarUri: String?, accountCount: Int, onPickAvatar: () -> Unit, onChangePassword: (String, String) -> String, onDeleteAccount: () -> Unit, onPage: (String) -> Unit, onLogout: () -> Unit) {
+private fun MainScreen(username: String, page: String, customKeyboard: Boolean, appVersion: String, onCustomKeyboardChange: (Boolean) -> Unit, avatarUri: String?, accountCount: Int, onPickAvatar: () -> Unit, onChangePassword: (String, String) -> String, onDeleteAccount: () -> Unit, onPage: (String) -> Unit, onLogout: () -> Unit, availableUpdate: Long?, updateCheckCompleted: Boolean, updateCheckError: String, updateDownloadBusy: Boolean, updateDownloadMessage: String, onInstallUpdate: () -> Unit) {
     var sectionPanel by remember { mutableStateOf<String?>(null) }
     val appearanceContext = LocalContext.current
     val appearancePrefs = remember { appearanceContext.getSharedPreferences("dganial_settings", Context.MODE_PRIVATE) }
@@ -1218,7 +1224,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
             label = "launcher-page-transition"
         ) { animatedPage ->
         if (animatedPage != "home") {
-            FullPageScreen(animatedPage, username, avatarUri, accountCount, customKeyboard, appVersion, onCustomKeyboardChange, onPickAvatar, onChangePassword, onDeleteAccount, onPage, onLogout, availableUpdate = availableLauncherUpdate, updateCheckCompleted = updateCheckCompleted, updateCheckError = updateCheckError, updateDownloadBusy = updateDownloadBusy, updateDownloadMessage = updateDownloadMessage, onInstallUpdate = { installLauncherUpdate() })
+            FullPageScreen(animatedPage, username, avatarUri, accountCount, customKeyboard, appVersion, onCustomKeyboardChange, onPickAvatar, onChangePassword, onDeleteAccount, onPage, onLogout, availableUpdate = availableUpdate, updateCheckCompleted = updateCheckCompleted, updateCheckError = updateCheckError, updateDownloadBusy = updateDownloadBusy, updateDownloadMessage = updateDownloadMessage, onInstallUpdate = onInstallUpdate)
         } else {
             Column(
                 Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 10.dp),
