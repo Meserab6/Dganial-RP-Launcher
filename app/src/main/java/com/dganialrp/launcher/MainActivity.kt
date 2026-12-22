@@ -180,7 +180,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     var avatarUri by remember(username) { mutableStateOf(prefs.getString("avatar_uri_$username", null)) }
     var password by remember { mutableStateOf("") }
     var loggedIn by remember { mutableStateOf(username.isNotBlank() && prefs.contains("user_${username}_salt")) }
-    var serverSelected by rememberSaveable { mutableStateOf(false) }
+    var serverSelected by rememberSaveable { mutableStateOf(true) }
     var authScreen by rememberSaveable { mutableStateOf("welcome") }
     var error by remember { mutableStateOf("") }
     var authBusy by remember { mutableStateOf(false) }
@@ -354,11 +354,12 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
         Box(Modifier.fillMaxSize().background(background)) {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (!serverSelected) {
+            if (!serverSelected && loggedIn) {
                 ServerSelectionScreen(
                     onSelectServer = {
                         prefs.edit().putString("selected_server_id", "origins_01").putString("selected_server_name", "Истоки").apply()
                         serverSelected = true
+                        page = "play"
                     }
                 )
             } else if (!loggedIn) {
@@ -464,7 +465,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                         password = ""
                         page = "home"
                     },
-                    onPage = { page = it },
+                    onPage = { target -> if (target == "play") { serverSelected = false } else page = target },
                     onLogout = {
                         loggedIn = false
                         prefs.edit().remove("logged_in_user").apply()
@@ -574,7 +575,7 @@ private fun ServerSelectionScreen(onSelectServer: () -> Unit) {
                             Text("01", color = NeonCyan, fontSize = if (compact) 24.sp else 30.sp, fontWeight = FontWeight.Black)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("ИСТОКИ", color = UiTextPrimary, fontSize = if (compact) 19.sp else 23.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                                Text("🌅 ИСТОКИ", color = UiTextPrimary, fontSize = if (compact) 19.sp else 23.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
                                 Text("DGANIAL RP • ПЕРВЫЙ СЕРВЕР", color = UiAccentText, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                             }
                             Surface(shape = RoundedCornerShape(20.dp), color = Color(0x3325CFA5)) {
