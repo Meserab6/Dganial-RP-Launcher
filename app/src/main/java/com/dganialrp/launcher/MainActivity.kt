@@ -1686,6 +1686,11 @@ private fun FullPageScreen(
     val pageScrollState = rememberScrollState()
     val pageScope = rememberCoroutineScope()
     val pageDensity = LocalDensity.current
+    val settingsContext = LocalContext.current
+    val settingsPrefs = remember { settingsContext.getSharedPreferences("dganial_settings", Context.MODE_PRIVATE) }
+    var diagnosticsEnabled by remember { mutableStateOf(settingsPrefs.getBoolean("diagnostics_enabled", false)) }
+    var showDiagnostics by remember { mutableStateOf(false) }
+    var cleanupMessage by remember { mutableStateOf("") }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().background(Color(0x55060815)))
         Column(Modifier.fillMaxSize().padding(horizontal = 25.dp, vertical = 13.dp).verticalScroll(pageScrollState)) {
@@ -1901,6 +1906,67 @@ private fun FullPageScreen(
                                 InfoChip("РЕЖИМ", "ОФЛАЙН")
                             }
                         }
+                        Card(Modifier.weight(0.85f), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("ЛАБОРАТОРИЯ", color = Color(0xFFB7A1FF), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                Text("Дополнительные инструменты лаунчера", color = TextMuted, fontSize = 10.sp, lineHeight = 12.sp)
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Режим диагностики", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text("Показывать техническую информацию", color = TextMuted, fontSize = 9.sp, lineHeight = 11.sp)
+                                    }
+                                    Switch(
+                                        checked = diagnosticsEnabled,
+                                        onCheckedChange = {
+                                            diagnosticsEnabled = it
+                                            settingsPrefs.edit().putBoolean("diagnostics_enabled", it).apply()
+                                        },
+                                        colors = SwitchDefaults.colors(checkedThumbColor = NeonCyan, checkedTrackColor = NeonPurple)
+                                    )
+                                }
+                                if (diagnosticsEnabled) {
+                                    OutlinedButton(
+                                        onClick = { showDiagnostics = true },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, NeonCyan)
+                                    ) {
+                                        Text("ОТКРЫТЬ ДИАГНОСТИКУ", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        val updatesDir = File(settingsContext.cacheDir, "updates")
+                                        val removed = if (updatesDir.exists()) (updatesDir.listFiles()?.sumOf { it.length() } ?: 0L).also { updatesDir.deleteRecursively() } else 0L
+                                        cleanupMessage = if (removed > 0L) "Временные файлы обновлений очищены." else "Временных файлов для очистки нет."
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x665C6C88))
+                                ) {
+                                    Text("ОЧИСТИТЬ ВРЕМЕННЫЕ ФАЙЛЫ", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                }
+                                if (cleanupMessage.isNotBlank()) {
+                                    Text(cleanupMessage, color = NeonCyan, fontSize = 9.sp, lineHeight = 11.sp)
+                                }
+                            }
+                        }
+                    }
+                    if (showDiagnostics) {
+                        AlertDialog(
+                            onDismissRequest = { showDiagnostics = false },
+                            title = { Text("Диагностика Dganial RP") },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text("Устройство: ${Build.MANUFACTURER} ${Build.MODEL}")
+                                    Text("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+                                    Text("Версия лаунчера: $appVersion")
+                                    Text("Пакет: ${settingsContext.packageName}")
+                                    Text("Профиль: локальный")
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { showDiagnostics = false }) { Text("ЗАКРЫТЬ") }
+                            }
+                        )
                     }
                 }
                 "about" -> {
