@@ -46,6 +46,7 @@ import androidx.activity.compose.setContent
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
@@ -784,9 +785,13 @@ private fun DganialInputField(
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val fieldScope = rememberCoroutineScope()
     val fieldInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val softwareKeyboardController = LocalSoftwareKeyboardController.current
     val fieldPressed by fieldInteraction.collectIsPressedAsState()
     LaunchedEffect(fieldPressed, focused, customKeyboard) {
         if (fieldPressed && focused && customKeyboard) keyboardVisible = true
+    }
+    LaunchedEffect(focused, customKeyboard) {
+        if (focused && customKeyboard) softwareKeyboardController?.hide()
     }
     LaunchedEffect(keyboardVisible, customKeyboard) {
         if (keyboardVisible && customKeyboard) {
@@ -836,7 +841,7 @@ private fun DganialInputField(
             androidx.compose.foundation.text.BasicTextField(
                 value = fieldValue,
                 onValueChange = { fieldValue = it; onValueChange(it.text) },
-                readOnly = customKeyboard,
+                readOnly = false,
                 singleLine = true,
                 textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 14.sp),
                 keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
