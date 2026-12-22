@@ -1200,7 +1200,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
     val homeWidthDp = homeConfiguration.screenWidthDp
     val homeHeightDp = homeConfiguration.screenHeightDp
     // Landscape phones are often wide in dp but short; account for both axes.
-    val compactDevice = homeWidthDp < 900 || homeHeightDp < 500
+    val compactDevice = homeWidthDp < 900 && homeHeightDp < 500
     val narrowDevice = homeWidthDp < 700
     val appearanceContext = LocalContext.current
     val appearancePrefs = remember { appearanceContext.getSharedPreferences("dganial_settings", Context.MODE_PRIVATE) }
@@ -1500,11 +1500,14 @@ private fun LauncherSectionBottomSheet(
         exit = fadeOut(tween(120)) + slideOutVertically(targetOffsetY = { it })
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            // Use the real available area: landscape phones are much shorter than tablets.
-            val compactSheet = maxWidth < 900.dp || maxHeight < 500.dp
-            val sheetMaxHeight = maxHeight * if (compactSheet) 0.72f else 0.82f
+            // Keep the launcher navigation row visible above the phone sheet.
+            // Tablet sizing and placement stay exactly as in the expanded layout.
+            val compactSheet = maxWidth < 900.dp && maxHeight < 500.dp
+            val phoneTopInset = 124.dp
+            val sheetMaxHeight = if (compactSheet) (maxHeight - phoneTopInset).coerceAtLeast(160.dp) else maxHeight * 0.82f
+            val sheetTopInset = if (compactSheet) phoneTopInset else 140.dp
             Box(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().padding(top = if (compactSheet) 72.dp else 140.dp).background(Color(0x99040812)).clickable { onDismiss() })
+                Box(Modifier.fillMaxSize().padding(top = sheetTopInset).background(Color(0x99040812)).clickable { onDismiss() })
                 Column(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.98f).widthIn(max = 920.dp)
                         .heightIn(max = sheetMaxHeight)
