@@ -199,6 +199,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     }
     val installedAppVersion = installedPackageInfo?.versionName?.takeIf { it.isNotBlank() } ?: "—"
     var availableLauncherUpdate by remember { mutableStateOf<Long?>(null) }
+    var updateCheckCompleted by remember { mutableStateOf(false) }
     var updateCheckError by remember { mutableStateOf("") }
     var updateDownloadBusy by remember { mutableStateOf(false) }
     var updateDownloadMessage by remember { mutableStateOf("") }
@@ -1216,7 +1217,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
             label = "launcher-page-transition"
         ) { animatedPage ->
         if (animatedPage != "home") {
-            FullPageScreen(animatedPage, username, avatarUri, accountCount, customKeyboard, appVersion, onCustomKeyboardChange, onPickAvatar, onChangePassword, onDeleteAccount, onPage, onLogout)
+            FullPageScreen(animatedPage, username, avatarUri, accountCount, customKeyboard, appVersion, onCustomKeyboardChange, onPickAvatar, onChangePassword, onDeleteAccount, onPage, onLogout, availableUpdate = availableLauncherUpdate, updateCheckCompleted = updateCheckCompleted, updateCheckError = updateCheckError, updateDownloadBusy = updateDownloadBusy, updateDownloadMessage = updateDownloadMessage, onInstallUpdate = { installLauncherUpdate() })
         } else {
             Column(
                 Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 10.dp),
@@ -1491,7 +1492,7 @@ private fun LauncherSectionBottomSheet(
                 Box(Modifier.align(Alignment.CenterHorizontally).width(42.dp).height(4.dp).background(Color(0xFF65708A), RoundedCornerShape(50.dp)))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        when (page) { "news" -> "НОВОСТИ"; "account" -> "МОЙ АККАУНТ"; "settings" -> "НАСТРОЙКИ"; else -> "О ПРОЕКТЕ" },
+                        when (page) { "news" -> "НОВОСТИ"; "account" -> "МОЙ АККАУНТ"; "settings" -> "НАСТРОЙКИ"; "settings_appearance" -> "ВНЕШНИЙ ВИД"; "settings_notifications" -> "УВЕДОМЛЕНИЯ"; "settings_downloads" -> "ЗАГРУЗКА И ОБНОВЛЕНИЯ"; "settings_advanced" -> "ДОПОЛНИТЕЛЬНО"; "settings_about" -> "О ЛАУНЧЕРЕ"; else -> "О ПРОЕКТЕ" },
                         color = UiTextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = onDismiss) { Text("ЗАКРЫТЬ  ×", color = UiAccentText, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
@@ -1738,6 +1739,12 @@ private fun FullPageScreen(
     onDeleteAccount: () -> Unit,
     onPage: (String) -> Unit,
     onLogout: () -> Unit,
+    availableUpdate: Long? = null,
+    updateCheckCompleted: Boolean = false,
+    updateCheckError: String = "",
+    updateDownloadBusy: Boolean = false,
+    updateDownloadMessage: String = "",
+    onInstallUpdate: () -> Unit = {},
     showNavigation: Boolean = true
 ) {
     val pageTitle = when (page) {
@@ -1745,7 +1752,13 @@ private fun FullPageScreen(
         "news" -> "НОВОСТИ"
         "account" -> "МОЙ АККАУНТ"
         "play" -> "ЗАГРУЗКА ИГРЫ"
-        else -> "НАСТРОЙКИ И БЕЗОПАСНОСТЬ"
+        "settings" -> "НАСТРОЙКИ"
+        "settings_appearance" -> "ВНЕШНИЙ ВИД"
+        "settings_notifications" -> "УВЕДОМЛЕНИЯ"
+        "settings_downloads" -> "ЗАГРУЗКА И ОБНОВЛЕНИЯ"
+        "settings_advanced" -> "ДОПОЛНИТЕЛЬНО"
+        "settings_about" -> "О ЛАУНЧЕРЕ"
+        else -> "РАЗДЕЛ ЛАУНЧЕРА"
     }
     var currentPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
@@ -1763,6 +1776,8 @@ private fun FullPageScreen(
     val settingsContext = LocalContext.current
     val settingsPrefs = remember { settingsContext.getSharedPreferences("dganial_settings", Context.MODE_PRIVATE) }
     var diagnosticsEnabled by remember { mutableStateOf(settingsPrefs.getBoolean("diagnostics_enabled", false)) }
+    var newsNotifications by remember { mutableStateOf(settingsPrefs.getBoolean("notifications_news", true)) }
+    var updateNotifications by remember { mutableStateOf(settingsPrefs.getBoolean("notifications_updates", true)) }
     var reduceAnimations by remember { mutableStateOf(settingsPrefs.getBoolean("reduce_animations", false)) }
     var glowIntensity by remember { mutableFloatStateOf(settingsPrefs.getFloat("glow_intensity", 1f)) }
     var backgroundMotionSpeed by remember { mutableFloatStateOf(settingsPrefs.getFloat("background_motion_speed", 1f)) }
@@ -1828,23 +1843,28 @@ private fun FullPageScreen(
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         shape = RoundedCornerShape(7.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = if (item.second == page) { if (LightAppearanceEnabled) Color(0xFFE7DDFB) else Color(0xFF38205B) } else { if (LightAppearanceEnabled) Color(0xF2FFFFFF) else Color(0xA8171D2B) }
+                            containerColor = if (item.second == page || (item.second == "settings" && page.startsWith("settings_"))) { if (LightAppearanceEnabled) Color(0xFFE7DDFB) else Color(0xFF38205B) } else { if (LightAppearanceEnabled) Color(0xF2FFFFFF) else Color(0xA8171D2B) }
                         ),
                         border = androidx.compose.foundation.BorderStroke(
                             1.dp,
-                            if (item.second == page) NeonPurple.copy(alpha = 0.9f) else UiTextPrimary.copy(alpha = 0.07f)
+                            if (item.second == page || (item.second == "settings" && page.startsWith("settings_"))) NeonPurple.copy(alpha = 0.9f) else UiTextPrimary.copy(alpha = 0.07f)
                         )
                     ) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(item.first, color = if (item.second == page) { if (LightAppearanceEnabled) Color(0xFF3B236E) else UiTextPrimary } else { if (LightAppearanceEnabled) Color(0xFF263247) else Color(0xFFB8BFCA) },
+                            Text(item.first, color = if (item.second == page || (item.second == "settings" && page.startsWith("settings_"))) { if (LightAppearanceEnabled) Color(0xFF3B236E) else UiTextPrimary } else { if (LightAppearanceEnabled) Color(0xFF263247) else Color(0xFFB8BFCA) },
                                 fontSize = 8.sp, maxLines = 1, softWrap = false,
-                                fontWeight = if (item.second == page) FontWeight.Black else FontWeight.Medium)
+                                fontWeight = if (item.second == page || (item.second == "settings" && page.startsWith("settings_"))) FontWeight.Black else FontWeight.Medium)
                         }
                     }
                 }
             }
             }
             Spacer(Modifier.height(9.dp))
+            if (page.startsWith("settings_")) {
+                TextButton(onClick = { onPage("settings") }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp)) {
+                    Text("← ВСЕ НАСТРОЙКИ", color = UiAccentText, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("РАЗДЕЛ ЛАУНЧЕРА", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
@@ -1891,6 +1911,67 @@ private fun FullPageScreen(
                                     Text("Глобальное количество игровых аккаунтов появится после подключения сервера.", color = TextMuted, fontSize = 10.sp, lineHeight = 11.sp)
                                 }
                             }
+                            Card(colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Text("БЕЗОПАСНОСТЬ", color = UiAccentText, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                Text("Смена пароля", color = UiTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                DganialInputField(currentPassword, { currentPassword = it; securityMessage = "" }, "Текущий пароль", customKeyboard, password = true, visible = currentPasswordVisible, onToggleVisibility = { currentPasswordVisible = !currentPasswordVisible }, onKeyboardShown = {
+                                    pageScope.launch {
+                                        kotlinx.coroutines.delay(180)
+                                        pageScrollState.animateScrollBy(with(pageDensity) { 176.dp.toPx() })
+                                    }
+                                })
+                                DganialInputField(newPassword, { newPassword = it; securityMessage = "" }, "Новый пароль", customKeyboard, password = true, visible = newPasswordVisible, onToggleVisibility = { newPasswordVisible = !newPasswordVisible }, onKeyboardShown = {
+                                    pageScope.launch {
+                                        kotlinx.coroutines.delay(180)
+                                        pageScrollState.animateScrollBy(with(pageDensity) { 176.dp.toPx() })
+                                    }
+                                })
+                                PasswordStrengthIndicator(newPassword)
+                                DganialInputField(repeatPassword, { repeatPassword = it; securityMessage = "" }, "Повтори новый пароль", customKeyboard, password = true, visible = repeatPasswordVisible, onToggleVisibility = { repeatPasswordVisible = !repeatPasswordVisible }, onKeyboardShown = {
+                                    pageScope.launch {
+                                        kotlinx.coroutines.delay(180)
+                                        pageScrollState.animateScrollBy(with(pageDensity) { 176.dp.toPx() })
+                                    }
+                                })
+                                if (repeatPassword.isNotEmpty()) {
+                                    Text(
+                                        if (newPassword == repeatPassword) "Пароли совпадают" else "Пароли пока не совпадают",
+                                        color = if (newPassword == repeatPassword) NeonCyan else Color(0xFFFF8AA4),
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                Button(onClick = {
+                                    if (currentPassword.isBlank() || newPassword.isBlank() || repeatPassword.isBlank()) {
+                                        securityMessage = "Заполни все поля пароля"
+                                    } else if (newPassword.length < 6) {
+                                        securityMessage = "Новый пароль должен содержать минимум 6 символов"
+                                    } else if (newPassword != repeatPassword) {
+                                        securityMessage = "Новые пароли не совпадают"
+                                    } else if (changingPassword) {
+                                        securityMessage = "Подожди, проверяем пароль"
+                                    } else {
+                                        changingPassword = true
+                                        securityMessage = "Проверяем данные…"
+                                        passwordScope.launch {
+                                            val result = withContext(Dispatchers.Default) { onChangePassword(currentPassword, newPassword) }
+                                            changingPassword = false
+                                            if (result.isEmpty()) {
+                                                currentPassword = ""; newPassword = ""; repeatPassword = ""
+                                                securityMessage = "Пароль успешно изменён на этом устройстве"
+                                            } else {
+                                                securityMessage = result
+                                            }
+                                        }
+                                    }
+                                }, enabled = !changingPassword, modifier = Modifier.height(40.dp), colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)) {
+                                    Text(if (changingPassword) "ПРОВЕРКА…" else "СОХРАНИТЬ НОВЫЙ ПАРОЛЬ", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                }
+                                if (securityMessage.isNotEmpty()) Text(securityMessage, color = if (securityMessage.startsWith("Пароль успешно")) NeonCyan else Color(0xFFFF8AA4), fontSize = 10.sp)
+
+                                }
+                            }
                         }
                         Column(Modifier.weight(0.82f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Card(colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
@@ -1923,10 +2004,22 @@ private fun FullPageScreen(
                     }
                 }
                 "settings" -> {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.Top) {
-                        Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
-                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                Text("ВНЕШНИЙ ВИД", color = UiAccentText, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            MenuTile("🎨", "ВНЕШНИЙ ВИД", "Тема, цвета и анимация", NeonPurple, Modifier.weight(1f).heightIn(min = 104.dp)) { onPage("settings_appearance") }
+                            MenuTile("🔔", "УВЕДОМЛЕНИЯ", "Новости и оповещения", NeonBlue, Modifier.weight(1f).heightIn(min = 104.dp)) { onPage("settings_notifications") }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            MenuTile("⬇️", "ЗАГРУЗКА", "Обновления и версия", NeonCyan, Modifier.weight(1f).heightIn(min = 104.dp)) { onPage("settings_downloads") }
+                            MenuTile("🛠️", "ДОПОЛНИТЕЛЬНО", "Клавиатура и инструменты", Color(0xFFFFB45C), Modifier.weight(1f).heightIn(min = 104.dp)) { onPage("settings_advanced") }
+                        }
+                        MenuTile("ℹ️", "О ЛАУНЧЕРЕ", "Версия приложения и информация", NeonPurple, Modifier.fillMaxWidth().heightIn(min = 84.dp)) { onPage("settings_about") }
+                    }
+                }
+                "settings_appearance" -> {
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Text("ПЕРСОНАЛИЗАЦИЯ", color = UiAccentText, fontSize = 10.sp, fontWeight = FontWeight.Black)
                                 Text("ТЕМА ИНТЕРФЕЙСА", color = UiTextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                     listOf("ТЁМНАЯ" to false, "СВЕТЛАЯ" to true).forEach { (label, light) ->
@@ -2019,6 +2112,81 @@ private fun FullPageScreen(
                                     Text("${(transitionSpeed * 100).toInt()}%", color = UiAccentText, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                 }
                                 Divider(color = UiTextPrimary.copy(alpha = 0.10f))
+
+                        }
+                    }
+                }
+                "settings_notifications" -> {
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("УПРАВЛЕНИЕ УВЕДОМЛЕНИЯМИ", color = UiAccentText, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text("Новости проекта", color = UiTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text("Оповещения о новостях и событиях Dganial RP", color = TextMuted, fontSize = 10.sp, lineHeight = 13.sp)
+                                }
+                                Switch(
+                                    checked = settingsPrefs.getBoolean("notifications_news", true),
+                                    onCheckedChange = { settingsPrefs.edit().putBoolean("notifications_news", it).apply(); newsNotifications = it },
+                                    colors = SwitchDefaults.colors(checkedThumbColor = NeonCyan, checkedTrackColor = NeonPurple)
+                                )
+                            }
+                            Divider(color = UiTextPrimary.copy(alpha = 0.10f))
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text("Обновления лаунчера", color = UiTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text("Сообщать о новых версиях приложения", color = TextMuted, fontSize = 10.sp, lineHeight = 13.sp)
+                                }
+                                Switch(
+                                    checked = settingsPrefs.getBoolean("notifications_updates", true),
+                                    onCheckedChange = { settingsPrefs.edit().putBoolean("notifications_updates", it).apply(); updateNotifications = it },
+                                    colors = SwitchDefaults.colors(checkedThumbColor = NeonCyan, checkedTrackColor = NeonPurple)
+                                )
+                            }
+                            Text("Настройки сохраняются на устройстве. Доставка push-уведомлений появится после подключения серверной системы оповещений.", color = TextMuted, fontSize = 10.sp, lineHeight = 14.sp)
+                        }
+                    }
+                }
+                "settings_downloads" -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                Text("ВЕРСИЯ И ОБНОВЛЕНИЯ", color = UiAccentText, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("Установленная версия", color = TextMuted, fontSize = 11.sp)
+                                    Text(appVersion, color = UiTextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
+                                when {
+                                    updateCheckError.isNotBlank() -> Text("Проверка обновлений: $updateCheckError", color = Color(0xFFFF8AA4), fontSize = 10.sp, lineHeight = 13.sp)
+                                    !updateCheckCompleted -> Text("Проверяем наличие обновлений…", color = TextMuted, fontSize = 10.sp)
+                                    availableUpdate != null -> Text("Доступна новая сборка №$availableUpdate", color = UiAccentText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    else -> Text("Установлена актуальная версия лаунчера.", color = UiAccentText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
+                                if (availableUpdate != null) {
+                                    Button(
+                                        onClick = onInstallUpdate,
+                                        enabled = !updateDownloadBusy,
+                                        modifier = Modifier.fillMaxWidth().height(42.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                                    ) {
+                                        Text(if (updateDownloadBusy) "ЗАГРУЗКА…" else "УСТАНОВИТЬ ОБНОВЛЕНИЕ", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                                if (updateDownloadMessage.isNotBlank()) Text(updateDownloadMessage, color = UiAccentText, fontSize = 10.sp, lineHeight = 13.sp)
+                            }
+                        }
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("ЗАГРУЗКА ИГРОВОГО КЛИЕНТА", color = UiAccentText, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                Text("Игровой клиент пока не опубликован. Когда загрузка станет доступна, здесь появятся размер файла, ход загрузки и управление установкой.", color = TextMuted, fontSize = 10.sp, lineHeight = 14.sp)
+                            }
+                        }
+                    }
+                }
+                "settings_advanced" -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("КЛАВИАТУРА", color = UiAccentText, fontSize = 10.sp, fontWeight = FontWeight.Black)
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                     Column(Modifier.weight(1f)) {
@@ -2029,78 +2197,7 @@ private fun FullPageScreen(
                                         colors = SwitchDefaults.colors(checkedThumbColor = NeonCyan, checkedTrackColor = NeonPurple))
                                 }
                                 Divider(color = UiTextPrimary.copy(alpha = 0.10f))
-                                Text("БЕЗОПАСНОСТЬ", color = UiAccentText, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                                Text("Смена пароля", color = UiTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                DganialInputField(currentPassword, { currentPassword = it; securityMessage = "" }, "Текущий пароль", customKeyboard, password = true, visible = currentPasswordVisible, onToggleVisibility = { currentPasswordVisible = !currentPasswordVisible }, onKeyboardShown = {
-                                    pageScope.launch {
-                                        kotlinx.coroutines.delay(180)
-                                        pageScrollState.animateScrollBy(with(pageDensity) { 176.dp.toPx() })
-                                    }
-                                })
-                                DganialInputField(newPassword, { newPassword = it; securityMessage = "" }, "Новый пароль", customKeyboard, password = true, visible = newPasswordVisible, onToggleVisibility = { newPasswordVisible = !newPasswordVisible }, onKeyboardShown = {
-                                    pageScope.launch {
-                                        kotlinx.coroutines.delay(180)
-                                        pageScrollState.animateScrollBy(with(pageDensity) { 176.dp.toPx() })
-                                    }
-                                })
-                                PasswordStrengthIndicator(newPassword)
-                                DganialInputField(repeatPassword, { repeatPassword = it; securityMessage = "" }, "Повтори новый пароль", customKeyboard, password = true, visible = repeatPasswordVisible, onToggleVisibility = { repeatPasswordVisible = !repeatPasswordVisible }, onKeyboardShown = {
-                                    pageScope.launch {
-                                        kotlinx.coroutines.delay(180)
-                                        pageScrollState.animateScrollBy(with(pageDensity) { 176.dp.toPx() })
-                                    }
-                                })
-                                if (repeatPassword.isNotEmpty()) {
-                                    Text(
-                                        if (newPassword == repeatPassword) "Пароли совпадают" else "Пароли пока не совпадают",
-                                        color = if (newPassword == repeatPassword) NeonCyan else Color(0xFFFF8AA4),
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                                Button(onClick = {
-                                    if (currentPassword.isBlank() || newPassword.isBlank() || repeatPassword.isBlank()) {
-                                        securityMessage = "Заполни все поля пароля"
-                                    } else if (newPassword.length < 6) {
-                                        securityMessage = "Новый пароль должен содержать минимум 6 символов"
-                                    } else if (newPassword != repeatPassword) {
-                                        securityMessage = "Новые пароли не совпадают"
-                                    } else if (changingPassword) {
-                                        securityMessage = "Подожди, проверяем пароль"
-                                    } else {
-                                        changingPassword = true
-                                        securityMessage = "Проверяем данные…"
-                                        passwordScope.launch {
-                                            val result = withContext(Dispatchers.Default) { onChangePassword(currentPassword, newPassword) }
-                                            changingPassword = false
-                                            if (result.isEmpty()) {
-                                                currentPassword = ""; newPassword = ""; repeatPassword = ""
-                                                securityMessage = "Пароль успешно изменён на этом устройстве"
-                                            } else {
-                                                securityMessage = result
-                                            }
-                                        }
-                                    }
-                                }, enabled = !changingPassword, modifier = Modifier.height(40.dp), colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)) {
-                                    Text(if (changingPassword) "ПРОВЕРКА…" else "СОХРАНИТЬ НОВЫЙ ПАРОЛЬ", fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                }
-                                if (securityMessage.isNotEmpty()) Text(securityMessage, color = if (securityMessage.startsWith("Пароль успешно")) NeonCyan else Color(0xFFFF8AA4), fontSize = 10.sp)
-                                Spacer(Modifier.height(3.dp))
-                                Text("Версия $appVersion", color = TextMuted.copy(alpha = 0.72f), fontSize = 9.sp, letterSpacing = 0.4.sp)
-                            }
-                        }
-                        Card(Modifier.weight(0.85f), colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
-                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                Text("ПОДКЛЮЧЕНИЕ СОЦСЕТЕЙ", color = UiAccentText, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                                Text("Google", color = UiTextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                Text("Apple ID", color = UiTextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                Text("Пока недоступно", color = Color(0xFFFFC56B), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                Text("Привязка Google и Apple ID появится после подключения серверной авторизации. Сейчас кнопки входа через эти сервисы не выполняют действий.", color = TextMuted, fontSize = 10.sp, lineHeight = 12.sp)
-                                Divider(color = UiTextPrimary.copy(alpha = 0.10f))
-                                Text("ХРАНЕНИЕ ДАННЫХ", color = UiAccentText, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                                Text("Профиль и настройки сохраняются локально на этом устройстве. Пароль хранится в виде криптографического хеша, а не обычного текста.", color = TextMuted, fontSize = 10.sp, lineHeight = 12.sp)
-                                Spacer(Modifier.height(2.dp))
-                                InfoChip("РЕЖИМ", "ОФЛАЙН")
+
                             }
                         }
                         Card(Modifier.weight(0.85f), colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
@@ -2146,7 +2243,6 @@ private fun FullPageScreen(
                                 }
                             }
                         }
-                    }
                     if (showDiagnostics) {
                         AlertDialog(
                             onDismissRequest = { showDiagnostics = false },
@@ -2164,6 +2260,19 @@ private fun FullPageScreen(
                                 TextButton(onClick = { showDiagnostics = false }) { Text("ЗАКРЫТЬ") }
                             }
                         )
+                    }
+                    }
+                }
+                "settings_about" -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("DGANIAL RP LAUNCHER", color = UiAccentText, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                                Text("Версия приложения: $appVersion", color = UiTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("Официальный мобильный лаунчер проекта Dganial RP.", color = TextMuted, fontSize = 11.sp, lineHeight = 15.sp)
+                                Text("Сборки и обновления публикуются через встроенную систему обновления лаунчера.", color = TextMuted, fontSize = 10.sp, lineHeight = 14.sp)
+                            }
+                        }
                     }
                 }
                 "about" -> {
