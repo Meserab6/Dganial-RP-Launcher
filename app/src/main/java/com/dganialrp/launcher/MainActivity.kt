@@ -827,6 +827,7 @@ private fun DganialInputField(
     onKeyboardShown: (() -> Unit)? = null
 ) {
     var fieldValue by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value)) }
+    var textLayoutResult by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
     var focused by remember { mutableStateOf(false) }
     var keyboardVisible by remember { mutableStateOf(false) }
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
@@ -898,7 +899,9 @@ private fun DganialInputField(
                 textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 14.sp),
                 keyboardOptions = KeyboardOptions(keyboardType = keyboardType, showKeyboardOnFocus = !customKeyboard),
                 visualTransformation = if (password && !visible) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(NeonCyan),
+                // Draw our own cursor for the custom keyboard; the system caret can disappear on read-only fields.
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(if (customKeyboard) Color.Transparent else NeonCyan),
+                onTextLayout = { textLayoutResult = it },
                 interactionSource = fieldInteraction,
                 modifier = Modifier.weight(1f)
                     .bringIntoViewRequester(bringIntoViewRequester)
@@ -913,6 +916,21 @@ private fun DganialInputField(
                             Text(placeholder, color = TextMuted, fontSize = 13.sp)
                         }
                         innerTextField()
+                        if (customKeyboard && focused && keyboardVisible) {
+                            Canvas(Modifier.matchParentSize()) {
+                                val layout = textLayoutResult
+                                if (layout != null) {
+                                    val cursorOffset = fieldValue.selection.end.coerceIn(0, layout.layoutInput.text.length)
+                                    val cursorRect = layout.getCursorRect(cursorOffset)
+                                    drawLine(
+                                        color = NeonCyan,
+                                        start = Offset(cursorRect.left, cursorRect.top),
+                                        end = Offset(cursorRect.left, cursorRect.bottom),
+                                        strokeWidth = 2.dp.toPx()
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             )
