@@ -584,9 +584,16 @@ private fun LoginScreen(
                 ) {
                     Text("АККАУНТ ИГРОКА", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
                     Spacer(Modifier.height(5.dp))
-                    // Render one auth state at a time; do not keep outgoing and incoming
-                    // layouts alive together on the constrained welcome screen.
-                    when (screen) {
+                    // Animate transitions between welcome, login and registration states.
+                    AnimatedContent(
+                        targetState = screen,
+                        transitionSpec = {
+                            (fadeIn(tween(220)) + slideInHorizontally(initialOffsetX = { it / 10 }, animationSpec = tween(220))) togetherWith
+                                (fadeOut(tween(140)) + slideOutHorizontally(targetOffsetX = { -it / 12 }, animationSpec = tween(140)))
+                        },
+                        label = "auth-form-transition"
+                    ) { authState ->
+                    when (authState) {
                         "welcome" -> {
                             Text("Добро пожаловать", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
                             Text("Войди в профиль или создай новый аккаунт.", color = TextMuted, fontSize = 11.sp)
@@ -710,6 +717,7 @@ private fun LoginScreen(
                             }
                         }
                     }
+                    }
                     Spacer(Modifier.height(7.dp))
                     Text("ЗАЩИЩЁННЫЙ ЛОКАЛЬНЫЙ ПРОФИЛЬ", color = TextMuted.copy(alpha = 0.7f), fontSize = 10.sp, letterSpacing = 0.8.sp)
                 }
@@ -831,6 +839,16 @@ private fun DganialInputField(
     var fieldValue by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value)) }
     var textLayoutResult by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
     var focused by remember { mutableStateOf(false) }
+    val caretTransition = rememberInfiniteTransition(label = "input-caret")
+    val caretAlpha by caretTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.12f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 560, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "input-caret-blink"
+    )
     var keyboardVisible by remember { mutableStateOf(false) }
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val fieldScope = rememberCoroutineScope()
@@ -925,7 +943,7 @@ private fun DganialInputField(
                                     val cursorOffset = fieldValue.selection.end.coerceIn(0, layout.layoutInput.text.length)
                                     val cursorRect = layout.getCursorRect(cursorOffset)
                                     drawLine(
-                                        color = NeonCyan,
+                                        color = NeonCyan.copy(alpha = caretAlpha),
                                         start = Offset(cursorRect.left, cursorRect.top),
                                         end = Offset(cursorRect.left, cursorRect.bottom),
                                         strokeWidth = 2.dp.toPx()
