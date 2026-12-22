@@ -152,6 +152,7 @@ private fun validUser(prefs: android.content.SharedPreferences, username: String
 @Composable
 private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     var username by remember { mutableStateOf(prefs.getString("logged_in_user", "") ?: "") }
+    var avatarUri by remember(username) { mutableStateOf(prefs.getString("avatar_uri_$username", null)) }
     var password by remember { mutableStateOf("") }
     var loggedIn by remember { mutableStateOf(username.isNotBlank() && prefs.contains("user_${username}_salt")) }
     var authScreen by remember { mutableStateOf("welcome") }
@@ -299,6 +300,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                     val savedUri = saveAvatarToAppStorage(context, croppedBitmap, selectedUsername)
                     if (savedUri != null) {
                         prefs.edit().putString("avatar_uri_$selectedUsername", savedUri).apply()
+                        avatarUri = savedUri
                         page = "home"
                     }
                     pendingAvatarUri = null
@@ -391,7 +393,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                     customKeyboard = customKeyboard,
                     appVersion = installedAppVersion,
                     onCustomKeyboardChange = ::setCustomKeyboard,
-                    avatarUri = prefs.getString("avatar_uri_$username", null),
+                    avatarUri = avatarUri,
                     accountCount = prefs.all.keys.count { it.startsWith("user_") && it.endsWith("_salt") },
                     onPickAvatar = { avatarPicker.launch(arrayOf("image/*")) },
                     onChangePassword = { current, next ->
@@ -1557,7 +1559,7 @@ private fun AvatarCropDialog(
                 Text("Передвигай фото и меняй масштаб двумя пальцами. В круг попадёт аватар.", color = TextMuted, fontSize = 12.sp)
                 val bmp = sourceBitmap
                 if (bmp != null) {
-                    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp))) {
+                    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.CircleShape)) {
                         val side = constraints.maxWidth.toFloat()
                         val baseScale = maxOf(side / bmp.width, side / bmp.height)
                         Canvas(
@@ -1630,11 +1632,18 @@ private fun ProfileAvatar(username: String, avatarUri: String?, size: androidx.c
         }
     }
     Box(
-        Modifier.size(size).background(Color(0xFF29213F), RoundedCornerShape(50)),
+        Modifier.size(size)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(Color(0xFF29213F)),
         contentAlignment = Alignment.Center
     ) {
         if (bitmap != null) {
-            Image(bitmap!!, contentDescription = "Фото профиля", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Image(
+                bitmap!!,
+                contentDescription = "Фото профиля",
+                modifier = Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.CircleShape),
+                contentScale = ContentScale.Crop
+            )
         } else {
             Text(username.firstOrNull()?.uppercase() ?: "D", color = Color.White, fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Black)
         }
