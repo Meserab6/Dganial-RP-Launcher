@@ -24,7 +24,7 @@ const tokenFrom = request => {
   const auth=request.headers.get("Authorization")||"";
   if(auth.startsWith("Bearer ")) return auth.slice(7);
   const c=request.headers.get("Cookie")||"";
-  return c.match(/(?:^|;\\s*)admin_session=([^;]+)/)?.[1]||"";
+  return c.match(/(?:^|;\s*)admin_session=([^;]+)/)?.[1]||"";
 };
 async function userFor(request,env) {
   const token=tokenFrom(request); if(!token) return null;
@@ -34,7 +34,7 @@ async function userFor(request,env) {
 export async function onRequest({request,env}) {
   const headers=cors(request,env);
   if(request.method==="OPTIONS") return new Response(null,{status:204,headers});
-  const url=new URL(request.url), path=url.pathname.replace(/^\\/api/,"")||"/";
+  const url=new URL(request.url), path=url.pathname.replace(/^\/api/,"")||"/";
   if(request.method==="GET"&&path==="/health") return json({ok:true,service:"dganial-admin-api"},200,headers);
   if(!env.DB) return json({error:"Database binding DB is not configured"},503,headers);
   if(request.method==="POST"&&path==="/auth/bootstrap") {
