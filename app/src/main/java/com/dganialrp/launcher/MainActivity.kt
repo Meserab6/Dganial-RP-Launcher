@@ -1784,7 +1784,9 @@ private fun FullPageScreen(
     val pageScope = rememberCoroutineScope()
     val pageDensity = LocalDensity.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val compactWidth = screenWidthDp < 520
+    // In landscape mode, compact phones can still have limited dp width.
+    // Switch stacked layouts before cards and labels become cramped.
+    val compactWidth = screenWidthDp < 720
     val pageHorizontalPadding = when {
         screenWidthDp < 360 -> 10.dp
         screenWidthDp < 600 -> 14.dp
