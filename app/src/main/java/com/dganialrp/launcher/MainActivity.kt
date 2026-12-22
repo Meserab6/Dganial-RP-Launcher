@@ -23,6 +23,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -286,9 +287,6 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     )) {
         Box(Modifier.fillMaxSize().background(background)) {
             Column(Modifier.fillMaxSize()) {
-                availableLauncherUpdate?.let { buildNumber ->
-                    LauncherUpdateBanner(buildNumber, updateDownloadBusy, updateDownloadMessage, ::installLauncherUpdate)
-                }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
             if (!loggedIn) {
                 LoginScreen(
@@ -404,6 +402,16 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                     }
                 )
             }
+                }
+            }
+            AnimatedVisibility(
+                visible = availableLauncherUpdate != null,
+                enter = slideInVertically(initialOffsetY = { -it }, animationSpec = tween(320)) + fadeIn(animationSpec = tween(220)),
+                exit = slideOutVertically(targetOffsetY = { -it }, animationSpec = tween(220)) + fadeOut(animationSpec = tween(180)),
+                modifier = Modifier.align(Alignment.TopCenter)
+            ) {
+                availableLauncherUpdate?.let { buildNumber ->
+                    LauncherUpdateBanner(buildNumber, updateDownloadBusy, updateDownloadMessage, ::installLauncherUpdate)
                 }
             }
         }
