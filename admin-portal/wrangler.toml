@@ -1,5 +1,5 @@
 name = "red-administration"
-pages_build_output_dir = "./"
+pages_build_output_dir = "."
 compatibility_date = "2026-12-22"
 
 [[d1_databases]]
