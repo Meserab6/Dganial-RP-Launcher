@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: dganial-admin-api
+    runtime: docker
+    dockerfilePath: ./admin-portal/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    plan: free
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: ADMIN_ORIGIN
+        value: https://red-administration.layero.app
+      - key: DATABASE_URL
+        sync: false
+      - key: BOOTSTRAP_SECRET
+        sync: false

@@ -1,0 +1,9 @@
+name = "red-administration"
+pages_build_output_dir = "./"
+compatibility_date = "2026-12-22"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "red-administration-db"
+database_id = "7e64b98e-f811-4b2b-93d9-da3dd2c664d9"
+migrations_dir = "migrations"
