@@ -1,0 +1,13 @@
+{
+  "name": "dganial-admin-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build server.ts --target=bun --outfile dist/server.mjs",
+    "start": "bun dist/server.mjs"
+  },
+  "dependencies": {
+    "hono": "^4.11.0"
+  }
+}
