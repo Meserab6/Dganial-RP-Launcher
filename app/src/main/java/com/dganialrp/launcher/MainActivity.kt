@@ -2375,42 +2375,94 @@ private fun FullPageScreen(
                     }
                 }
                 "news" -> {
-                    var selectedNews by remember { mutableIntStateOf(0) }
-                    val newsTitles = listOf("Собственная система аккаунтов", "Обновлена главная страница", "Подготовлена страница проекта")
-                    val newsDescriptions = listOf(
-                        "В лаунчере появились окна входа и регистрации. Профиль и пароль сохраняются локально на устройстве.",
-                        "Добавлены навигация по разделам, карточка статуса проекта и быстрый переход к игровому экрану.",
-                        "В лаунчере отображаются основные параметры задумки и текущая стадия разработки — предальфа."
-                    )
-                    val newsAccents = listOf(NeonPurple, if (LightAppearanceEnabled) Color(0xFF006B80) else NeonCyan, if (LightAppearanceEnabled) Color(0xFF4652B8) else NeonBlue)
+                    var selectedNewsSection by remember { mutableStateOf("history") }
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("ДНЕВНИК РАЗРАБОТКИ", color = UiAccentText, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                                Text("Выбери карточку — подробности появятся ниже", color = TextMuted, fontSize = 10.sp)
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("НОВОСТИ И РАЗВИТИЕ ПРОЕКТА", color = UiAccentText, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                            Text("История уже выпущенных изменений и дальнейшие планы Dganial RP.", color = TextMuted, fontSize = 10.sp, lineHeight = 14.sp)
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { selectedNewsSection = "history" },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(containerColor = if (selectedNewsSection == "history") NeonPurple else PanelSurface),
+                                shape = RoundedCornerShape(9.dp)
+                            ) {
+                                Text("ИСТОРИЯ", color = UiTextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
-                            Spacer(Modifier.weight(1f))
-                            InfoChip("ЛЕНТА", "ЛОКАЛЬНАЯ")
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            NewsCard(Modifier.weight(1f), "01", "ЛАУНЧЕР", newsTitles[0], newsDescriptions[0], "РЕАЛИЗОВАНО", NeonPurple, selectedNews == 0) { selectedNews = 0 }
-                            NewsCard(Modifier.weight(1f), "02", "ИНТЕРФЕЙС", newsTitles[1], newsDescriptions[1], "РЕАЛИЗОВАНО", NeonCyan, selectedNews == 1) { selectedNews = 1 }
-                            NewsCard(Modifier.weight(1f), "03", "ПРОЕКТ", newsTitles[2], newsDescriptions[2], "РЕАЛИЗОВАНО", NeonBlue, selectedNews == 2) { selectedNews = 2 }
-                        }
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(11.dp),
-                            colors = CardDefaults.cardColors(containerColor = PanelSurface),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, newsAccents[selectedNews].copy(alpha = 0.65f))
-                        ) {
-                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("ПОДРОБНОСТИ • " + (selectedNews + 1), color = newsAccents[selectedNews], fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
-                                Text(newsTitles[selectedNews], color = UiTextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Black)
-                                Text(newsDescriptions[selectedNews], color = if (LightAppearanceEnabled) Color(0xFF344054) else Color(0xFFD0D5DE), fontSize = 11.sp, lineHeight = 15.sp)
-                                Text("Статус: реализовано в локальной версии лаунчера.", color = UiAccentText, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Button(
+                                onClick = { selectedNewsSection = "roadmap" },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(containerColor = if (selectedNewsSection == "roadmap") NeonPurple else PanelSurface),
+                                shape = RoundedCornerShape(9.dp)
+                            ) {
+                                Text("ПЛАНЫ", color = UiTextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
                         }
-                        Text("Лента встроена в приложение. Онлайн-публикации появятся после подключения сервера.", color = TextMuted, fontSize = 9.sp)
+                        if (selectedNewsSection == "history") {
+                            val historyItems = listOf(
+                                Triple("Лаунчер и навигация", "Создана основа мобильного лаунчера: главная страница, переходы между разделами и экран запуска проекта.", "ВЫПУЩЕНО"),
+                                Triple("Локальный профиль", "Добавлены регистрация и вход на устройстве, профиль игрока, выбор аватара и базовые действия с аккаунтом.", "ВЫПУЩЕНО"),
+                                Triple("Персонализация", "Добавлены светлая и тёмная темы, цветовые акценты, параметры анимации и настройки интерфейса.", "ВЫПУЩЕНО"),
+                                Triple("Настройки и обновления", "Настройки разделены по категориям. В лаунчере есть проверка новой версии и установка обновления.", "ВЫПУЩЕНО")
+                            )
+                            historyItems.forEachIndexed { index, item ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(11.dp),
+                                    colors = CardDefaults.cardColors(containerColor = PanelSurface),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, NeonCyan.copy(alpha = 0.30f))
+                                ) {
+                                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            Text("0${index + 1}", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(item.first, color = UiTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                            Spacer(Modifier.weight(1f))
+                                            Text(item.third, color = UiAccentText, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                                        }
+                                        Text(item.second, color = if (LightAppearanceEnabled) Color(0xFF344054) else Color(0xFFD0D5DE), fontSize = 10.sp, lineHeight = 14.sp)
+                                    }
+                                }
+                            }
+                        } else {
+                            val roadmapItems = listOf(
+                                Triple("Адаптивный интерфейс", "Единая компоновка для телефонов, планшетов, складных и широких экранов, с поддержкой портретной и альбомной ориентации.", "ЗАПЛАНИРОВАНО"),
+                                Triple("Единый аккаунт", "Серверная регистрация по никнейму и паролю, необязательная привязка почты, восстановление доступа и синхронизация профиля между устройствами.", "ЗАПЛАНИРОВАНО"),
+                                Triple("Сервер и онлайн", "Статус серверов, число игроков, игровые персонажи, статистика и сохранение прогресса.", "ЗАПЛАНИРОВАНО"),
+                                Triple("Новости и администрация", "Онлайн-публикации, объявления, история уведомлений, push-уведомления и отдельная веб-панель управления.", "ЗАПЛАНИРОВАНО"),
+                                Triple("Игровой клиент", "Собственный CRMP-клиент, карта Large с нуля и собственные игровые системы.", "ЗАПЛАНИРОВАНО")
+                            )
+                            roadmapItems.forEach { item ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(11.dp),
+                                    colors = CardDefaults.cardColors(containerColor = PanelSurface),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, NeonPurple.copy(alpha = 0.35f))
+                                ) {
+                                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            Text(item.first, color = UiTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                            Spacer(Modifier.weight(1f))
+                                            Text(item.third, color = if (LightAppearanceEnabled) Color(0xFF5941A8) else Color(0xFFB7A1FF), fontSize = 8.sp, fontWeight = FontWeight.Black)
+                                        }
+                                        Text(item.second, color = if (LightAppearanceEnabled) Color(0xFF344054) else Color(0xFFD0D5DE), fontSize = 10.sp, lineHeight = 14.sp)
+                                    }
+                                }
+                            }
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(11.dp),
+                                colors = CardDefaults.cardColors(containerColor = PanelSurface),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x66FFA52F))
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text("ПЛАТНЫЕ РАЗРАБОТКИ", color = Color(0xFFFFB45C), fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                    Text("Для отдельных платных направлений будет отдельная категория. Конкретные предложения появятся только после утверждения условий.", color = if (LightAppearanceEnabled) Color(0xFF344054) else Color(0xFFD0D5DE), fontSize = 10.sp, lineHeight = 14.sp)
+                                }
+                            }
+                        }
+                        Text("Пока это локальная версия раздела. После подключения серверной системы записи будут загружаться автоматически без обновления APK.", color = TextMuted, fontSize = 9.sp, lineHeight = 12.sp)
                     }
                 }
                 "play" -> {
