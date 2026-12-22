@@ -1187,14 +1187,24 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                         ) {
                             ProfileAvatar(username, avatarUri, 29.dp)
                             Column(
-                                modifier = Modifier.widthIn(max = 108.dp),
-                                verticalArrangement = Arrangement.spacedBy(1.dp)
+                                modifier = Modifier.widthIn(max = 108.dp).height(29.dp),
+                                verticalArrangement = Arrangement.Center
                             ) {
-                                Text("АККАУНТ", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, maxLines = 1, softWrap = false)
+                                Text(
+                                    "АККАУНТ",
+                                    color = TextMuted,
+                                    fontSize = 8.sp,
+                                    lineHeight = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.sp,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                                 Text(
                                     username,
                                     color = Color.White,
                                     fontSize = 10.sp,
+                                    lineHeight = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     softWrap = false,
