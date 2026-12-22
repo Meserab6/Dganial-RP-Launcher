@@ -1504,7 +1504,7 @@ private fun LauncherSectionBottomSheet(
             // Tablet sizing and placement stay exactly as in the expanded layout.
             val compactSheet = maxWidth < 900.dp && maxHeight < 500.dp
             val phoneTopInset = 124.dp
-            val sheetMaxHeight = if (compactSheet) (maxHeight - phoneTopInset).coerceAtLeast(160.dp) else (maxHeight - 140.dp).coerceAtLeast(160.dp)
+            val sheetMaxHeight = if (compactSheet) (maxHeight - phoneTopInset).coerceAtLeast(160.dp) else (maxHeight - 162.dp).coerceAtLeast(160.dp)
             val sheetTopInset = if (compactSheet) phoneTopInset else 140.dp
             Box(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize().padding(top = sheetTopInset).background(Color(0x99040812)).clickable { onDismiss() })
