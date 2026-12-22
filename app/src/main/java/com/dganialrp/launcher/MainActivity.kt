@@ -69,7 +69,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -678,7 +677,6 @@ private fun DganialInputField(
         OutlinedTextField(
             value = fieldValue, onValueChange = { fieldValue = it; onValueChange(it.text) },
             readOnly = customKeyboard, label = { Text(label) },
-            cursorBrush = SolidColor(NeonCyan),
             placeholder = if (placeholder.isNotEmpty()) ({ Text(placeholder) }) else null,
             singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             visualTransformation = if (password && !visible) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
