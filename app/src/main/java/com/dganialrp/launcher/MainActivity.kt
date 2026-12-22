@@ -1041,6 +1041,19 @@ private fun neonFieldColors() = OutlinedTextFieldDefaults.colors(
 @Composable
 private fun CrmpBackground(modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val appearancePrefs = remember { context.getSharedPreferences("dganial_settings", Context.MODE_PRIVATE) }
+    var glowIntensity by remember { mutableFloatStateOf(appearancePrefs.getFloat("glow_intensity", 1f)) }
+    var backgroundMotionSpeed by remember { mutableFloatStateOf(appearancePrefs.getFloat("background_motion_speed", 1f)) }
+    DisposableEffect(appearancePrefs) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+            when (key) {
+                "glow_intensity" -> glowIntensity = prefs.getFloat("glow_intensity", 1f)
+                "background_motion_speed" -> backgroundMotionSpeed = prefs.getFloat("background_motion_speed", 1f)
+            }
+        }
+        appearancePrefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { appearancePrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     var gameImage by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(Unit) {
         if (gameImage == null) {
@@ -1064,7 +1077,7 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
         initialValue = 1f,
         targetValue = 1.045f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 14000, easing = LinearEasing),
+            animation = tween(durationMillis = (14000f / backgroundMotionSpeed).toInt().coerceAtLeast(1000), easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "background_zoom"
@@ -1073,7 +1086,7 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
         initialValue = 0.10f,
         targetValue = 0.23f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3600, easing = LinearEasing),
+            animation = tween(durationMillis = (3600f / backgroundMotionSpeed).toInt().coerceAtLeast(500), easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "neon_pulse"
@@ -1082,7 +1095,7 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
         initialValue = -0.25f,
         targetValue = 1.25f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 10500, easing = LinearEasing),
+            animation = tween(durationMillis = (10500f / backgroundMotionSpeed).toInt().coerceAtLeast(1000), easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "light_sweep"
@@ -1102,18 +1115,18 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
         Canvas(Modifier.fillMaxSize()) {
             val glowRadius = size.minDimension * 0.32f
             drawCircle(
-                color = NeonPurple.copy(alpha = glowPulse),
+                color = NeonPurple.copy(alpha = (glowPulse * glowIntensity).coerceIn(0f, 0.65f)),
                 radius = glowRadius,
                 center = Offset(size.width * (0.72f - lightSweep * 0.10f), size.height * 0.28f)
             )
             drawCircle(
-                color = NeonCyan.copy(alpha = glowPulse * 0.42f),
+                color = NeonCyan.copy(alpha = (glowPulse * 0.42f * glowIntensity).coerceIn(0f, 0.5f)),
                 radius = glowRadius * 0.72f,
                 center = Offset(size.width * (0.18f + lightSweep * 0.08f), size.height * 0.72f)
             )
             val sweepX = size.width * lightSweep
             drawLine(
-                color = NeonCyan.copy(alpha = 0.10f),
+                color = NeonCyan.copy(alpha = (0.10f * glowIntensity).coerceIn(0f, 0.25f)),
                 start = Offset(sweepX - size.width * 0.16f, 0f),
                 end = Offset(sweepX + size.width * 0.16f, size.height),
                 strokeWidth = size.width * 0.035f
@@ -1150,7 +1163,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
         AnimatedContent(
             targetState = page,
             transitionSpec = {
-                fadeIn(tween(if (appearancePrefs.getBoolean("reduce_animations", false)) 1 else 180)) togetherWith fadeOut(tween(if (appearancePrefs.getBoolean("reduce_animations", false)) 1 else 140))
+                fadeIn(tween(if (appearancePrefs.getBoolean("reduce_animations", false)) 1 else (180f / appearancePrefs.getFloat("transition_speed", 1f)).toInt().coerceAtLeast(40))) togetherWith fadeOut(tween(if (appearancePrefs.getBoolean("reduce_animations", false)) 1 else (140f / appearancePrefs.getFloat("transition_speed", 1f)).toInt().coerceAtLeast(40)))
             },
             label = "launcher-page-transition"
         ) { animatedPage ->
@@ -1702,6 +1715,9 @@ private fun FullPageScreen(
     val settingsPrefs = remember { settingsContext.getSharedPreferences("dganial_settings", Context.MODE_PRIVATE) }
     var diagnosticsEnabled by remember { mutableStateOf(settingsPrefs.getBoolean("diagnostics_enabled", false)) }
     var reduceAnimations by remember { mutableStateOf(settingsPrefs.getBoolean("reduce_animations", false)) }
+    var glowIntensity by remember { mutableFloatStateOf(settingsPrefs.getFloat("glow_intensity", 1f)) }
+    var backgroundMotionSpeed by remember { mutableFloatStateOf(settingsPrefs.getFloat("background_motion_speed", 1f)) }
+    var transitionSpeed by remember { mutableFloatStateOf(settingsPrefs.getFloat("transition_speed", 1f)) }
     var showDiagnostics by remember { mutableStateOf(false) }
     var cleanupMessage by remember { mutableStateOf("") }
     if (page == "play") {
@@ -1871,6 +1887,49 @@ private fun FullPageScreen(
                                         },
                                         colors = SwitchDefaults.colors(checkedThumbColor = NeonCyan, checkedTrackColor = NeonPurple)
                                     )
+                                }
+                                Divider(color = Color.White.copy(alpha = 0.10f))
+                                Text("ИНТЕНСИВНОСТЬ НЕОНА", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Slider(
+                                        value = glowIntensity,
+                                        onValueChange = {
+                                            glowIntensity = it
+                                            settingsPrefs.edit().putFloat("glow_intensity", it).apply()
+                                        },
+                                        valueRange = 0.3f..1.8f,
+                                        modifier = Modifier.weight(1f),
+                                        colors = SliderDefaults.colors(thumbColor = NeonCyan, activeTrackColor = NeonPurple)
+                                    )
+                                    Text("${(glowIntensity * 100).toInt()}%", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Text("СКОРОСТЬ ФОНОВОЙ АНИМАЦИИ", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Slider(
+                                        value = backgroundMotionSpeed,
+                                        onValueChange = {
+                                            backgroundMotionSpeed = it
+                                            settingsPrefs.edit().putFloat("background_motion_speed", it).apply()
+                                        },
+                                        valueRange = 0.5f..2f,
+                                        modifier = Modifier.weight(1f),
+                                        colors = SliderDefaults.colors(thumbColor = NeonCyan, activeTrackColor = NeonPurple)
+                                    )
+                                    Text("${(backgroundMotionSpeed * 100).toInt()}%", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Text("СКОРОСТЬ ПЕРЕХОДОВ МЕЖДУ ЭКРАНАМИ", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Slider(
+                                        value = transitionSpeed,
+                                        onValueChange = {
+                                            transitionSpeed = it
+                                            settingsPrefs.edit().putFloat("transition_speed", it).apply()
+                                        },
+                                        valueRange = 0.5f..2f,
+                                        modifier = Modifier.weight(1f),
+                                        colors = SliderDefaults.colors(thumbColor = NeonCyan, activeTrackColor = NeonPurple)
+                                    )
+                                    Text("${(transitionSpeed * 100).toInt()}%", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                 }
                                 Divider(color = Color.White.copy(alpha = 0.10f))
                                 Text("КЛАВИАТУРА", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
