@@ -1704,6 +1704,28 @@ private fun FullPageScreen(
     var reduceAnimations by remember { mutableStateOf(settingsPrefs.getBoolean("reduce_animations", false)) }
     var showDiagnostics by remember { mutableStateOf(false) }
     var cleanupMessage by remember { mutableStateOf("") }
+    if (page == "play") {
+        Box(
+            Modifier.fillMaxSize().background(Color(0xFF080B18))
+        ) {
+            TextButton(
+                onClick = { onPage("home") },
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+            ) {
+                Text("← НАЗАД", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            Text(
+                "Скачивание пока недоступно",
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 24.dp),
+                color = Color.White,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+        }
+        return
+    }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().background(Color(0x55060815)))
         Column(Modifier.fillMaxSize().padding(horizontal = 25.dp, vertical = 13.dp).verticalScroll(pageScrollState)) {
