@@ -584,16 +584,8 @@ private fun LoginScreen(
                 ) {
                     Text("АККАУНТ ИГРОКА", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
                     Spacer(Modifier.height(5.dp))
-                    // Animate transitions between welcome, login and registration states.
-                    AnimatedContent(
-                        targetState = screen,
-                        transitionSpec = {
-                            (fadeIn(tween(220)) + slideInHorizontally(initialOffsetX = { it / 10 }, animationSpec = tween(220))) togetherWith
-                                (fadeOut(tween(140)) + slideOutHorizontally(targetOffsetX = { -it / 12 }, animationSpec = tween(140)))
-                        },
-                        label = "auth-form-transition"
-                    ) { authState ->
-                    when (authState) {
+                    // Keep one auth layout active at a time to prevent form controls overlapping.
+                    when (screen) {
                         "welcome" -> {
                             Text("Добро пожаловать", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
                             Text("Войди в профиль или создай новый аккаунт.", color = TextMuted, fontSize = 11.sp)
@@ -716,7 +708,6 @@ private fun LoginScreen(
                                 Text("←  К ВЫБОРУ", color = TextMuted, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                             }
                         }
-                    }
                     }
                     Spacer(Modifier.height(7.dp))
                     Text("ЗАЩИЩЁННЫЙ ЛОКАЛЬНЫЙ ПРОФИЛЬ", color = TextMuted.copy(alpha = 0.7f), fontSize = 10.sp, letterSpacing = 0.8.sp)
