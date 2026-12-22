@@ -397,8 +397,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                     onChangePassword = { current, next ->
                         when {
                             !validUser(prefs, username, current) -> "Текущий пароль указан неверно"
-                            next.length < 6 -> "Новый пароль должен содержать минимум 6 символов"
-                            else -> {
+                            next.length < 6 -> "Новый пароль должен содержать минимум 6 символов"                            else -> {
                                 val salt = UUID.randomUUID().toString()
                                 prefs.edit()
                                     .putString("user_${username}_salt", salt)
@@ -797,8 +796,7 @@ private fun GameBackdrop() {
             drawRect(Color(0xFF17152F), Offset(x, base - h), Size(w, h))
             val cols = (w / 13f).toInt().coerceAtLeast(1)
             val rows = (h / 19f).toInt().coerceAtLeast(1)
-            for (row in 0 until rows) for (col in 0 until cols) {
-                val wx = x + 5f + col * 12f
+            for (row in 0 until rows) for (col in 0 until cols) {                val wx = x + 5f + col * 12f
                 val wy = base - h + 8f + row * 17f
                 drawRect(Color(0xFF35E7FF).copy(alpha = 0.13f), Offset(wx, wy), Size(3.5f, 5f))
             }
@@ -849,12 +847,12 @@ private fun DganialInputField(
     var shifted by remember { mutableStateOf(false) }
     var symbols by remember { mutableStateOf(false) }
     val screenConfiguration = androidx.compose.ui.platform.LocalConfiguration.current
-    // Scale keys with both dimensions: wide tablets get substantially larger keys,
-    // while short landscape screens remain usable.
+    // Keep the custom keyboard compact on every form factor. Width gives tablet
+    // keys room to spread horizontally; height is capped so the input stays visible.
     val keyboardKeyHeight = minOf(
-        screenConfiguration.screenWidthDp / 10f,
-        screenConfiguration.screenHeightDp / 8.5f
-    ).coerceIn(42f, 82f).dp
+        screenConfiguration.screenWidthDp / 18f,
+        screenConfiguration.screenHeightDp / 24f
+    ).coerceIn(34f, 46f).dp
     LaunchedEffect(value) {
         if (value != fieldValue.text) fieldValue = fieldValue.copy(text = value, selection = androidx.compose.ui.text.TextRange(value.length))
     }
@@ -1197,8 +1195,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                     Text("СОЦСЕТИ", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
                     Spacer(Modifier.width(2.dp))
                     SocialLinkButton("VK")
-                    SocialLinkButton("TELEGRAM")
-                    SocialLinkButton("DISCORD")
+                    SocialLinkButton("TELEGRAM")                    SocialLinkButton("DISCORD")
                     SocialLinkButton("YOUTUBE")
                     SocialLinkButton("TWITCH")
                     SocialLinkButton("САЙТ")
@@ -1597,8 +1594,7 @@ private fun FullPageScreen(
                                     }
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                         Text("Тип аккаунта", color = TextMuted, fontSize = 11.sp)
-                                        Text("ЛОКАЛЬНЫЙ", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                    }
+                                        Text("ЛОКАЛЬНЫЙ", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)                                    }
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                         Text("Аккаунтов на этом устройстве", color = TextMuted, fontSize = 11.sp)
                                         Text(accountCount.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
