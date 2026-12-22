@@ -824,9 +824,26 @@ private fun DganialInputField(
             val rows = if (symbols) listOf("1234567890", "@#$%&*-+()", "/:;!?.,'") else if (russian)
                 listOf("йцукенгшщзх", "фывапролджэ", "ячсмитьбю")
             else listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
-            androidx.compose.ui.window.Dialog(
+            androidx.compose.ui.window.Popup(
+                popupPositionProvider = object : androidx.compose.ui.window.PopupPositionProvider {
+                    override fun calculatePosition(
+                        anchorBounds: androidx.compose.ui.unit.IntRect,
+                        windowSize: androidx.compose.ui.unit.IntSize,
+                        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+                        popupContentSize: androidx.compose.ui.unit.IntSize
+                    ): androidx.compose.ui.unit.IntOffset {
+                        return androidx.compose.ui.unit.IntOffset(
+                            (windowSize.width - popupContentSize.width) / 2,
+                            (windowSize.height - popupContentSize.height - 24.dp.roundToPx()).coerceAtLeast(0)
+                        )
+                    }
+                },
                 onDismissRequest = { keyboardVisible = false },
-                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+                properties = androidx.compose.ui.window.PopupProperties(
+                    focusable = false,
+                    dismissOnBackPress = false,
+                    dismissOnClickOutside = false
+                )
             ) {
                 Box(
                     Modifier.fillMaxSize().clickable(
@@ -835,11 +852,6 @@ private fun DganialInputField(
                     ) { keyboardVisible = false },
                     contentAlignment = Alignment.BottomCenter
                 ) {
-                    val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-                    androidx.compose.runtime.SideEffect {
-                        dialogWindow?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-                        dialogWindow?.setDimAmount(0f)
-                    }
                     Column(
                         Modifier.fillMaxWidth(0.90f).widthIn(max = 760.dp).padding(bottom = 10.dp)
                             .background(Color(0xF00C111E), RoundedCornerShape(12.dp)).padding(horizontal = 6.dp, vertical = 7.dp)
