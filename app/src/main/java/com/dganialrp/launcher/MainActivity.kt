@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.Build
+import android.provider.Settings
+import androidx.core.content.FileProvider
 import org.json.JSONObject
 import kotlinx.coroutines.delay
 import android.graphics.BitmapFactory
@@ -158,6 +160,8 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     val context = LocalContext.current
     val launcherScope = rememberCoroutineScope()
     var availableLauncherUpdate by remember { mutableStateOf<Long?>(null) }
+    var updateDownloadBusy by remember { mutableStateOf(false) }
+    var updateDownloadMessage by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         while (true) {
             availableLauncherUpdate = withContext(Dispatchers.IO) {
@@ -188,6 +192,51 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                 }
             }
             delay(4 * 60 * 60 * 1000L)
+        }
+    }
+    fun installLauncherUpdate() {
+        if (updateDownloadBusy) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+            updateDownloadMessage = "Разреши установку приложений для Dganial RP и нажми «Обновить» ещё раз."
+            context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
+            return
+        }
+        updateDownloadBusy = true
+        updateDownloadMessage = "Скачиваем обновление…"
+        launcherScope.launch {
+            try {
+                val apkFile = withContext(Dispatchers.IO) {
+                    val target = File(context.cacheDir, "updates/Dganial-RP.apk")
+                    target.parentFile?.mkdirs()
+                    val connection = (URL("https://github.com/Meserab6/Dganial-RP-Launcher/releases/latest/download/Dganial-RP.apk").openConnection() as java.net.HttpURLConnection).apply {
+                        connectTimeout = 15000
+                        readTimeout = 30000
+                        instanceFollowRedirects = true
+                        setRequestProperty("User-Agent", "Dganial-RP-Launcher")
+                        useCaches = false
+                    }
+                    try {
+                        if (connection.responseCode !in 200..299) error("Сервер вернул код ${connection.responseCode}")
+                        connection.inputStream.use { input -> target.outputStream().use { output -> input.copyTo(output) } }
+                        if (target.length() < 1_000_000L) error("Файл обновления загружен не полностью")
+                    } finally {
+                        connection.disconnect()
+                    }
+                    target
+                }
+                val apkUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", apkFile)
+                val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+                    data = apkUri
+                    flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK
+                    putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)
+                }
+                context.startActivity(installIntent)
+                updateDownloadMessage = "Подтверди установку в системном окне Android."
+            } catch (e: Exception) {
+                updateDownloadMessage = "Не удалось обновить: ${e.message ?: "ошибка загрузки"}"
+            } finally {
+                updateDownloadBusy = false
+            }
         }
     }
     var pendingAvatarUri by remember { mutableStateOf<Uri?>(null) }
@@ -224,13 +273,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
         Box(Modifier.fillMaxSize().background(background)) {
             Column(Modifier.fillMaxSize()) {
                 availableLauncherUpdate?.let { buildNumber ->
-                    LauncherUpdateBanner(buildNumber) {
-                        try {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://meserab6.github.io/Dganial-RP-Launcher/")))
-                        } catch (_: Exception) {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Meserab6/Dganial-RP-Launcher/releases/latest/download/Dganial-RP.apk")))
-                        }
-                    }
+                    LauncherUpdateBanner(buildNumber, updateDownloadBusy, updateDownloadMessage, ::installLauncherUpdate)
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
             if (!loggedIn) {
@@ -353,7 +396,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
 }
 
 @Composable
-private fun LauncherUpdateBanner(buildNumber: Long, onDownload: () -> Unit) {
+private fun LauncherUpdateBanner(buildNumber: Long, downloading: Boolean, status: String, onDownload: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
         shape = RoundedCornerShape(12.dp),
@@ -375,8 +418,11 @@ private fun LauncherUpdateBanner(buildNumber: Long, onDownload: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = NeonPurple),
                 shape = RoundedCornerShape(9.dp)
             ) {
-                Text("СКАЧАТЬ", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text(if (downloading) "ЗАГРУЗКА…" else "ОБНОВИТЬ", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
             }
+        }
+        if (status.isNotBlank()) {
+            Text(status, modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp), color = TextMuted, fontSize = 9.sp)
         }
     }
 }
