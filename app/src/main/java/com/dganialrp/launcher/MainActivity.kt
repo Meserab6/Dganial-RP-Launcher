@@ -1494,21 +1494,24 @@ private fun LauncherSectionBottomSheet(
     onChangePassword: (String, String) -> String, onDeleteAccount: () -> Unit,
     onLogout: () -> Unit, onPage: (String) -> Unit, onDismiss: () -> Unit
 ) {
-    val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
     AnimatedVisibility(
         visible = true,
         enter = fadeIn(tween(160)) + slideInVertically(initialOffsetY = { it }),
         exit = fadeOut(tween(120)) + slideOutVertically(targetOffsetY = { it })
     ) {
-        Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().padding(top = 140.dp).background(Color(0x99040812)).clickable { onDismiss() })
-            Column(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.98f).widthIn(max = 920.dp)
-                    .heightIn(max = screenHeight * 0.82f)
-                    .background(if (LightAppearanceEnabled) Color(0xFFFAFBFF) else Color(0xF00C111E), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-                    .border(1.dp, if (LightAppearanceEnabled) Color(0xFFD3D9E5) else Color(0x665C5C9B), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
-            ) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            // Use the real available area: landscape phones are much shorter than tablets.
+            val compactSheet = maxWidth < 900.dp || maxHeight < 500.dp
+            val sheetMaxHeight = maxHeight * if (compactSheet) 0.72f else 0.82f
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().padding(top = if (compactSheet) 72.dp else 140.dp).background(Color(0x99040812)).clickable { onDismiss() })
+                Column(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.98f).widthIn(max = 920.dp)
+                        .heightIn(max = sheetMaxHeight)
+                        .background(if (LightAppearanceEnabled) Color(0xFFFAFBFF) else Color(0xF00C111E), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                        .border(1.dp, if (LightAppearanceEnabled) Color(0xFFD3D9E5) else Color(0x665C5C9B), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                        .padding(horizontal = if (compactSheet) 8.dp else 10.dp, vertical = 8.dp)
+                ) {
                 Box(Modifier.align(Alignment.CenterHorizontally).width(42.dp).height(4.dp).background(Color(0xFF65708A), RoundedCornerShape(50.dp)))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
