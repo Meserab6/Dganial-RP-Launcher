@@ -1532,6 +1532,8 @@ private fun LauncherSectionBottomSheet(
     }
 }
 
+    }
+
 @Composable
 private fun ProjectBottomSheet(visible: Boolean, onDismiss: () -> Unit) {
     val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
