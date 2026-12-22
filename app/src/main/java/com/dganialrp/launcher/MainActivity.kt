@@ -332,10 +332,15 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
         colors = listOf(Color(0xFF090D12), Color(0xFF151D26), Color(0xFF20163A))
     )
 
-    MaterialTheme(colorScheme = darkColorScheme(
+    MaterialTheme(colorScheme = if (LightAppearanceEnabled) lightColorScheme(
         primary = NeonPurple,
         secondary = NeonCyan,
-        background = if (LightAppearanceEnabled) Color(0xFFE8EDF6) else Color(0xFF090D12),
+        background = Color(0xFFE8EDF6),
+        surface = Panel
+    ) else darkColorScheme(
+        primary = NeonPurple,
+        secondary = NeonCyan,
+        background = Color(0xFF090D12),
         surface = Panel
     )) {
         Box(Modifier.fillMaxSize().background(background)) {
@@ -1006,7 +1011,7 @@ private fun DganialInputField(
                 ) {
                     Column(
                         Modifier.fillMaxWidth(0.94f).widthIn(max = 900.dp).padding(bottom = 10.dp)
-                            .background(Color(0xF00C111E), RoundedCornerShape(12.dp)).padding(horizontal = 6.dp, vertical = 7.dp)
+                            .background(PanelSurface, RoundedCornerShape(12.dp)).padding(horizontal = 6.dp, vertical = 7.dp)
                             .clickable(
                                 indication = null,
                                 interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
@@ -1381,7 +1386,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                         Spacer(Modifier.height(6.dp))
                         Text(
                             "Создай персонажа и начни собственную историю в мире Dganial RP.",
-                            color = Color(0xFFD0D5DE),
+                            color = if (LightAppearanceEnabled) Color(0xFF334155) else Color(0xFFD0D5DE),
                             fontSize = 10.sp,
                             lineHeight = 13.sp,
                             maxLines = 2
@@ -1531,7 +1536,7 @@ private fun ProjectBottomSheet(visible: Boolean, onDismiss: () -> Unit) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("О ПРОЕКТЕ", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
                             Text("СВОЙ МИР. СВОИ ПРАВИЛА.", color = UiTextPrimary, fontSize = 18.sp, lineHeight = 21.sp, fontWeight = FontWeight.Black)
-                            Text("Dganial RP — проект мобильной ролевой игры. Мы готовим собственный игровой мир, в котором развитие персонажа и решения игрока станут основой истории.", color = Color(0xFFD8DDE4), fontSize = 11.sp, lineHeight = 15.sp)
+                            Text("Dganial RP — проект мобильной ролевой игры. Мы готовим собственный игровой мир, в котором развитие персонажа и решения игрока станут основой истории.", color = if (LightAppearanceEnabled) Color(0xFF334155) else Color(0xFFD8DDE4), fontSize = 11.sp, lineHeight = 15.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 InfoChip("КАРТА", "LARGE")
                                 InfoChip("ГРАФИКА", "BALANCED")
@@ -2397,8 +2402,8 @@ private fun InfoChip(label: String, value: String) {
 @Composable
 private fun LauncherNavItem(icon: String, title: String, selected: Boolean = false, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth().height(39.dp), shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(containerColor = if (selected) Color(0xFF35165D) else Color(0xB8181D25)),
-        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) Color(0xFFB44CFF) else Color(0x223F4B59))) {
+        colors = CardDefaults.cardColors(containerColor = if (selected) NeonPurple.copy(alpha = 0.24f) else if (LightAppearanceEnabled) Color(0xFFE8EDF6) else Color(0xB8181D25)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) NeonPurple else if (LightAppearanceEnabled) Color(0xFFB8C2D3) else Color(0x223F4B59))) {
         Row(Modifier.fillMaxSize().padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(icon, color = if (selected) UiTextPrimary else NeonCyan, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(9.dp))
