@@ -1,0 +1,40 @@
+name: Deploy Red Administration to Cloudflare Pages
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "admin-portal/**"
+      - ".github/workflows/deploy-admin-portal.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: red-administration-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Migrate D1 and deploy admin portal
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply D1 migrations
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: admin-portal
+          command: d1 migrations apply red-administration-db --remote
+
+      - name: Deploy Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: admin-portal
+          command: pages deploy . --project-name=red-administration --branch=main
