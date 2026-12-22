@@ -70,6 +70,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Modifier
@@ -178,10 +179,10 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     var avatarUri by remember(username) { mutableStateOf(prefs.getString("avatar_uri_$username", null)) }
     var password by remember { mutableStateOf("") }
     var loggedIn by remember { mutableStateOf(username.isNotBlank() && prefs.contains("user_${username}_salt")) }
-    var authScreen by remember { mutableStateOf("welcome") }
+    var authScreen by rememberSaveable { mutableStateOf("welcome") }
     var error by remember { mutableStateOf("") }
     var authBusy by remember { mutableStateOf(false) }
-    var page by remember { mutableStateOf("home") }
+    var page by rememberSaveable { mutableStateOf("home") }
     var customKeyboard by remember { mutableStateOf(prefs.getBoolean("custom_keyboard", true)) }
     fun setCustomKeyboard(enabled: Boolean) { customKeyboard = enabled; prefs.edit().putBoolean("custom_keyboard", enabled).apply() }
     val context = LocalContext.current
