@@ -176,15 +176,16 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     }
     val installedAppVersion = installedPackageInfo?.versionName?.takeIf { it.isNotBlank() } ?: "—"
     var availableLauncherUpdate by remember { mutableStateOf<Long?>(null) }
+    var updateCheckError by remember { mutableStateOf("") }
     var updateDownloadBusy by remember { mutableStateOf(false) }
     var updateDownloadMessage by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         while (true) {
             val updateCheck = withContext(Dispatchers.IO) {
-                try {
+                val apiVersion = runCatching {
                     val connection = (URL("https://api.github.com/repos/Meserab6/Dganial-RP-Launcher/releases/latest").openConnection() as java.net.HttpURLConnection).apply {
                         requestMethod = "GET"
-                        connectTimeout = 10000
+                        connectTimeout = 8000
                         readTimeout = 10000
                         setRequestProperty("Accept", "application/vnd.github+json")
                         setRequestProperty("User-Agent", "Dganial-RP-Launcher")
@@ -192,22 +193,51 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                         useCaches = false
                     }
                     try {
-                        if (connection.responseCode !in 200..299) error("HTTP ${connection.responseCode}")
+                        if (connection.responseCode !in 200..299) error("GitHub API HTTP ${connection.responseCode}")
                         val release = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-                        true to release.optString("tag_name").removePrefix("launcher-").toLongOrNull()
+                        release.optString("tag_name").removePrefix("launcher-").toLongOrNull()
+                            ?: error("GitHub API returned an invalid release tag")
                     } finally {
                         connection.disconnect()
                     }
-                } catch (_: Exception) {
-                    false to null
+                }.getOrNull()
+
+                if (apiVersion != null) {
+                    Triple(true, apiVersion, "")
+                } else {
+                    val fallback = runCatching {
+                        val connection = (URL("https://github.com/Meserab6/Dganial-RP-Launcher/releases/latest").openConnection() as java.net.HttpURLConnection).apply {
+                            requestMethod = "GET"
+                            connectTimeout = 8000
+                            readTimeout = 10000
+                            instanceFollowRedirects = true
+                            setRequestProperty("User-Agent", "Dganial-RP-Launcher")
+                            setRequestProperty("Cache-Control", "no-cache")
+                            useCaches = false
+                        }
+                        try {
+                            if (connection.responseCode !in 200..299) error("GitHub releases HTTP ${connection.responseCode}")
+                            val finalPath = connection.url.path
+                            val page = connection.inputStream.bufferedReader().use { it.readText() }
+                            val tag = Regex("/releases/tag/launcher-(\\d+)").find(finalPath)
+                                ?: Regex("/releases/tag/launcher-(\\d+)").find(page)
+                            tag?.groupValues?.get(1)?.toLongOrNull()
+                                ?: error("Could not read latest release tag")
+                        } finally {
+                            connection.disconnect()
+                        }
+                    }.getOrNull()
+                    if (fallback != null) Triple(true, fallback, "")
+                    else Triple(false, null, "Не удалось связаться с GitHub. Повторяем проверку автоматически.")
                 }
             }
-            // Clear a stale banner when this version is already installed.
-            // Keep the previous result only when the network check itself failed.
             if (updateCheck.first) {
                 availableLauncherUpdate = updateCheck.second?.takeIf { it > installedLauncherBuild }
+                updateCheckError = ""
+            } else {
+                updateCheckError = updateCheck.third
             }
-            delay(60 * 1000L)
+            delay(30 * 1000L)
         }
     }
     fun installLauncherUpdate() {
@@ -413,6 +443,25 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
             ) {
                 availableLauncherUpdate?.let { buildNumber ->
                     LauncherUpdateBanner(buildNumber, updateDownloadBusy, updateDownloadMessage, ::installLauncherUpdate)
+                }
+            }
+            AnimatedVisibility(
+                visible = updateCheckError.isNotBlank() && availableLauncherUpdate == null,
+                enter = fadeIn(animationSpec = tween(220)),
+                exit = fadeOut(animationSpec = tween(180)),
+                modifier = Modifier.align(Alignment.TopCenter)
+            ) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xF02B2630)),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFB74D))
+                ) {
+                    Text(
+                        text = updateCheckError,
+                        color = Color(0xFFFFD180),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                    )
                 }
             }
         }
