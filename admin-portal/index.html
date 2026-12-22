@@ -30,33 +30,53 @@ footer{text-align:center;margin-top:25px;color:#5e5759;font-size:10px;letter-spa
 <div id="error" role="alert"></div>
 </form>
 <div class="notice">Регистрация отключена. Учётные записи создаются руководством вручную.</div>
-<footer>Только для служебного использования</footer>
+<section id="dashboard" hidden><div class="notice" id="welcome"></div><button id="logout" type="button">Выйти</button><h2 style="font-size:18px;margin:26px 0 12px">Учётные записи</h2><div id="users" class="notice">Загрузка…</div><form id="create-user"><label for="newuser">Новый логин</label><input id="newuser" minlength="3" maxlength="32" pattern="[A-Za-z0-9_]+" required><label for="newpass">Временный пароль (от 14 символов)</label><input id="newpass" type="password" minlength="14" maxlength="200" required><label for="newrole">Роль</label><select id="newrole" style="width:100%;padding:12px;background:#0a090a;color:white;border:1px solid #393235;border-radius:9px"><option value="moderator">Модератор</option><option value="admin">Администратор</option></select><button type="submit">Создать сотрудника</button><div id="create-error" role="alert"></div></form></section><footer>Только для служебного использования</footer>
 </main>
 <script>
-const API=location.origin+'/api';
-const tokenKey='dganial_admin_token';
-const errorBox=document.getElementById('error');
-const btn=document.getElementById('submit');
+const API=location.origin+'/api',tokenKey='dganial_admin_token';
+const errorBox=document.getElementById('error'),btn=document.getElementById('submit');
 const showError=(message)=>{errorBox.style.display='block';errorBox.textContent=message;};
+const authHeaders=()=>({Authorization:'Bearer '+sessionStorage.getItem(tokenKey),'Content-Type':'application/json'});
+async function loadUsers(){
+ const box=document.getElementById('users');
+ try{
+  const r=await fetch(API+'/admin/users',{headers:authHeaders()}),d=await r.json();
+  if(!r.ok)throw new Error(d.error||'Не удалось загрузить список');
+  box.innerHTML=d.users.length?d.users.map(u=>'<div style="padding:8px 0;border-bottom:1px solid #393235"><b>'+String(u.username).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</b> · '+u.role+' · '+(u.active?'активен':'отключён')+'</div>').join(''):'Пока нет сотрудников';
+ }catch(e){box.textContent=e.message;}
+}
+function openDashboard(user){
+ document.getElementById('login').hidden=true;
+ document.querySelector('.notice').hidden=true;
+ document.getElementById('dashboard').hidden=false;
+ document.getElementById('welcome').textContent='Вы вошли как '+user.username+' · '+user.role;
+ if(user.role==='superadmin')loadUsers();else document.getElementById('users').textContent='Раздел сотрудников доступен главному администратору.';
+ document.getElementById('create-user').hidden=user.role!=='superadmin';
+}
 document.getElementById('login').addEventListener('submit',async e=>{
  e.preventDefault();btn.disabled=true;btn.textContent='Проверяем данные…';errorBox.style.display='none';
  try{
-  const response=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('username').value,password:document.getElementById('password').value})});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok) throw new Error(data.error||'Не удалось войти');
-  if(!data.token) throw new Error('Сервер не вернул токен сессии');
-  sessionStorage.setItem(tokenKey,data.token);
-  showError('Вход выполнен. Панель управления подключается следующим этапом.');
-  errorBox.style.color='#9de0a8';
- }catch(err){showError(err.message||'Ошибка соединения с сервером');}
+  const r=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('username').value,password:document.getElementById('password').value})});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Не удалось войти');
+  if(!d.token)throw new Error('Сервер не вернул токен сессии');
+  sessionStorage.setItem(tokenKey,d.token);openDashboard(d.user);
+ }catch(e){showError(e.message||'Ошибка соединения с сервером');}
  finally{btn.disabled=false;btn.textContent='Войти в систему';}
 });
-(async()=>{
+document.getElementById('logout').addEventListener('click',async()=>{
+ try{await fetch(API+'/auth/logout',{method:'POST',headers:authHeaders()});}catch{}
+ sessionStorage.removeItem(tokenKey);location.reload();
+});
+document.getElementById('create-user').addEventListener('submit',async e=>{
+ e.preventDefault();const out=document.getElementById('create-error');out.textContent='';
  try{
-  const token=sessionStorage.getItem(tokenKey);if(!token)return;
-  const r=await fetch(API+'/auth/me',{headers:{Authorization:'Bearer '+token}});
-  if(r.ok){const d=await r.json();showError('Вы уже авторизованы: '+d.user.username);errorBox.style.color='#9de0a8';}
-  else sessionStorage.removeItem(tokenKey);
- }catch{}
+  const r=await fetch(API+'/admin/users',{method:'POST',headers:authHeaders(),body:JSON.stringify({username:document.getElementById('newuser').value,password:document.getElementById('newpass').value,role:document.getElementById('newrole').value})});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Не удалось создать сотрудника');
+  e.target.reset();out.textContent='Сотрудник создан.';loadUsers();
+ }catch(e){out.textContent=e.message;}
+});
+(async()=>{
+ const token=sessionStorage.getItem(tokenKey);if(!token)return;
+ try{const r=await fetch(API+'/auth/me',{headers:authHeaders()});if(r.ok){const d=await r.json();openDashboard(d.user);}else sessionStorage.removeItem(tokenKey);}catch{}
 })();
 </script></body></html>
