@@ -1196,10 +1196,11 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
     }
     applyAppearanceTheme(lightAppearance)
     Box(Modifier.fillMaxSize()) {
+        // Один и тот же игровой фон и анимация в обеих темах.
+        CrmpBackground(Modifier.fillMaxSize())
         if (lightAppearance) {
-            Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFFE8EDF6), Color(0xFFDCE4F0), Color(0xFFEDE7F5)))))
-        } else {
-            CrmpBackground(Modifier.fillMaxSize())
+            // Лёгкое осветление фонового изображения, не заменяя его.
+            Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.12f)))
         }
         AnimatedContent(
             targetState = page,
