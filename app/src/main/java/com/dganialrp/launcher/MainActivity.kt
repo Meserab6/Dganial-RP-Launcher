@@ -252,7 +252,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                         }
                     }.getOrNull()
                     if (fallback != null) Triple(true, fallback, "")
-                    else Triple(false, null, "Не удалось связаться с GitHub. Повторяем проверку автоматически.")
+                    else Triple(false, null, "Не удалось связаться с сервером обновлений. Повторяем проверку автоматически.")
                 }
             }
             if (updateCheck.first) {
