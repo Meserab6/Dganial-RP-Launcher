@@ -326,7 +326,7 @@ private fun LoginScreen(
             // Phone landscape can be wide in dp but still too short for the two-column layout.
             val compactLayout = maxWidth < 900.dp || maxHeight < 440.dp
             val authCardMaxHeight = minOf(290.dp, (maxHeight - 20.dp).coerceAtLeast(220.dp))
-            val authCardWidth = (maxWidth * 0.44f).coerceIn(260.dp, 410.dp)
+            val authCardWidth = (maxWidth * 0.44f).coerceIn(220.dp, minOf(410.dp, maxWidth - 28.dp))
             Row(
                 Modifier.fillMaxSize().padding(
                     horizontal = if (compactLayout) 14.dp else 26.dp,
@@ -604,7 +604,8 @@ private fun DganialInputField(
     value: String, onValueChange: (String) -> Unit, label: String,
     customKeyboard: Boolean, password: Boolean, placeholder: String = "",
     keyboardType: KeyboardType = if (password) KeyboardType.Password else KeyboardType.Text,
-    visible: Boolean = false, onToggleVisibility: (() -> Unit)? = null
+    visible: Boolean = false, onToggleVisibility: (() -> Unit)? = null,
+    onKeyboardShown: (() -> Unit)? = null
 ) {
     var fieldValue by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value)) }
     var focused by remember { mutableStateOf(false) }
@@ -618,8 +619,9 @@ private fun DganialInputField(
     }
     LaunchedEffect(keyboardVisible, customKeyboard) {
         if (keyboardVisible && customKeyboard) {
-            kotlinx.coroutines.delay(120)
+            kotlinx.coroutines.delay(180)
             bringIntoViewRequester.bringIntoView()
+            onKeyboardShown?.invoke()
         }
     }
     var russian by remember { mutableStateOf(true) }
@@ -685,8 +687,8 @@ private fun DganialInputField(
                         dialogWindow?.setDimAmount(0f)
                     }
                     Column(
-                        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)
-                            .background(Color(0xF00C111E), RoundedCornerShape(12.dp)).padding(7.dp),
+                        Modifier.fillMaxWidth(0.94f).padding(bottom = 10.dp)
+                            .background(Color(0xF00C111E), RoundedCornerShape(12.dp)).padding(horizontal = 6.dp, vertical = 7.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -1234,9 +1236,12 @@ private fun FullPageScreen(
     var changingPassword by remember { mutableStateOf(false) }
     val passwordScope = rememberCoroutineScope()
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    val pageScrollState = rememberScrollState()
+    val pageScope = rememberCoroutineScope()
+    val pageDensity = LocalDensity.current
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().background(Color(0x55060815)))
-        Column(Modifier.fillMaxSize().padding(horizontal = 25.dp, vertical = 13.dp).verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 25.dp, vertical = 13.dp).verticalScroll(pageScrollState)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text("DGANIAL", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
@@ -1376,10 +1381,25 @@ private fun FullPageScreen(
                                 Divider(color = Color.White.copy(alpha = 0.10f))
                                 Text("БЕЗОПАСНОСТЬ", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
                                 Text("Смена пароля", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                DganialInputField(currentPassword, { currentPassword = it; securityMessage = "" }, "Текущий пароль", customKeyboard, password = true, visible = currentPasswordVisible, onToggleVisibility = { currentPasswordVisible = !currentPasswordVisible })
-                                DganialInputField(newPassword, { newPassword = it; securityMessage = "" }, "Новый пароль", customKeyboard, password = true, visible = newPasswordVisible, onToggleVisibility = { newPasswordVisible = !newPasswordVisible })
+                                DganialInputField(currentPassword, { currentPassword = it; securityMessage = "" }, "Текущий пароль", customKeyboard, password = true, visible = currentPasswordVisible, onToggleVisibility = { currentPasswordVisible = !currentPasswordVisible }, onKeyboardShown = {
+                                    pageScope.launch {
+                                        kotlinx.coroutines.delay(180)
+                                        pageScrollState.animateScrollBy(with(pageDensity) { 176.dp.toPx() })
+                                    }
+                                })
+                                DganialInputField(newPassword, { newPassword = it; securityMessage = "" }, "Новый пароль", customKeyboard, password = true, visible = newPasswordVisible, onToggleVisibility = { newPasswordVisible = !newPasswordVisible }, onKeyboardShown = {
+                                    pageScope.launch {
+                                        kotlinx.coroutines.delay(180)
+                                        pageScrollState.animateScrollBy(with(pageDensity) { 176.dp.toPx() })
+                                    }
+                                })
                                 PasswordStrengthIndicator(newPassword)
-                                DganialInputField(repeatPassword, { repeatPassword = it; securityMessage = "" }, "Повтори новый пароль", customKeyboard, password = true, visible = repeatPasswordVisible, onToggleVisibility = { repeatPasswordVisible = !repeatPasswordVisible })
+                                DganialInputField(repeatPassword, { repeatPassword = it; securityMessage = "" }, "Повтори новый пароль", customKeyboard, password = true, visible = repeatPasswordVisible, onToggleVisibility = { repeatPasswordVisible = !repeatPasswordVisible }, onKeyboardShown = {
+                                    pageScope.launch {
+                                        kotlinx.coroutines.delay(180)
+                                        pageScrollState.animateScrollBy(with(pageDensity) { 176.dp.toPx() })
+                                    }
+                                })
                                 if (repeatPassword.isNotEmpty()) {
                                     Text(
                                         if (newPassword == repeatPassword) "Пароли совпадают" else "Пароли пока не совпадают",
