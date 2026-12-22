@@ -160,22 +160,25 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     fun setCustomKeyboard(enabled: Boolean) { customKeyboard = enabled; prefs.edit().putBoolean("custom_keyboard", enabled).apply() }
     val context = LocalContext.current
     val launcherScope = rememberCoroutineScope()
-    val installedLauncherBuild = remember {
+    val installedPackageInfo = remember {
+        try { context.packageManager.getPackageInfo(context.packageName, 0) } catch (_: Exception) { null }
+    }
+    val installedLauncherBuild = remember(installedPackageInfo) {
         try {
-            if (Build.VERSION.SDK_INT >= 28) {
-                context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
-            } else {
+            if (Build.VERSION.SDK_INT >= 28) installedPackageInfo?.longVersionCode ?: 0L
+            else {
                 @Suppress("DEPRECATION")
-                context.packageManager.getPackageInfo(context.packageName, 0).versionCode.toLong()
+                installedPackageInfo?.versionCode?.toLong() ?: 0L
             }
         } catch (_: Exception) { 0L }
     }
+    val installedAppVersion = installedPackageInfo?.versionName?.takeIf { it.isNotBlank() } ?: "—"
     var availableLauncherUpdate by remember { mutableStateOf<Long?>(null) }
     var updateDownloadBusy by remember { mutableStateOf(false) }
     var updateDownloadMessage by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         while (true) {
-            val checkedUpdate = withContext(Dispatchers.IO) {
+            val updateCheck = withContext(Dispatchers.IO) {
                 try {
                     val connection = (URL("https://api.github.com/repos/Meserab6/Dganial-RP-Launcher/releases/latest").openConnection() as java.net.HttpURLConnection).apply {
                         requestMethod = "GET"
@@ -189,16 +192,19 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                     try {
                         if (connection.responseCode !in 200..299) error("HTTP ${connection.responseCode}")
                         val release = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-                        val latestBuild = release.optString("tag_name").removePrefix("launcher-").toLongOrNull()
-                        latestBuild?.takeIf { it > installedLauncherBuild }
+                        true to release.optString("tag_name").removePrefix("launcher-").toLongOrNull()
                     } finally {
                         connection.disconnect()
                     }
                 } catch (_: Exception) {
-                    null
+                    false to null
                 }
             }
-            if (checkedUpdate != null) availableLauncherUpdate = checkedUpdate
+            // Clear a stale banner when this version is already installed.
+            // Keep the previous result only when the network check itself failed.
+            if (updateCheck.first) {
+                availableLauncherUpdate = updateCheck.second?.takeIf { it > installedLauncherBuild }
+            }
             delay(60 * 1000L)
         }
     }
@@ -280,12 +286,6 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     )) {
         Box(Modifier.fillMaxSize().background(background)) {
             Column(Modifier.fillMaxSize()) {
-                Text(
-                    "Dganial RP · установлена сборка $installedLauncherBuild",
-                    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 5.dp),
-                    color = TextMuted,
-                    fontSize = 9.sp
-                )
                 availableLauncherUpdate?.let { buildNumber ->
                     LauncherUpdateBanner(buildNumber, updateDownloadBusy, updateDownloadMessage, ::installLauncherUpdate)
                 }
@@ -360,6 +360,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                     username = username,
                     page = page,
                     customKeyboard = customKeyboard,
+                    appVersion = installedAppVersion,
                     onCustomKeyboardChange = ::setCustomKeyboard,
                     avatarUri = prefs.getString("avatar_uri_$username", null),
                     accountCount = prefs.all.keys.count { it.startsWith("user_") && it.endsWith("_salt") },
@@ -424,7 +425,7 @@ private fun LauncherUpdateBanner(buildNumber: Long, downloading: Boolean, status
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("ДОСТУПНО ОБНОВЛЕНИЕ", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                Text("Новая версия лаунчера · сборка $buildNumber", color = Color.White, fontSize = 11.sp, maxLines = 1)
+                Text("Новая версия · 0.4.$buildNumber", color = Color.White, fontSize = 11.sp, maxLines = 1)
             }
             Button(
                 onClick = onDownload,
@@ -1045,7 +1046,7 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
     }
 }
 @Composable
-private fun MainScreen(username: String, page: String, customKeyboard: Boolean, onCustomKeyboardChange: (Boolean) -> Unit, avatarUri: String?, accountCount: Int, onPickAvatar: () -> Unit, onChangePassword: (String, String) -> String, onDeleteAccount: () -> Unit, onPage: (String) -> Unit, onLogout: () -> Unit) {
+private fun MainScreen(username: String, page: String, customKeyboard: Boolean, appVersion: String, onCustomKeyboardChange: (Boolean) -> Unit, avatarUri: String?, accountCount: Int, onPickAvatar: () -> Unit, onChangePassword: (String, String) -> String, onDeleteAccount: () -> Unit, onPage: (String) -> Unit, onLogout: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         CrmpBackground(Modifier.fillMaxSize())
         AnimatedContent(
@@ -1056,7 +1057,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
             label = "launcher-page-transition"
         ) { animatedPage ->
         if (animatedPage != "home") {
-            FullPageScreen(animatedPage, username, avatarUri, accountCount, customKeyboard, onCustomKeyboardChange, onPickAvatar, onChangePassword, onDeleteAccount, onPage, onLogout)
+            FullPageScreen(animatedPage, username, avatarUri, accountCount, customKeyboard, appVersion, onCustomKeyboardChange, onPickAvatar, onChangePassword, onDeleteAccount, onPage, onLogout)
         } else {
             Column(
                 Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 10.dp),
@@ -1419,6 +1420,7 @@ private fun FullPageScreen(
     avatarUri: String?,
     accountCount: Int,
     customKeyboard: Boolean,
+    appVersion: String,
     onCustomKeyboardChange: (Boolean) -> Unit,
     onPickAvatar: () -> Unit,
     onChangePassword: (String, String) -> String,
@@ -1642,6 +1644,8 @@ private fun FullPageScreen(
                                     Text(if (changingPassword) "ПРОВЕРКА…" else "СОХРАНИТЬ НОВЫЙ ПАРОЛЬ", fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                                 if (securityMessage.isNotEmpty()) Text(securityMessage, color = if (securityMessage.startsWith("Пароль успешно")) NeonCyan else Color(0xFFFF8AA4), fontSize = 10.sp)
+                                Spacer(Modifier.height(3.dp))
+                                Text("Версия $appVersion", color = TextMuted.copy(alpha = 0.72f), fontSize = 9.sp, letterSpacing = 0.4.sp)
                             }
                         }
                         Card(Modifier.weight(0.85f), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
