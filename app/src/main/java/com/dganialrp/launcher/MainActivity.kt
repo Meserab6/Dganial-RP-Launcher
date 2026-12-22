@@ -803,6 +803,7 @@ private fun DganialInputField(
     var russian by remember { mutableStateOf(true) }
     var shifted by remember { mutableStateOf(false) }
     var symbols by remember { mutableStateOf(false) }
+    val keyboardKeyHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp / 16f).coerceIn(38.dp, 54.dp)
     LaunchedEffect(value) {
         if (value != fieldValue.text) fieldValue = fieldValue.copy(text = value, selection = androidx.compose.ui.text.TextRange(value.length))
     }
@@ -904,7 +905,7 @@ private fun DganialInputField(
                     contentAlignment = Alignment.BottomCenter
                 ) {
                     Column(
-                        Modifier.fillMaxWidth(0.90f).widthIn(max = 760.dp).padding(bottom = 10.dp)
+                        Modifier.fillMaxWidth(0.94f).widthIn(max = 900.dp).padding(bottom = 10.dp)
                             .background(Color(0xF00C111E), RoundedCornerShape(12.dp)).padding(horizontal = 6.dp, vertical = 7.dp)
                             .clickable(
                                 indication = null,
@@ -914,23 +915,23 @@ private fun DganialInputField(
                     ) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text("DGANIAL KEYBOARD", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            KeyboardKey(if (russian) "🇷🇺" else "🇬🇧", true, Modifier.width(42.dp)) { russian = !russian; symbols = false }
-                            KeyboardKey("⌄", true, Modifier.width(38.dp)) { keyboardVisible = false }
+                            KeyboardKey(if (russian) "🇷🇺" else "🇬🇧", true, Modifier.width(42.dp), keyboardKeyHeight) { russian = !russian; symbols = false }
+                            KeyboardKey("⌄", true, Modifier.width(38.dp), keyboardKeyHeight) { keyboardVisible = false }
                         }
                         rows.forEachIndexed { index, row ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                if (index == 2 && !symbols) KeyboardKey(if (shifted) "⇧" else "↑", true, Modifier.weight(1.15f)) { shifted = !shifted }
+                                if (index == 2 && !symbols) KeyboardKey(if (shifted) "⇧" else "↑", true, Modifier.weight(1.15f), keyboardKeyHeight) { shifted = !shifted }
                                 row.forEach { char ->
                                     val key = if (shifted && !symbols) char.uppercaseChar().toString() else char.toString()
-                                    KeyboardKey(key, false, Modifier.weight(1f)) { insert(key); if (shifted) shifted = false }
+                                    KeyboardKey(key, false, Modifier.weight(1f), keyboardKeyHeight) { insert(key); if (shifted) shifted = false }
                                 }
-                                if (index == 2) KeyboardKey("⌫", true, Modifier.weight(1.25f), ::backspace)
+                                if (index == 2) KeyboardKey("⌫", true, Modifier.weight(1.25f), keyboardKeyHeight, ::backspace)
                             }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            KeyboardKey(if (symbols) "АБВ" else "?123", true, Modifier.weight(1.25f)) { symbols = !symbols }
-                            KeyboardKey("ПРОБЕЛ", false, Modifier.weight(4f)) { insert(" ") }
-                            KeyboardKey("↵", true, Modifier.weight(1.25f)) { keyboardVisible = false }
+                            KeyboardKey(if (symbols) "АБВ" else "?123", true, Modifier.weight(1.25f), keyboardKeyHeight) { symbols = !symbols }
+                            KeyboardKey("ПРОБЕЛ", false, Modifier.weight(4f), keyboardKeyHeight) { insert(" ") }
+                            KeyboardKey("↵", true, Modifier.weight(1.25f), keyboardKeyHeight) { keyboardVisible = false }
                         }
                     }
                 }
@@ -940,9 +941,9 @@ private fun DganialInputField(
 }
 
 @Composable
-private fun KeyboardKey(label: String, accent: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(modifier.height(31.dp).background(if (accent) Color(0xFF352752) else Color(0xFF202B40), RoundedCornerShape(6.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(label, color = if (accent) NeonCyan else Color.White, fontSize = if (label.length > 1) 9.sp else 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+private fun KeyboardKey(label: String, accent: Boolean, modifier: Modifier = Modifier, keyHeight: androidx.compose.ui.unit.Dp = 38.dp, onClick: () -> Unit) {
+    Box(modifier.height(keyHeight).background(if (accent) Color(0xFF352752) else Color(0xFF202B40), RoundedCornerShape(6.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Text(label, color = if (accent) NeonCyan else Color.White, fontSize = (keyHeight.value * if (label.length > 1) 0.27f else 0.38f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
