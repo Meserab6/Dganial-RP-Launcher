@@ -1325,7 +1325,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             shape = RoundedCornerShape(7.dp),
                             colors = CardDefaults.cardColors(
-                                containerColor = if (item.second == (sectionPanel ?: page)) Color(0xFF38205B) else Color(0xA8171D2B)
+                                containerColor = if (item.second == (sectionPanel ?: page)) { if (LightAppearanceEnabled) Color(0xFFE7DDFB) else Color(0xFF38205B) } else { if (LightAppearanceEnabled) Color(0xF2FFFFFF) else Color(0xA8171D2B) }
                             ),
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
@@ -1335,7 +1335,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Text(
                                     item.first,
-                                    color = if (item.second == (sectionPanel ?: page)) UiTextPrimary else Color(0xFFB8BFCA),
+                                    color = if (item.second == (sectionPanel ?: page)) { if (LightAppearanceEnabled) Color(0xFF3B236E) else UiTextPrimary } else { if (LightAppearanceEnabled) Color(0xFF263247) else Color(0xFFB8BFCA) },
                                     fontSize = 8.sp,
                                     maxLines = 1,
                                     softWrap = false,
@@ -1431,7 +1431,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                             Text("В РАЗРАБОТКЕ", color = UiTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Black)
                             Text(
                                 "Сервер и игровой клиент пока не подключены.",
-                                color = if (LightAppearanceEnabled) Color(0xFF344054) else Color(0xFFD0D5DE),
+                                color = if (LightAppearanceEnabled) Color(0xFF263247) else Color(0xFFD0D5DE),
                                 fontSize = 10.sp,
                                 lineHeight = 13.sp
                             )
@@ -1484,8 +1484,8 @@ private fun LauncherSectionBottomSheet(
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.98f).widthIn(max = 920.dp)
                     .heightIn(max = screenHeight * 0.82f)
-                    .background(Color(0xF00C111E), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-                    .border(1.dp, Color(0x665C5C9B), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                    .background(if (LightAppearanceEnabled) Color(0xFFFAFBFF) else Color(0xF00C111E), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                    .border(1.dp, if (LightAppearanceEnabled) Color(0xFFD3D9E5) else Color(0x665C5C9B), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
                     .padding(horizontal = 10.dp, vertical = 8.dp)
             ) {
                 Box(Modifier.align(Alignment.CenterHorizontally).width(42.dp).height(4.dp).background(Color(0xFF65708A), RoundedCornerShape(50.dp)))
@@ -1521,8 +1521,8 @@ private fun ProjectBottomSheet(visible: Boolean, onDismiss: () -> Unit) {
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.98f).widthIn(max = 920.dp)
                     .heightIn(max = screenHeight * 0.76f)
-                    .background(Color(0xF00C111E), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-                    .border(1.dp, Color(0x665C5C9B), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                    .background(if (LightAppearanceEnabled) Color(0xFFFAFBFF) else Color(0xF00C111E), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                    .border(1.dp, if (LightAppearanceEnabled) Color(0xFFD3D9E5) else Color(0x665C5C9B), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
                     .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -1539,7 +1539,7 @@ private fun ProjectBottomSheet(visible: Boolean, onDismiss: () -> Unit) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("О ПРОЕКТЕ", color = UiAccentText, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
                             Text("СВОЙ МИР. СВОИ ПРАВИЛА.", color = UiTextPrimary, fontSize = 18.sp, lineHeight = 21.sp, fontWeight = FontWeight.Black)
-                            Text("Dganial RP — проект мобильной ролевой игры. Мы готовим собственный игровой мир, в котором развитие персонажа и решения игрока станут основой истории.", color = if (LightAppearanceEnabled) Color(0xFF334155) else Color(0xFFD8DDE4), fontSize = 11.sp, lineHeight = 15.sp)
+                            Text("Dganial RP — проект мобильной ролевой игры. Мы готовим собственный игровой мир, в котором развитие персонажа и решения игрока станут основой истории.", color = if (LightAppearanceEnabled) Color(0xFF263247) else Color(0xFFD8DDE4), fontSize = 11.sp, lineHeight = 15.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 InfoChip("КАРТА", "LARGE")
                                 InfoChip("ГРАФИКА", "BALANCED")
@@ -1590,9 +1590,10 @@ private fun SocialLinkButton(label: String) {
         modifier = Modifier.height(32.dp),
         contentPadding = PaddingValues(horizontal = 9.dp, vertical = 0.dp),
         shape = RoundedCornerShape(8.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF6677FF))
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (LightAppearanceEnabled) Color(0xFF6670A8) else Color(0xFF6677FF)),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (LightAppearanceEnabled) Color(0xFF293B67) else Color(0xFFB8C6FF), disabledContentColor = if (LightAppearanceEnabled) Color(0xFF293B67) else Color(0xFFB8C6FF))
     ) {
-        Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp)
+        Text(label, color = if (LightAppearanceEnabled) Color(0xFF293B67) else Color(0xFFB8C6FF), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp)
     }
 }
 
@@ -1795,7 +1796,7 @@ private fun FullPageScreen(
         return
     }
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().background(Color(0x55060815)))
+        Box(Modifier.fillMaxSize().background(if (LightAppearanceEnabled) Color.Transparent else Color(0x55060815)))
         Column(Modifier.fillMaxSize().padding(horizontal = 25.dp, vertical = 13.dp).verticalScroll(pageScrollState)) {
             if (showNavigation) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1827,7 +1828,7 @@ private fun FullPageScreen(
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         shape = RoundedCornerShape(7.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = if (item.second == page) Color(0xFF38205B) else Color(0xA8171D2B)
+                            containerColor = if (item.second == page) { if (LightAppearanceEnabled) Color(0xFFE7DDFB) else Color(0xFF38205B) } else { if (LightAppearanceEnabled) Color(0xF2FFFFFF) else Color(0xA8171D2B) }
                         ),
                         border = androidx.compose.foundation.BorderStroke(
                             1.dp,
@@ -1835,7 +1836,7 @@ private fun FullPageScreen(
                         )
                     ) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(item.first, color = if (item.second == page) UiTextPrimary else Color(0xFFB8BFCA),
+                            Text(item.first, color = if (item.second == page) { if (LightAppearanceEnabled) Color(0xFF3B236E) else UiTextPrimary } else { if (LightAppearanceEnabled) Color(0xFF263247) else Color(0xFFB8BFCA) },
                                 fontSize = 8.sp, maxLines = 1, softWrap = false,
                                 fontWeight = if (item.second == page) FontWeight.Black else FontWeight.Medium)
                         }
@@ -1900,10 +1901,10 @@ private fun FullPageScreen(
                                 }
                             }
                             OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth(), border = androidx.compose.foundation.BorderStroke(1.dp, NeonPurple)) {
-                                Text("ВЫЙТИ ИЗ АККАУНТА", color = UiTextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text("ВЫЙТИ ИЗ АККАУНТА", color = if (LightAppearanceEnabled) Color(0xFF3B236E) else UiTextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
                             OutlinedButton(onClick = { showDeleteConfirm = true }, modifier = Modifier.fillMaxWidth(), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF6688))) {
-                                Text("УДАЛИТЬ АККАУНТ", color = Color(0xFFFF8AA4), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text("УДАЛИТЬ АККАУНТ", color = if (LightAppearanceEnabled) Color(0xFFB42345) else Color(0xFFFF8AA4), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -1934,7 +1935,7 @@ private fun FullPageScreen(
                                             lightTheme = light
                                             settingsPrefs.edit().putBoolean("light_theme", light).apply()
                                         }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(8.dp),
-                                            colors = CardDefaults.cardColors(containerColor = if (selected) NeonPurple.copy(alpha = 0.35f) else Color(0x661A2030)),
+                                            colors = CardDefaults.cardColors(containerColor = if (selected) { if (LightAppearanceEnabled) Color(0xFFE7DDFB) else NeonPurple.copy(alpha = 0.35f) } else { if (LightAppearanceEnabled) Color(0xFFF0F3F9) else Color(0x661A2030) }),
                                             border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) NeonCyan else UiTextPrimary.copy(alpha = 0.16f))) {
                                             Box(Modifier.fillMaxWidth().padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
                                                 Text(label, color = UiTextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -2265,7 +2266,7 @@ private fun FullPageScreen(
                         "Добавлены навигация по разделам, карточка статуса проекта и быстрый переход к игровому экрану.",
                         "В лаунчере отображаются основные параметры задумки и текущая стадия разработки — предальфа."
                     )
-                    val newsAccents = listOf(NeonPurple, NeonCyan, NeonBlue)
+                    val newsAccents = listOf(NeonPurple, if (LightAppearanceEnabled) Color(0xFF006B80) else NeonCyan, if (LightAppearanceEnabled) Color(0xFF4652B8) else NeonBlue)
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
