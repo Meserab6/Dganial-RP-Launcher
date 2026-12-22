@@ -1780,7 +1780,7 @@ private fun FullPageScreen(
         "about" -> "О ПРОЕКТЕ"
         "news" -> "НОВОСТИ"
         "account" -> "МОЙ АККАУНТ"
-        "play" -> "ЗАГРУЗКА ИГРЫ"
+        "play" -> "ВЫБОР ПЕРСОНАЖА"
         "settings" -> "НАСТРОЙКИ"
         "settings_appearance" -> "ВНЕШНИЙ ВИД"
         "settings_notifications" -> "УВЕДОМЛЕНИЯ"
@@ -1830,24 +1830,137 @@ private fun FullPageScreen(
     var showDiagnostics by remember { mutableStateOf(false) }
     var cleanupMessage by remember { mutableStateOf("") }
     if (page == "play") {
-        Box(
-            Modifier.fillMaxSize().background(Color(0xFF080B18))
-        ) {
-            TextButton(
-                onClick = { onPage("home") },
-                modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
-            ) {
-                Text("← НАЗАД", color = UiTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        val characterContext = LocalContext.current
+        val characterPrefs = remember { characterContext.getSharedPreferences("dganial_characters", Context.MODE_PRIVATE) }
+        val characterKey = "slots_$username"
+        val slots = remember(username) {
+            val saved = runCatching { org.json.JSONArray(characterPrefs.getString(characterKey, "[]") ?: "[]") }.getOrElse { org.json.JSONArray() }
+            mutableStateListOf<String?>().apply {
+                repeat(3) { index -> add(if (index < saved.length() && !saved.isNull(index)) saved.optString(index) else null) }
             }
-            Text(
-                "Скачивание пока недоступно",
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = 24.dp),
-                color = UiTextPrimary,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            )
+        }
+        var creatingSlot by remember { mutableIntStateOf(-1) }
+        var firstName by remember { mutableStateOf("") }
+        var lastName by remember { mutableStateOf("") }
+        var gender by remember { mutableStateOf("Мужской") }
+        var formError by remember { mutableStateOf("") }
+        var selectedCharacter by remember { mutableIntStateOf(-1) }
+        fun persistSlots() {
+            val json = org.json.JSONArray()
+            slots.forEach { value -> if (value == null) json.put(org.json.JSONObject.NULL) else json.put(value) }
+            characterPrefs.edit().putString(characterKey, json.toString()).apply()
+        }
+        Box(Modifier.fillMaxSize().background(Color(0xFF080B18))) {
+            Column(
+                Modifier.fillMaxSize().padding(horizontal = pageHorizontalPadding, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { onPage("home") }) {
+                        Text("← НАЗАД", color = UiTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text("3 СЛОТА ПЕРСОНАЖЕЙ", color = UiAccentText, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                }
+                Text("Выбери свою историю", color = UiTextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                Text("Создай до трёх персонажей. Данные сохраняются в профиле аккаунта.", color = TextMuted, fontSize = 11.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    repeat(3) { index ->
+                        val character = slots[index]
+                        Card(
+                            onClick = {
+                                if (character == null) {
+                                    creatingSlot = index
+                                    firstName = ""
+                                    lastName = ""
+                                    gender = "Мужской"
+                                    formError = ""
+                                } else selectedCharacter = index
+                            },
+                            modifier = Modifier.weight(1f).heightIn(min = 132.dp),
+                            shape = RoundedCornerShape(13.dp),
+                            colors = CardDefaults.cardColors(containerColor = if (character == null) Color(0xCC151B2B) else Color(0xE91B2440)),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, if (character == null) Color(0x665C6A8A) else NeonPurple.copy(alpha = 0.8f))
+                        ) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                if (character == null) {
+                                    Text("+", color = NeonCyan, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Light)
+                                    Text("СОЗДАТЬ", color = UiTextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                                    Text("Слот ${index + 1}", color = TextMuted, fontSize = 9.sp)
+                                } else {
+                                    Text("◆", color = NeonCyan, fontSize = 24.sp)
+                                    Text(character.replace("_", "\\n"), color = UiTextPrimary, fontSize = 10.sp, lineHeight = 13.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, maxLines = 2)
+                                    Text("УРОВЕНЬ 1", color = UiAccentText, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                    Text("0 минут", color = TextMuted, fontSize = 8.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+                if (selectedCharacter >= 0 && slots[selectedCharacter] != null) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xCC151B2B)),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, NeonPurple.copy(alpha = 0.55f))
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Text(slots[selectedCharacter] ?: "", color = UiTextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Black)
+                            Text("ПОЛ: ${characterPrefs.getString("gender_${username}_$selectedCharacter", "Не указан")}", color = TextMuted, fontSize = 10.sp)
+                            Text("УРОВЕНЬ: 1     ВРЕМЯ В ИГРЕ: 0 МИНУТ", color = UiAccentText, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("Фракция: пока нет данных", color = TextMuted, fontSize = 10.sp)
+                            Text("Недвижимость: пока нет данных", color = TextMuted, fontSize = 10.sp)
+                            Text("Транспорт: пока нет данных", color = TextMuted, fontSize = 10.sp)
+                            Button(onClick = { selectedCharacter = -1 }, modifier = Modifier.fillMaxWidth()) { Text("ЗАКРЫТЬ") }
+                        }
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Text("Уровень, игровое время, фракция, транспорт и недвижимость подготовлены как отдельные поля для будущей синхронизации с сервером.", color = TextMuted, fontSize = 9.sp, lineHeight = 13.sp)
+            }
+            if (creatingSlot >= 0) {
+                AlertDialog(
+                    onDismissRequest = { creatingSlot = -1 },
+                    title = { Text("Создание персонажа") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Text("Слот ${creatingSlot + 1} · введи имя и фамилию латиницей.", fontSize = 11.sp, color = TextMuted)
+                            OutlinedTextField(value = firstName, onValueChange = { firstName = it.filter { ch -> ch.isLetter() && ch.code < 128 }.take(20); formError = "" }, label = { Text("Имя") }, singleLine = true)
+                            OutlinedTextField(value = lastName, onValueChange = { lastName = it.filter { ch -> ch.isLetter() && ch.code < 128 }.take(20); formError = "" }, label = { Text("Фамилия") }, singleLine = true)
+                            Text("Пол", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.weight(1f).clickable { gender = "Мужской" }, verticalAlignment = Alignment.CenterVertically) {
+                                    RadioButton(selected = gender == "Мужской", onClick = { gender = "Мужской" })
+                                    Text("Мужской", fontSize = 11.sp)
+                                }
+                                Row(Modifier.weight(1f).clickable { gender = "Женский" }, verticalAlignment = Alignment.CenterVertically) {
+                                    RadioButton(selected = gender == "Женский", onClick = { gender = "Женский" })
+                                    Text("Женский", fontSize = 11.sp)
+                                }
+                            }
+                            if (formError.isNotBlank()) Text(formError, color = Color(0xFFFF788B), fontSize = 10.sp)
+                        }
+                    },
+                    confirmButton = {
+                        Button(onClick = {
+                            val valid = Regex("[A-Za-z]{2,20}")
+                            if (!valid.matches(firstName) || !valid.matches(lastName)) {
+                                formError = "Имя и фамилия: 2–20 английских букв."
+                            } else {
+                                slots[creatingSlot] = "${firstName}_${lastName}"
+                                characterPrefs.edit().putString("gender_${username}_$creatingSlot", gender).apply()
+                                persistSlots()
+                                selectedCharacter = creatingSlot
+                                creatingSlot = -1
+                            }
+                        }) { Text("СОЗДАТЬ") }
+                    },
+                    dismissButton = { TextButton(onClick = { creatingSlot = -1 }) { Text("ОТМЕНА") } }
+                )
+            }
         }
         return
     }
