@@ -715,7 +715,7 @@ private fun LoginScreen(
                             DganialInputField(
                                 value = username, onValueChange = { onUsernameChange(it); localRegisterError = "" },
                                 label = "Никнейм", placeholder = "Например, Nick_Name",
-                                customKeyboard = customKeyboard, password = false,
+                                customKeyboard = true, password = false,
                                 keyboardType = KeyboardType.Ascii,
                                 onKeyboardShown = {
                                     authScope.launch {
@@ -1989,19 +1989,37 @@ private fun FullPageScreen(
                     onDismissRequest = { creatingSlot = -1 },
                     title = { Text("Создание персонажа") },
                     text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Column(
+                            Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
                             Text("Слот ${creatingSlot + 1} · введи имя и фамилию латиницей.", fontSize = 11.sp, color = TextMuted)
-                            OutlinedTextField(value = firstName, onValueChange = { firstName = it.filter { ch -> ch.isLetter() && ch.code < 128 }.take(20); formError = "" }, label = { Text("Имя") }, singleLine = true)
-                            OutlinedTextField(value = lastName, onValueChange = { lastName = it.filter { ch -> ch.isLetter() && ch.code < 128 }.take(20); formError = "" }, label = { Text("Фамилия") }, singleLine = true)
-                            Text("Пол", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Row(Modifier.weight(1f).clickable { gender = "Мужской" }, verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(selected = gender == "Мужской", onClick = { gender = "Мужской" })
-                                    Text("Мужской", fontSize = 11.sp)
-                                }
-                                Row(Modifier.weight(1f).clickable { gender = "Женский" }, verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(selected = gender == "Женский", onClick = { gender = "Женский" })
-                                    Text("Женский", fontSize = 11.sp)
+                            OutlinedTextField(
+                                value = firstName,
+                                onValueChange = { firstName = it.filter { ch -> ch.isLetter() && ch.code < 128 }.take(20); formError = "" },
+                                label = { Text("Имя") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = lastName,
+                                onValueChange = { lastName = it.filter { ch -> ch.isLetter() && ch.code < 128 }.take(20); formError = "" },
+                                label = { Text("Фамилия") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                            )
+                            Text("ПОЛ ПЕРСОНАЖА", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = UiAccentText)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("Мужской" to "♂", "Женский" to "♀").forEach { option ->
+                                    val chosen = gender == option.first
+                                    Button(
+                                        onClick = { gender = option.first },
+                                        modifier = Modifier.weight(1f).height(48.dp),
+                                        shape = RoundedCornerShape(10.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = if (chosen) NeonPurple else PanelSurface,
+                                            contentColor = UiTextPrimary
+                                        ),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, if (chosen) NeonCyan else Color(0xFF5966A8))
+                                    ) {
+                                        Text("${option.second}  ${option.first}", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
                             if (formError.isNotBlank()) Text(formError, color = Color(0xFFFF788B), fontSize = 10.sp)
