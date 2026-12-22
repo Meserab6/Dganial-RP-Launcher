@@ -1195,6 +1195,12 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
 @Composable
 private fun MainScreen(username: String, page: String, customKeyboard: Boolean, appVersion: String, onCustomKeyboardChange: (Boolean) -> Unit, avatarUri: String?, accountCount: Int, onPickAvatar: () -> Unit, onChangePassword: (String, String) -> String, onDeleteAccount: () -> Unit, onPage: (String) -> Unit, onLogout: () -> Unit, availableUpdate: Long?, updateCheckCompleted: Boolean, updateCheckError: String, updateDownloadBusy: Boolean, updateDownloadMessage: String, onInstallUpdate: () -> Unit) {
     var sectionPanel by remember { mutableStateOf<String?>(null) }
+    val homeConfiguration = LocalConfiguration.current
+    val homeWidthDp = homeConfiguration.screenWidthDp
+    val homeHeightDp = homeConfiguration.screenHeightDp
+    // Landscape phones are often wide in dp but short; account for both axes.
+    val compactDevice = homeWidthDp < 900 || homeHeightDp < 500
+    val narrowDevice = homeWidthDp < 700
     val appearanceContext = LocalContext.current
     val appearancePrefs = remember { appearanceContext.getSharedPreferences("dganial_settings", Context.MODE_PRIVATE) }
     applyAccentPalette(appearancePrefs.getInt("accent_color", 0))
@@ -1229,19 +1235,22 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
             FullPageScreen(animatedPage, username, avatarUri, accountCount, customKeyboard, appVersion, onCustomKeyboardChange, onPickAvatar, onChangePassword, onDeleteAccount, onPage, onLogout, availableUpdate = availableUpdate, updateCheckCompleted = updateCheckCompleted, updateCheckError = updateCheckError, updateDownloadBusy = updateDownloadBusy, updateDownloadMessage = updateDownloadMessage, onInstallUpdate = onInstallUpdate)
         } else {
             Column(
-                Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
+                Modifier.fillMaxSize().padding(
+                    horizontal = if (compactDevice) 12.dp else 22.dp,
+                    vertical = if (compactDevice) 5.dp else 10.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(if (compactDevice) 5.dp else 9.dp)
             ) {
                 Row(
-                    Modifier.fillMaxWidth().height(46.dp),
+                    Modifier.fillMaxWidth().height(if (compactDevice) 38.dp else 46.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(
                             "DGANIAL",
                             color = UiTextPrimary,
-                            fontSize = 18.sp,
-                            lineHeight = 19.sp,
+                            fontSize = if (compactDevice) 16.sp else 18.sp,
+                            lineHeight = if (compactDevice) 17.sp else 19.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = 2.5.sp,
                             maxLines = 1,
@@ -1250,8 +1259,8 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                         Text(
                             "ROLE PLAY",
                             color = if (LightAppearanceEnabled) Color(0xFF5941A8) else Color(0xFFB5A0FF),
-                            fontSize = 10.sp,
-                            lineHeight = 12.sp,
+                            fontSize = if (compactDevice) 8.sp else 10.sp,
+                            lineHeight = if (compactDevice) 10.sp else 12.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 2.sp,
                             maxLines = 1,
@@ -1266,13 +1275,13 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x665E6D9A))
                     ) {
                         Row(
-                            Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            Modifier.padding(horizontal = if (compactDevice) 7.dp else 10.dp, vertical = if (compactDevice) 4.dp else 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            ProfileAvatar(username, avatarUri, 29.dp)
+                            ProfileAvatar(username, avatarUri, if (compactDevice) 24.dp else 29.dp)
                             Column(
-                                modifier = Modifier.widthIn(max = 108.dp).height(29.dp),
+                                modifier = Modifier.widthIn(max = if (compactDevice) 82.dp else 108.dp).height(if (compactDevice) 25.dp else 29.dp),
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 Text(
@@ -1302,8 +1311,9 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                 }
 
                 Row(
-                    Modifier.fillMaxWidth().height(32.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    Modifier.fillMaxWidth().height(if (compactDevice) 25.dp else 32.dp)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(if (compactDevice) 4.dp else 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("СОЦСЕТИ", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
@@ -1325,8 +1335,8 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                     "НАСТРОЙКИ" to "settings"
                 )
                 Row(
-                    Modifier.fillMaxWidth().height(34.dp),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    Modifier.fillMaxWidth().height(if (compactDevice) 36.dp else 34.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (compactDevice) 4.dp else 5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     navItems.forEach { item ->
@@ -1363,7 +1373,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                     horizontalArrangement = Arrangement.spacedBy(13.dp)
                 ) {
                     Column(
-                        Modifier.weight(1f).fillMaxHeight().padding(end = 4.dp),
+                        Modifier.weight(1f).fillMaxHeight().padding(end = if (compactDevice) 0.dp else 4.dp),
                         verticalArrangement = Arrangement.Center
                     ) {
                         Row(
@@ -1374,25 +1384,25 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                             Text(
                                 "МОБИЛЬНЫЙ ROLE PLAY",
                                 color = if (LightAppearanceEnabled) Color(0xFF5941A8) else Color(0xFFB7A1FF),
-                                fontSize = 10.sp,
+                                fontSize = if (compactDevice) 8.sp else 10.sp,
                                 fontWeight = FontWeight.Black,
-                                letterSpacing = 1.7.sp
+                                letterSpacing = if (compactDevice) 1.sp else 1.7.sp
                             )
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(
                             "ТВОЙ ГОРОД.",
                             color = UiTextPrimary,
-                            fontSize = 28.sp,
-                            lineHeight = 30.sp,
+                            fontSize = if (narrowDevice) 21.sp else if (compactDevice) 24.sp else 28.sp,
+                            lineHeight = if (narrowDevice) 23.sp else if (compactDevice) 26.sp else 30.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = 0.2.sp
                         )
                         Text(
                             "ТВОИ ПРАВИЛА.",
                             color = UiTextPrimary,
-                            fontSize = 24.sp,
-                            lineHeight = 27.sp,
+                            fontSize = if (narrowDevice) 19.sp else if (compactDevice) 21.sp else 24.sp,
+                            lineHeight = if (narrowDevice) 21.sp else if (compactDevice) 23.sp else 27.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = 0.1.sp
                         )
@@ -1404,10 +1414,10 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                             lineHeight = 13.sp,
                             maxLines = 2
                         )
-                        Spacer(Modifier.height(13.dp))
+                        Spacer(Modifier.height(if (compactDevice) 6.dp else 13.dp))
                         Button(
                             onClick = { onPage("play") },
-                            modifier = Modifier.width(174.dp).height(41.dp),
+                            modifier = Modifier.width(if (compactDevice) 154.dp else 174.dp).height(if (compactDevice) 36.dp else 41.dp),
                             shape = RoundedCornerShape(7.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7446D8)),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 5.dp)
@@ -1421,15 +1431,15 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                     }
 
                     Card(
-                        modifier = Modifier.width(174.dp),
+                        modifier = Modifier.width(if (compactDevice) 148.dp else 174.dp),
                         shape = RoundedCornerShape(13.dp),
                         colors = CardDefaults.cardColors(containerColor = PanelSurface),
                         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x665C5C9B)),
                         elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
                     ) {
                         Column(
-                            Modifier.fillMaxWidth().padding(13.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            Modifier.fillMaxWidth().padding(if (compactDevice) 9.dp else 13.dp),
+                            verticalArrangement = Arrangement.spacedBy(if (compactDevice) 5.dp else 8.dp)
                         ) {
                             Text("СТАТУС ПРОЕКТА", color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1786,12 +1796,14 @@ private fun FullPageScreen(
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     // In landscape mode, compact phones can still have limited dp width.
     // Switch stacked layouts before cards and labels become cramped.
-    val compactWidth = screenWidthDp < 720
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp
+    // A phone in landscape can exceed 720dp width while still having little vertical room.
+    val compactWidth = screenWidthDp < 900 || screenHeightDp < 500
     val pageHorizontalPadding = when {
         screenWidthDp < 360 -> 10.dp
         screenWidthDp < 600 -> 14.dp
-        screenWidthDp < 840 -> 20.dp
-        else -> 28.dp
+        screenWidthDp < 840 -> 14.dp
+        else -> 24.dp
     }
     val settingsContext = LocalContext.current
     val settingsPrefs = remember { settingsContext.getSharedPreferences("dganial_settings", Context.MODE_PRIVATE) }
