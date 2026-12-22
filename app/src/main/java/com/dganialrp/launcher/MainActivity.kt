@@ -185,8 +185,12 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     var error by remember { mutableStateOf("") }
     var authBusy by remember { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf("home") }
-    var customKeyboard by remember { mutableStateOf(prefs.getBoolean("custom_keyboard", true)) }
-    fun setCustomKeyboard(enabled: Boolean) { customKeyboard = enabled; prefs.edit().putBoolean("custom_keyboard", enabled).apply() }
+    var customKeyboard by remember { mutableStateOf(true) }
+    // Dganial Keyboard is the launcher-wide default; never restore a disabled state.
+    fun setCustomKeyboard(@Suppress("UNUSED_PARAMETER") enabled: Boolean) {
+        customKeyboard = true
+        prefs.edit().putBoolean("custom_keyboard", true).apply()
+    }
     val context = LocalContext.current
     val launcherScope = rememberCoroutineScope()
     val installedPackageInfo = remember {
@@ -923,11 +927,12 @@ private fun GameBackdrop() {
 @Composable
 private fun DganialInputField(
     value: String, onValueChange: (String) -> Unit, label: String,
-    customKeyboard: Boolean, password: Boolean, placeholder: String = "",
+    @Suppress("UNUSED_PARAMETER") customKeyboard: Boolean = true, password: Boolean, placeholder: String = "",
     keyboardType: KeyboardType = if (password) KeyboardType.Password else KeyboardType.Text,
     visible: Boolean = false, onToggleVisibility: (() -> Unit)? = null,
     onKeyboardShown: (() -> Unit)? = null
 ) {
+    val useDganialKeyboard = true
     var fieldValue by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value)) }
     var textLayoutResult by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
     var focused by remember { mutableStateOf(false) }
@@ -946,11 +951,11 @@ private fun DganialInputField(
     val fieldScope = rememberCoroutineScope()
     val fieldInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val fieldPressed by fieldInteraction.collectIsPressedAsState()
-    LaunchedEffect(fieldPressed, focused, customKeyboard) {
-        if (fieldPressed && focused && customKeyboard) keyboardVisible = true
+    LaunchedEffect(fieldPressed, focused, useDganialKeyboard) {
+        if (fieldPressed && focused && useDganialKeyboard) keyboardVisible = true
     }
-    LaunchedEffect(keyboardVisible, customKeyboard) {
-        if (keyboardVisible && customKeyboard) {
+    LaunchedEffect(keyboardVisible, useDganialKeyboard) {
+        if (keyboardVisible && useDganialKeyboard) {
             kotlinx.coroutines.delay(180)
             bringIntoViewRequester.bringIntoView()
             onKeyboardShown?.invoke()
@@ -1006,20 +1011,20 @@ private fun DganialInputField(
                 onValueChange = { fieldValue = it; onValueChange(it.text) },
                 // A read-only focused field keeps the caret/selection but prevents
                 // Android IME from opening alongside the in-app keyboard.
-                readOnly = customKeyboard,
+                readOnly = useDganialKeyboard,
                 singleLine = true,
                 textStyle = androidx.compose.ui.text.TextStyle(color = UiTextPrimary, fontSize = 14.sp),
-                keyboardOptions = KeyboardOptions(keyboardType = keyboardType, showKeyboardOnFocus = !customKeyboard),
+                keyboardOptions = KeyboardOptions(keyboardType = keyboardType, showKeyboardOnFocus = !useDganialKeyboard),
                 visualTransformation = if (password && !visible) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
                 // Draw our own cursor for the custom keyboard; the system caret can disappear on read-only fields.
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(if (customKeyboard) Color.Transparent else NeonCyan),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(if (useDganialKeyboard) Color.Transparent else NeonCyan),
                 onTextLayout = { textLayoutResult = it },
                 interactionSource = fieldInteraction,
                 modifier = Modifier.weight(1f)
                     .bringIntoViewRequester(bringIntoViewRequester)
                     .onFocusChanged {
                         focused = it.isFocused
-                        if (it.isFocused && customKeyboard) keyboardVisible = true
+                        if (it.isFocused && useDganialKeyboard) keyboardVisible = true
                         if (!it.isFocused) keyboardVisible = false
                     },
                 decorationBox = { innerTextField ->
@@ -1028,7 +1033,7 @@ private fun DganialInputField(
                             Text(placeholder, color = TextMuted, fontSize = 13.sp)
                         }
                         innerTextField()
-                        if (customKeyboard && focused && keyboardVisible) {
+                        if (useDganialKeyboard && focused && keyboardVisible) {
                             Canvas(Modifier.matchParentSize()) {
                                 val layout = textLayoutResult
                                 if (layout != null) {
@@ -1052,7 +1057,7 @@ private fun DganialInputField(
                 }
             }
         }
-        if (customKeyboard && keyboardVisible) {
+        if (useDganialKeyboard && keyboardVisible) {
             val popupBottomPaddingPx = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.roundToPx() }
             val rows = if (symbols) listOf("1234567890", "@#$%&*-+()", "/:;!?.,'") else if (russian)
                 listOf("йцукенгшщзх", "фывапролджэ", "ячсмитьбю")
@@ -1994,15 +1999,17 @@ private fun FullPageScreen(
                             verticalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
                             Text("Слот ${creatingSlot + 1} · введи имя и фамилию латиницей.", fontSize = 11.sp, color = TextMuted)
-                            OutlinedTextField(
+                            DganialInputField(
                                 value = firstName,
                                 onValueChange = { firstName = it.filter { ch -> ch.isLetter() && ch.code < 128 }.take(20); formError = "" },
-                                label = { Text("Имя") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                                label = "Имя", customKeyboard = true, password = false,
+                                keyboardType = KeyboardType.Ascii
                             )
-                            OutlinedTextField(
+                            DganialInputField(
                                 value = lastName,
                                 onValueChange = { lastName = it.filter { ch -> ch.isLetter() && ch.code < 128 }.take(20); formError = "" },
-                                label = { Text("Фамилия") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                                label = "Фамилия", customKeyboard = true, password = false,
+                                keyboardType = KeyboardType.Ascii
                             )
                             Text("ПОЛ ПЕРСОНАЖА", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = UiAccentText)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2434,13 +2441,9 @@ private fun FullPageScreen(
                         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("КЛАВИАТУРА", color = UiAccentText, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(if (customKeyboard) "DGANIAL KEYBOARD" else "КЛАВИАТУРА ТЕЛЕФОНА", color = UiTextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                        Text("Работает только внутри лаунчера. В других приложениях останется клавиатура телефона.", color = TextMuted, fontSize = 9.sp, lineHeight = 12.sp)
-                                    }
-                                    Switch(checked = customKeyboard, onCheckedChange = onCustomKeyboardChange,
-                                        colors = SwitchDefaults.colors(checkedThumbColor = NeonCyan, checkedTrackColor = NeonPurple))
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("DGANIAL KEYBOARD · ВСЕГДА ВКЛЮЧЕНА", color = UiTextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text("Используется во всех текстовых полях лаунчера. В других приложениях Android остаётся твоя системная клавиатура.", color = TextMuted, fontSize = 9.sp, lineHeight = 12.sp)
                                 }
                                 Divider(color = UiTextPrimary.copy(alpha = 0.10f))
 
