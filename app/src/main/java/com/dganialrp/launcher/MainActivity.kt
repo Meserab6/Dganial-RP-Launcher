@@ -799,27 +799,49 @@ private fun DganialInputField(
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        OutlinedTextField(
-            value = fieldValue, onValueChange = { fieldValue = it; onValueChange(it.text) },
-            readOnly = customKeyboard, label = { Text(label) },
-            placeholder = if (placeholder.isNotEmpty()) ({ Text(placeholder) }) else null,
-            singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            visualTransformation = if (password && !visible) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-            trailingIcon = if (onToggleVisibility != null) ({
+        Text(label, color = if (focused) NeonCyan else TextMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+        Row(
+            Modifier.fillMaxWidth()
+                .height(52.dp)
+                .border(
+                    androidx.compose.foundation.BorderStroke(1.dp, if (focused) NeonCyan else Color(0xFF5966A8)),
+                    RoundedCornerShape(8.dp)
+                )
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            androidx.compose.foundation.text.BasicTextField(
+                value = fieldValue,
+                onValueChange = { fieldValue = it; onValueChange(it.text) },
+                readOnly = customKeyboard,
+                singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 14.sp),
+                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                visualTransformation = if (password && !visible) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(NeonCyan),
+                interactionSource = fieldInteraction,
+                modifier = Modifier.weight(1f)
+                    .bringIntoViewRequester(bringIntoViewRequester)
+                    .onFocusChanged {
+                        focused = it.isFocused
+                        if (it.isFocused && customKeyboard) keyboardVisible = true
+                        if (!it.isFocused) keyboardVisible = false
+                    },
+                decorationBox = { innerTextField ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (fieldValue.text.isEmpty() && placeholder.isNotEmpty()) {
+                            Text(placeholder, color = TextMuted, fontSize = 13.sp)
+                        }
+                        innerTextField()
+                    }
+                }
+            )
+            if (onToggleVisibility != null) {
                 TextButton(onClick = onToggleVisibility, contentPadding = PaddingValues(0.dp)) {
                     Text(if (visible) "СКРЫТЬ" else "ПОКАЗАТЬ", color = NeonCyan, fontSize = 9.sp)
                 }
-            }) else null,
-            interactionSource = fieldInteraction,
-            modifier = Modifier.fillMaxWidth()
-                .bringIntoViewRequester(bringIntoViewRequester)
-                .onFocusChanged {
-                    focused = it.isFocused
-                    if (it.isFocused && customKeyboard) keyboardVisible = true
-                    if (!it.isFocused) keyboardVisible = false
-                },
-            colors = neonFieldColors()
-        )
+            }
+        }
         if (customKeyboard && keyboardVisible) {
             val popupBottomPaddingPx = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.roundToPx() }
             val rows = if (symbols) listOf("1234567890", "@#$%&*-+()", "/:;!?.,'") else if (russian)
