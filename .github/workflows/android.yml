@@ -55,6 +55,7 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      # Release builds use the persistent key stored in repository Actions secrets.
       - name: Prepare persistent signing key
         id: signing
         env:
