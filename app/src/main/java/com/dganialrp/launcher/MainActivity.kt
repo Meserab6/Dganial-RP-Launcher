@@ -1200,7 +1200,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
     val homeWidthDp = homeConfiguration.screenWidthDp
     val homeHeightDp = homeConfiguration.screenHeightDp
     // Landscape phones are often wide in dp but short; account for both axes.
-    val compactDevice = homeWidthDp < 900 || homeHeightDp < 500
+    val compactDevice = homeWidthDp < 900 && homeHeightDp < 500
     val narrowDevice = homeWidthDp < 700
     val appearanceContext = LocalContext.current
     val appearancePrefs = remember { appearanceContext.getSharedPreferences("dganial_settings", Context.MODE_PRIVATE) }
@@ -1502,7 +1502,7 @@ private fun LauncherSectionBottomSheet(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // Keep the launcher navigation row visible above the phone sheet.
             // Tablet sizing and placement stay exactly as in the expanded layout.
-            val compactSheet = maxWidth < 900.dp || maxHeight < 500.dp
+            val compactSheet = maxWidth < 900.dp && maxHeight < 500.dp
             val phoneTopInset = 124.dp
             val sheetMaxHeight = if (compactSheet) (maxHeight - phoneTopInset).coerceAtLeast(160.dp) else maxHeight * 0.82f
             val sheetTopInset = if (compactSheet) phoneTopInset else 140.dp
