@@ -1,7 +1,11 @@
 package com.dganialrp.launcher
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
+import android.os.Build
+import org.json.JSONObject
+import kotlinx.coroutines.delay
 import android.graphics.BitmapFactory
 import java.net.URL
 import java.io.File
@@ -153,6 +157,39 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     fun setCustomKeyboard(enabled: Boolean) { customKeyboard = enabled; prefs.edit().putBoolean("custom_keyboard", enabled).apply() }
     val context = LocalContext.current
     val launcherScope = rememberCoroutineScope()
+    var availableLauncherUpdate by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            availableLauncherUpdate = withContext(Dispatchers.IO) {
+                try {
+                    val connection = (URL("https://api.github.com/repos/Meserab6/Dganial-RP-Launcher/releases/latest").openConnection() as java.net.HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = 7000
+                        readTimeout = 7000
+                        setRequestProperty("Accept", "application/vnd.github+json")
+                        setRequestProperty("User-Agent", "Dganial-RP-Launcher")
+                        useCaches = false
+                    }
+                    try {
+                        val release = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                        val latestBuild = release.optString("tag_name").removePrefix("launcher-").toLongOrNull()
+                        val installedBuild = if (Build.VERSION.SDK_INT >= 28) {
+                            context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
+                        } else {
+                            @Suppress("DEPRECATION")
+                            context.packageManager.getPackageInfo(context.packageName, 0).versionCode.toLong()
+                        }
+                        latestBuild?.takeIf { it > installedBuild }
+                    } finally {
+                        connection.disconnect()
+                    }
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            delay(4 * 60 * 60 * 1000L)
+        }
+    }
     var pendingAvatarUri by remember { mutableStateOf<Uri?>(null) }
     val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && username.isNotBlank()) pendingAvatarUri = uri
@@ -185,6 +222,17 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
         surface = Panel
     )) {
         Box(Modifier.fillMaxSize().background(background)) {
+            Column(Modifier.fillMaxSize()) {
+                availableLauncherUpdate?.let { buildNumber ->
+                    LauncherUpdateBanner(buildNumber) {
+                        try {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://meserab6.github.io/Dganial-RP-Launcher/")))
+                        } catch (_: Exception) {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Meserab6/Dganial-RP-Launcher/releases/latest/download/Dganial-RP.apk")))
+                        }
+                    }
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
             if (!loggedIn) {
                 LoginScreen(
                     screen = authScreen,
@@ -297,6 +345,37 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                         page = "home"
                     }
                 )
+            }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LauncherUpdateBanner(buildNumber: Long, onDownload: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xF01B2B3A)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, NeonCyan.copy(alpha = 0.75f))
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("ДОСТУПНО ОБНОВЛЕНИЕ", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                Text("Новая версия лаунчера · сборка $buildNumber", color = Color.White, fontSize = 11.sp, maxLines = 1)
+            }
+            Button(
+                onClick = onDownload,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = NeonPurple),
+                shape = RoundedCornerShape(9.dp)
+            ) {
+                Text("СКАЧАТЬ", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
             }
         }
     }
