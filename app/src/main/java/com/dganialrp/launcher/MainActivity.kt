@@ -1526,7 +1526,7 @@ private fun SocialLinkButton(label: String) {
 private suspend fun saveAvatarToAppStorage(context: Context, bitmap: android.graphics.Bitmap, username: String): String? = withContext(Dispatchers.IO) {
     try {
         val safeName = username.replace(Regex("[^A-Za-z0-9_]"), "_")
-        val target = File(context.filesDir, "avatar_$safeName.jpg")
+        val target = File(context.filesDir, "avatar_${safeName}_${System.currentTimeMillis()}.jpg")
         target.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
         Uri.fromFile(target).toString()
     } catch (_: Exception) { null }
@@ -1619,6 +1619,7 @@ private fun ProfileAvatar(username: String, avatarUri: String?, size: androidx.c
     val context = LocalContext.current
     var bitmap by remember(avatarUri) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(avatarUri) {
+        bitmap = null
         bitmap = if (avatarUri.isNullOrBlank()) null else withContext(Dispatchers.IO) {
             try {
                 val uri = Uri.parse(avatarUri)
