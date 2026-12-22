@@ -1361,15 +1361,21 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
             }
             }
         }
-        sectionPanel?.let { selectedSection ->
-            LauncherSectionBottomSheet(
-                page = selectedSection, username = username, avatarUri = avatarUri,
-                accountCount = accountCount, customKeyboard = customKeyboard, appVersion = appVersion,
-                onCustomKeyboardChange = onCustomKeyboardChange, onPickAvatar = onPickAvatar,
-                onChangePassword = onChangePassword, onDeleteAccount = onDeleteAccount, onLogout = onLogout,
-                onPage = { next -> if (next == "home") sectionPanel = null else sectionPanel = next },
-                onDismiss = { sectionPanel = null }
-            )
+        AnimatedVisibility(
+            visible = sectionPanel != null,
+            enter = fadeIn(tween(160)) + slideInVertically(initialOffsetY = { it }, animationSpec = tween(320)),
+            exit = fadeOut(tween(120)) + slideOutVertically(targetOffsetY = { it }, animationSpec = tween(220))
+        ) {
+            sectionPanel?.let { selectedSection ->
+                LauncherSectionBottomSheet(
+                    page = selectedSection, username = username, avatarUri = avatarUri,
+                    accountCount = accountCount, customKeyboard = customKeyboard, appVersion = appVersion,
+                    onCustomKeyboardChange = onCustomKeyboardChange, onPickAvatar = onPickAvatar,
+                    onChangePassword = onChangePassword, onDeleteAccount = onDeleteAccount, onLogout = onLogout,
+                    onPage = { next -> if (next == "home") sectionPanel = null else sectionPanel = next },
+                    onDismiss = { sectionPanel = null }
+                )
+            }
         }
     }
 }
@@ -1389,7 +1395,7 @@ private fun LauncherSectionBottomSheet(
         exit = fadeOut(tween(120)) + slideOutVertically(targetOffsetY = { it })
     ) {
         Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().background(Color(0x99040812)).clickable { onDismiss() })
+            Box(Modifier.fillMaxSize().padding(top = 140.dp).background(Color(0x99040812)).clickable { onDismiss() })
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.98f).widthIn(max = 920.dp)
                     .heightIn(max = screenHeight * 0.82f)
