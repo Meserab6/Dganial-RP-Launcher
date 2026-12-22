@@ -821,6 +821,7 @@ private fun DganialInputField(
             colors = neonFieldColors()
         )
         if (customKeyboard && keyboardVisible) {
+            val popupBottomPaddingPx = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.roundToPx() }
             val rows = if (symbols) listOf("1234567890", "@#$%&*-+()", "/:;!?.,'") else if (russian)
                 listOf("йцукенгшщзх", "фывапролджэ", "ячсмитьбю")
             else listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
@@ -834,7 +835,7 @@ private fun DganialInputField(
                     ): androidx.compose.ui.unit.IntOffset {
                         return androidx.compose.ui.unit.IntOffset(
                             (windowSize.width - popupContentSize.width) / 2,
-                            (windowSize.height - popupContentSize.height - 24.dp.roundToPx()).coerceAtLeast(0)
+                            (windowSize.height - popupContentSize.height - popupBottomPaddingPx).coerceAtLeast(0)
                         )
                     }
                 },
