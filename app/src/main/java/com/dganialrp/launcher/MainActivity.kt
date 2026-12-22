@@ -1926,9 +1926,9 @@ private fun FullPageScreen(
                                 }
                                 Divider(color = Color.White.copy(alpha = 0.10f))
                                 Text("ЦВЕТ ИНТЕРФЕЙСА", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                val accentNames = listOf("ФИОЛЕТОВЫЙ", "СИНИЙ", "РОЗОВЫЙ", "БИРЮЗОВЫЙ", "ОРАНЖЕВЫЙ")
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                     val accentOptions = listOf(Color(0xFFB44CFF), Color(0xFF35A7FF), Color(0xFFFF4F9A), Color(0xFF25CFA5), Color(0xFFFFA52F))
-                                    val accentNames = listOf("ФИОЛЕТОВЫЙ", "СИНИЙ", "РОЗОВЫЙ", "БИРЮЗОВЫЙ", "ОРАНЖЕВЫЙ")
                                     accentOptions.forEachIndexed { index, color ->
                                         Box(Modifier.weight(1f).height(30.dp).background(color, RoundedCornerShape(7.dp)).border(2.dp, if (selectedAccent == index) Color.White else Color.Transparent, RoundedCornerShape(7.dp)).clickable {
                                             selectedAccent = index
