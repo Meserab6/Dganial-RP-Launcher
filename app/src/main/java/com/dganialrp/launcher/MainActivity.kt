@@ -160,31 +160,37 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     fun setCustomKeyboard(enabled: Boolean) { customKeyboard = enabled; prefs.edit().putBoolean("custom_keyboard", enabled).apply() }
     val context = LocalContext.current
     val launcherScope = rememberCoroutineScope()
+    val installedLauncherBuild = remember {
+        try {
+            if (Build.VERSION.SDK_INT >= 28) {
+                context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(context.packageName, 0).versionCode.toLong()
+            }
+        } catch (_: Exception) { 0L }
+    }
     var availableLauncherUpdate by remember { mutableStateOf<Long?>(null) }
     var updateDownloadBusy by remember { mutableStateOf(false) }
     var updateDownloadMessage by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         while (true) {
-            availableLauncherUpdate = withContext(Dispatchers.IO) {
+            val checkedUpdate = withContext(Dispatchers.IO) {
                 try {
                     val connection = (URL("https://api.github.com/repos/Meserab6/Dganial-RP-Launcher/releases/latest").openConnection() as java.net.HttpURLConnection).apply {
                         requestMethod = "GET"
-                        connectTimeout = 7000
-                        readTimeout = 7000
+                        connectTimeout = 10000
+                        readTimeout = 10000
                         setRequestProperty("Accept", "application/vnd.github+json")
                         setRequestProperty("User-Agent", "Dganial-RP-Launcher")
+                        setRequestProperty("Cache-Control", "no-cache")
                         useCaches = false
                     }
                     try {
+                        if (connection.responseCode !in 200..299) error("HTTP ${connection.responseCode}")
                         val release = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
                         val latestBuild = release.optString("tag_name").removePrefix("launcher-").toLongOrNull()
-                        val installedBuild = if (Build.VERSION.SDK_INT >= 28) {
-                            context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
-                        } else {
-                            @Suppress("DEPRECATION")
-                            context.packageManager.getPackageInfo(context.packageName, 0).versionCode.toLong()
-                        }
-                        latestBuild?.takeIf { it > installedBuild }
+                        latestBuild?.takeIf { it > installedLauncherBuild }
                     } finally {
                         connection.disconnect()
                     }
@@ -192,7 +198,8 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                     null
                 }
             }
-            delay(4 * 60 * 60 * 1000L)
+            if (checkedUpdate != null) availableLauncherUpdate = checkedUpdate
+            delay(60 * 1000L)
         }
     }
     fun installLauncherUpdate() {
@@ -273,6 +280,12 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     )) {
         Box(Modifier.fillMaxSize().background(background)) {
             Column(Modifier.fillMaxSize()) {
+                Text(
+                    "Dganial RP · установлена сборка $installedLauncherBuild",
+                    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 5.dp),
+                    color = TextMuted,
+                    fontSize = 9.sp
+                )
                 availableLauncherUpdate?.let { buildNumber ->
                     LauncherUpdateBanner(buildNumber, updateDownloadBusy, updateDownloadMessage, ::installLauncherUpdate)
                 }
