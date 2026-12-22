@@ -715,7 +715,7 @@ private fun LoginScreen(
                             DganialInputField(
                                 value = username, onValueChange = { onUsernameChange(it); localRegisterError = "" },
                                 label = "Никнейм", placeholder = "Например, Nick_Name",
-                                customKeyboard = customKeyboard, password = false,
+                                customKeyboard = true, password = false,
                                 keyboardType = KeyboardType.Ascii,
                                 onKeyboardShown = {
                                     authScope.launch {
@@ -1021,13 +1021,6 @@ private fun DganialInputField(
                         focused = it.isFocused
                         if (it.isFocused && customKeyboard) keyboardVisible = true
                         if (!it.isFocused) keyboardVisible = false
-                    }
-                    .clickable(
-                        indication = null,
-                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                    ) {
-                        focused = true
-                        if (customKeyboard) keyboardVisible = true
                     },
                 decorationBox = { innerTextField ->
                     Box(contentAlignment = Alignment.CenterStart) {
