@@ -100,12 +100,13 @@ app.post("/auth/login", async (c) => {
   const token = randomBytes(32).toString("base64url");
   await db`INSERT INTO admin_sessions (token_hash,user_id,expires_at) VALUES (${sha256(token)},${rows[0].id},NOW()+INTERVAL '12 hours')`;
   c.header("Set-Cookie", cookie(token, 43200));
-  return json(c, { ok: true, user: { username: rows[0].username, role: rows[0].role } });
+  return json(c, { ok: true, token, user: { username: rows[0].username, role: rows[0].role } });
 });
 
 async function currentUser(c: any) {
   const raw = c.req.header("Cookie") ?? "";
-  const token = raw.match(/(?:^|;\\s*)admin_session=([^;]+)/)?.[1];
+  const cookieToken = raw.match(/(?:^|;\s*)admin_session=([^;]+)/)?.[1];
+  const token = c.req.header("Authorization")?.replace(/^Bearer\s+/i, "") || cookieToken;
   if (!token) return null;
   const rows = await db`SELECT u.id,u.username,u.role FROM admin_sessions s JOIN admin_users u ON u.id=s.user_id WHERE s.token_hash=${sha256(decodeURIComponent(token))} AND s.expires_at>NOW() AND u.active=TRUE LIMIT 1`;
   return rows[0] ?? null;
@@ -119,7 +120,8 @@ app.get("/auth/me", async (c) => {
 
 app.post("/auth/logout", async (c) => {
   const raw = c.req.header("Cookie") ?? "";
-  const token = raw.match(/(?:^|;\\s*)admin_session=([^;]+)/)?.[1];
+  const cookieToken = raw.match(/(?:^|;\s*)admin_session=([^;]+)/)?.[1];
+  const token = c.req.header("Authorization")?.replace(/^Bearer\s+/i, "") || cookieToken;
   if (token) await db`DELETE FROM admin_sessions WHERE token_hash=${sha256(decodeURIComponent(token))}`;
   c.header("Set-Cookie", clearCookie);
   return json(c, { ok: true });
