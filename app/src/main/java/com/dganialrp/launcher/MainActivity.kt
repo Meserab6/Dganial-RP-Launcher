@@ -85,9 +85,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val NeonPurple = Color(0xFFB44CFF)
-private val NeonBlue = Color(0xFF6677FF)
-private val NeonCyan = Color(0xFF35E7FF)
+private var NeonPurple = Color(0xFFB44CFF)
+private var NeonBlue = Color(0xFF6677FF)
+private var NeonCyan = Color(0xFF35E7FF)
+private var LightAppearanceEnabled = false
 private val TextMuted = Color(0xFF9BA8C8)
 private val Panel = Color(0xF0101424)
 
@@ -1158,8 +1159,21 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
     var sectionPanel by remember { mutableStateOf<String?>(null) }
     val appearanceContext = LocalContext.current
     val appearancePrefs = remember { appearanceContext.getSharedPreferences("dganial_settings", Context.MODE_PRIVATE) }
+    var lightAppearance by remember { mutableStateOf(appearancePrefs.getBoolean("light_theme", false)) }
+    DisposableEffect(appearancePrefs) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+            if (key == "light_theme") lightAppearance = prefs.getBoolean("light_theme", false)
+        }
+        appearancePrefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { appearancePrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    LightAppearanceEnabled = lightAppearance
     Box(Modifier.fillMaxSize()) {
-        CrmpBackground(Modifier.fillMaxSize())
+        if (lightAppearance) {
+            Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFFE9EDF7), Color(0xFFD8E1F2), Color(0xFFE7DDF5)))))
+        } else {
+            CrmpBackground(Modifier.fillMaxSize())
+        }
         AnimatedContent(
             targetState = page,
             transitionSpec = {
@@ -1718,6 +1732,9 @@ private fun FullPageScreen(
     var glowIntensity by remember { mutableFloatStateOf(settingsPrefs.getFloat("glow_intensity", 1f)) }
     var backgroundMotionSpeed by remember { mutableFloatStateOf(settingsPrefs.getFloat("background_motion_speed", 1f)) }
     var transitionSpeed by remember { mutableFloatStateOf(settingsPrefs.getFloat("transition_speed", 1f)) }
+    var lightTheme by remember { mutableStateOf(settingsPrefs.getBoolean("light_theme", false)) }
+    var selectedAccent by remember { mutableIntStateOf(settingsPrefs.getInt("accent_color", 0)) }
+    var animationMode by remember { mutableStateOf(settingsPrefs.getString("animation_mode", "full") ?: "full") }
     var showDiagnostics by remember { mutableStateOf(false) }
     var cleanupMessage by remember { mutableStateOf("") }
     if (page == "play") {
@@ -1874,19 +1891,55 @@ private fun FullPageScreen(
                         Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 Text("ВНЕШНИЙ ВИД", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text("Упрощённые анимации", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                        Text("Уменьшает эффекты при переключении экранов", color = TextMuted, fontSize = 9.sp, lineHeight = 12.sp)
+                                Text("ТЕМА ИНТЕРФЕЙСА", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    listOf("ТЁМНАЯ" to false, "СВЕТЛАЯ" to true).forEach { (label, light) ->
+                                        val selected = lightTheme == light
+                                        Card(onClick = {
+                                            lightTheme = light
+                                            settingsPrefs.edit().putBoolean("light_theme", light).apply()
+                                        }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(8.dp),
+                                            colors = CardDefaults.cardColors(containerColor = if (selected) NeonPurple.copy(alpha = 0.35f) else Color(0x661A2030)),
+                                            border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) NeonCyan else Color.White.copy(alpha = 0.16f))) {
+                                            Box(Modifier.fillMaxWidth().padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
+                                                Text(label, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
                                     }
-                                    Switch(
-                                        checked = reduceAnimations,
-                                        onCheckedChange = {
-                                            reduceAnimations = it
-                                            settingsPrefs.edit().putBoolean("reduce_animations", it).apply()
-                                        },
-                                        colors = SwitchDefaults.colors(checkedThumbColor = NeonCyan, checkedTrackColor = NeonPurple)
-                                    )
+                                }
+                                Divider(color = Color.White.copy(alpha = 0.10f))
+                                Text("ЦВЕТ ИНТЕРФЕЙСА", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    val accentOptions = listOf(Color(0xFFB44CFF), Color(0xFF35A7FF), Color(0xFFFF4F9A), Color(0xFF25CFA5), Color(0xFFFFA52F))
+                                    val accentNames = listOf("ФИОЛЕТОВЫЙ", "СИНИЙ", "РОЗОВЫЙ", "БИРЮЗОВЫЙ", "ОРАНЖЕВЫЙ")
+                                    accentOptions.forEachIndexed { index, color ->
+                                        Box(Modifier.weight(1f).height(30.dp).background(color, RoundedCornerShape(7.dp)).border(2.dp, if (selectedAccent == index) Color.White else Color.Transparent, RoundedCornerShape(7.dp)).clickable {
+                                            selectedAccent = index
+                                            NeonPurple = color
+                                            NeonBlue = color.copy(red = (color.red * 0.72f).coerceIn(0f, 1f), green = (color.green * 0.82f).coerceIn(0f, 1f), blue = (color.blue * 1.08f).coerceIn(0f, 1f))
+                                            NeonCyan = if (index == 0) Color(0xFF35E7FF) else color.copy(alpha = 0.92f)
+                                            settingsPrefs.edit().putInt("accent_color", index).apply()
+                                        })
+                                    }
+                                }
+                                Text(accentNames[selectedAccent.coerceIn(0, 4)], color = NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                Divider(color = Color.White.copy(alpha = 0.10f))
+                                Text("АНИМАЦИЯ ИНТЕРФЕЙСА", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    listOf("full" to "Полная", "smooth" to "Плавная", "off" to "Без анимации").forEach { (mode, label) ->
+                                        Row(Modifier.fillMaxWidth().clickable {
+                                            animationMode = mode
+                                            reduceAnimations = mode == "off"
+                                            settingsPrefs.edit().putString("animation_mode", mode).putBoolean("reduce_animations", mode == "off").apply()
+                                        }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            RadioButton(selected = animationMode == mode, onClick = {
+                                                animationMode = mode
+                                                reduceAnimations = mode == "off"
+                                                settingsPrefs.edit().putString("animation_mode", mode).putBoolean("reduce_animations", mode == "off").apply()
+                                            }, colors = RadioButtonDefaults.colors(selectedColor = NeonCyan))
+                                            Text(label, color = Color.White, fontSize = 9.sp)
+                                        }
+                                    }
                                 }
                                 Divider(color = Color.White.copy(alpha = 0.10f))
                                 Text("ИНТЕНСИВНОСТЬ НЕОНА", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
