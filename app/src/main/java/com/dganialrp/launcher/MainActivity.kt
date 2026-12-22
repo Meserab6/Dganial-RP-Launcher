@@ -1133,12 +1133,15 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
 @Composable
 private fun MainScreen(username: String, page: String, customKeyboard: Boolean, appVersion: String, onCustomKeyboardChange: (Boolean) -> Unit, avatarUri: String?, accountCount: Int, onPickAvatar: () -> Unit, onChangePassword: (String, String) -> String, onDeleteAccount: () -> Unit, onPage: (String) -> Unit, onLogout: () -> Unit) {
     var sectionPanel by remember { mutableStateOf<String?>(null) }
+    val appearanceContext = LocalContext.current
+    val appearancePrefs = remember { appearanceContext.getSharedPreferences("dganial_settings", Context.MODE_PRIVATE) }
+    var reduceAnimations by remember { mutableStateOf(appearancePrefs.getBoolean("reduce_animations", false)) }
     Box(Modifier.fillMaxSize()) {
         CrmpBackground(Modifier.fillMaxSize())
         AnimatedContent(
             targetState = page,
             transitionSpec = {
-                fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                fadeIn(tween(if (reduceAnimations) 1 else 180)) togetherWith fadeOut(tween(if (reduceAnimations) 1 else 140))
             },
             label = "launcher-page-transition"
         ) { animatedPage ->
@@ -1689,6 +1692,7 @@ private fun FullPageScreen(
     val settingsContext = LocalContext.current
     val settingsPrefs = remember { settingsContext.getSharedPreferences("dganial_settings", Context.MODE_PRIVATE) }
     var diagnosticsEnabled by remember { mutableStateOf(settingsPrefs.getBoolean("diagnostics_enabled", false)) }
+    var reduceAnimations by remember { mutableStateOf(settingsPrefs.getBoolean("reduce_animations", false)) }
     var showDiagnostics by remember { mutableStateOf(false) }
     var cleanupMessage by remember { mutableStateOf("") }
     Box(Modifier.fillMaxSize()) {
@@ -1822,6 +1826,22 @@ private fun FullPageScreen(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.Top) {
                         Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Text("ВНЕШНИЙ ВИД", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Упрощённые анимации", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text("Уменьшает эффекты при переключении экранов", color = TextMuted, fontSize = 9.sp, lineHeight = 12.sp)
+                                    }
+                                    Switch(
+                                        checked = reduceAnimations,
+                                        onCheckedChange = {
+                                            reduceAnimations = it
+                                            settingsPrefs.edit().putBoolean("reduce_animations", it).apply()
+                                        },
+                                        colors = SwitchDefaults.colors(checkedThumbColor = NeonCyan, checkedTrackColor = NeonPurple)
+                                    )
+                                }
+                                Divider(color = Color.White.copy(alpha = 0.10f))
                                 Text("КЛАВИАТУРА", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                     Column(Modifier.weight(1f)) {
