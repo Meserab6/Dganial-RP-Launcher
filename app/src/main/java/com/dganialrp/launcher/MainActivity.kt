@@ -785,13 +785,9 @@ private fun DganialInputField(
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val fieldScope = rememberCoroutineScope()
     val fieldInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val softwareKeyboardController = LocalSoftwareKeyboardController.current
     val fieldPressed by fieldInteraction.collectIsPressedAsState()
     LaunchedEffect(fieldPressed, focused, customKeyboard) {
         if (fieldPressed && focused && customKeyboard) keyboardVisible = true
-    }
-    LaunchedEffect(focused, customKeyboard) {
-        if (focused && customKeyboard) softwareKeyboardController?.hide()
     }
     LaunchedEffect(keyboardVisible, customKeyboard) {
         if (keyboardVisible && customKeyboard) {
@@ -803,7 +799,13 @@ private fun DganialInputField(
     var russian by remember { mutableStateOf(true) }
     var shifted by remember { mutableStateOf(false) }
     var symbols by remember { mutableStateOf(false) }
-    val keyboardKeyHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp / 16f).coerceIn(38.dp, 54.dp)
+    val screenConfiguration = androidx.compose.ui.platform.LocalConfiguration.current
+    // Scale keys with both dimensions: wide tablets get substantially larger keys,
+    // while short landscape screens remain usable.
+    val keyboardKeyHeight = minOf(
+        screenConfiguration.screenWidthDp / 10f,
+        screenConfiguration.screenHeightDp / 8.5f
+    ).coerceIn(42f, 82f).dp
     LaunchedEffect(value) {
         if (value != fieldValue.text) fieldValue = fieldValue.copy(text = value, selection = androidx.compose.ui.text.TextRange(value.length))
     }
@@ -842,7 +844,9 @@ private fun DganialInputField(
             androidx.compose.foundation.text.BasicTextField(
                 value = fieldValue,
                 onValueChange = { fieldValue = it; onValueChange(it.text) },
-                readOnly = false,
+                // A read-only focused field keeps the caret/selection but prevents
+                // Android IME from opening alongside the in-app keyboard.
+                readOnly = customKeyboard,
                 singleLine = true,
                 textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 14.sp),
                 keyboardOptions = KeyboardOptions(keyboardType = keyboardType, showKeyboardOnFocus = !customKeyboard),
