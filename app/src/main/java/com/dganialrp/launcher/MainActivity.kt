@@ -1408,7 +1408,8 @@ private fun LauncherSectionBottomSheet(
                 Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp))) {
                     FullPageScreen(
                         page, username, avatarUri, accountCount, customKeyboard, appVersion,
-                        onCustomKeyboardChange, onPickAvatar, onChangePassword, onDeleteAccount, onPage, onLogout
+                        onCustomKeyboardChange, onPickAvatar, onChangePassword, onDeleteAccount, onPage, onLogout,
+                        showNavigation = false
                     )
                 }
             }
@@ -1636,7 +1637,8 @@ private fun FullPageScreen(
     onChangePassword: (String, String) -> String,
     onDeleteAccount: () -> Unit,
     onPage: (String) -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    showNavigation: Boolean = true
 ) {
     val pageTitle = when (page) {
         "about" -> "О ПРОЕКТЕ"
@@ -1661,6 +1663,7 @@ private fun FullPageScreen(
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().background(Color(0x55060815)))
         Column(Modifier.fillMaxSize().padding(horizontal = 25.dp, vertical = 13.dp).verticalScroll(pageScrollState)) {
+            if (showNavigation) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text("DGANIAL", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
@@ -1704,6 +1707,7 @@ private fun FullPageScreen(
                         }
                     }
                 }
+            }
             }
             Spacer(Modifier.height(9.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
