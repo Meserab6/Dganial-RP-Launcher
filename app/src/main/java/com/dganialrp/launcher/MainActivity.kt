@@ -85,11 +85,14 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private var NeonPurple = Color(0xFFB44CFF)
-private var NeonBlue = Color(0xFF6677FF)
-private var NeonCyan = Color(0xFF35E7FF)
-private var LightAppearanceEnabled = false
-private val TextMuted = Color(0xFF9BA8C8)
+private var NeonPurple by mutableStateOf(Color(0xFFB44CFF))
+private var NeonBlue by mutableStateOf(Color(0xFF6677FF))
+private var NeonCyan by mutableStateOf(Color(0xFF35E7FF))
+private var LightAppearanceEnabled by mutableStateOf(false)
+private var UiTextPrimary by mutableStateOf(Color.White)
+private var TextMuted by mutableStateOf(Color(0xFF9BA8C8))
+private var PanelSurface by mutableStateOf(PanelSurface)
+private var Panel = Color(0xF0101424)
 
 private fun applyAccentPalette(index: Int) {
     val colors = listOf(Color(0xFFB44CFF), Color(0xFF35A7FF), Color(0xFFFF4F9A), Color(0xFF25CFA5), Color(0xFFFFA52F))
@@ -98,7 +101,14 @@ private fun applyAccentPalette(index: Int) {
     NeonBlue = color.copy(red = (color.red * 0.72f).coerceIn(0f, 1f), green = (color.green * 0.82f).coerceIn(0f, 1f), blue = (color.blue * 1.08f).coerceIn(0f, 1f))
     NeonCyan = if (index == 0) Color(0xFF35E7FF) else color.copy(alpha = 0.92f)
 }
-private val Panel = Color(0xF0101424)
+
+private fun applyAppearanceTheme(light: Boolean) {
+    LightAppearanceEnabled = light
+    UiTextPrimary = if (light) Color(0xFF182033) else UiTextPrimary
+    TextMuted = if (light) Color(0xFF58647A) else Color(0xFF9BA8C8)
+    PanelSurface = if (light) Color(0xF7FFFFFF) else PanelSurface
+    Panel = if (light) Color(0xFFF9FAFE) else Color(0xF0101424)
+}
 
 class MainActivity : ComponentActivity() {
     @Suppress("DEPRECATION")
@@ -325,7 +335,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     MaterialTheme(colorScheme = darkColorScheme(
         primary = NeonPurple,
         secondary = NeonCyan,
-        background = Color(0xFF090D12),
+        background = if (LightAppearanceEnabled) Color(0xFFE8EDF6) else Color(0xFF090D12),
         surface = Panel
     )) {
         Box(Modifier.fillMaxSize().background(background)) {
@@ -494,7 +504,7 @@ private fun LauncherUpdateBanner(buildNumber: Long, downloading: Boolean, status
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("ДОСТУПНО ОБНОВЛЕНИЕ", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                Text("Новая версия · 0.4.$buildNumber", color = Color.White, fontSize = 11.sp, maxLines = 1)
+                Text("Новая версия · 0.4.$buildNumber", color = UiTextPrimary, fontSize = 11.sp, maxLines = 1)
             }
             Button(
                 onClick = onDownload,
@@ -502,7 +512,7 @@ private fun LauncherUpdateBanner(buildNumber: Long, downloading: Boolean, status
                 colors = ButtonDefaults.buttonColors(containerColor = NeonPurple),
                 shape = RoundedCornerShape(9.dp)
             ) {
-                Text(if (downloading) "ЗАГРУЗКА…" else "ОБНОВИТЬ", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text(if (downloading) "ЗАГРУЗКА…" else "ОБНОВИТЬ", color = UiTextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Black)
             }
         }
         if (status.isNotBlank()) {
@@ -555,11 +565,11 @@ private fun LoginScreen(
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column {
-                            Text("DGANIAL", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
+                            Text("DGANIAL", color = UiTextPrimary, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
                             Text("ROLE PLAY  /  MOBILE WORLD", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp)
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                            Text("ТВОЙ ГОРОД.", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+                            Text("ТВОЙ ГОРОД.", color = UiTextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
                             Text("ТВОЯ ИСТОРИЯ.", color = NeonCyan, fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
                             Text("Создай персонажа, найди своё место в городе и начни путь с нуля.", color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
                             Spacer(Modifier.height(8.dp))
@@ -597,7 +607,7 @@ private fun LoginScreen(
                     // Keep one auth layout active at a time to prevent form controls overlapping.
                     when (screen) {
                         "welcome" -> {
-                            Text("Добро пожаловать", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                            Text("Добро пожаловать", color = UiTextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Black)
                             Text("Войди в профиль или создай новый аккаунт.", color = TextMuted, fontSize = 11.sp)
                             Spacer(Modifier.height(20.dp))
                             Button(
@@ -618,7 +628,7 @@ private fun LoginScreen(
                             SocialAuthPlaceholder()
                         }
                         else -> {
-                            Text(if (screen == "login") "С возвращением" else "Новый персонаж", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                            Text(if (screen == "login") "С возвращением" else "Новый персонаж", color = UiTextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Black)
                             Text(if (screen == "login") "Введи данные своего профиля." else "Заполни данные для регистрации.", color = TextMuted, fontSize = 11.sp)
                             Spacer(Modifier.height(13.dp))
                             DganialInputField(
@@ -823,7 +833,7 @@ private fun GameBackdrop() {
         drawPath(road, Color(0xFF0A0E13))
         drawLine(Color(0xFFB44CFF).copy(alpha = 0.28f), Offset(size.width * 0.39f, base), Offset(size.width * 0.06f, size.height), strokeWidth = 2f)
         drawLine(Color(0xFF536CFF).copy(alpha = 0.22f), Offset(size.width * 0.61f, base), Offset(size.width * 0.94f, size.height), strokeWidth = 2f)
-        drawLine(Color.White.copy(alpha = 0.22f), Offset(size.width * 0.5f, base + 8f), Offset(size.width * 0.5f, size.height), strokeWidth = 2f)
+        drawLine(UiTextPrimary.copy(alpha = 0.22f), Offset(size.width * 0.5f, base + 8f), Offset(size.width * 0.5f, size.height), strokeWidth = 2f)
     }
 }
 
@@ -917,7 +927,7 @@ private fun DganialInputField(
                 // Android IME from opening alongside the in-app keyboard.
                 readOnly = customKeyboard,
                 singleLine = true,
-                textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 14.sp),
+                textStyle = androidx.compose.ui.text.TextStyle(color = UiTextPrimary, fontSize = 14.sp),
                 keyboardOptions = KeyboardOptions(keyboardType = keyboardType, showKeyboardOnFocus = !customKeyboard),
                 visualTransformation = if (password && !visible) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
                 // Draw our own cursor for the custom keyboard; the system caret can disappear on read-only fields.
@@ -1033,7 +1043,7 @@ private fun DganialInputField(
 @Composable
 private fun KeyboardKey(label: String, accent: Boolean, modifier: Modifier = Modifier, keyHeight: androidx.compose.ui.unit.Dp = 38.dp, onClick: () -> Unit) {
     Box(modifier.height(keyHeight).background(if (accent) Color(0xFF352752) else Color(0xFF202B40), RoundedCornerShape(6.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(label, color = if (accent) NeonCyan else Color.White, fontSize = (keyHeight.value * if (label.length > 1) 0.27f else 0.38f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, color = if (accent) NeonCyan else UiTextPrimary, fontSize = (keyHeight.value * if (label.length > 1) 0.27f else 0.38f).sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -1043,8 +1053,8 @@ private fun neonFieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedBorderColor = Color(0xFF5966A8),
     focusedLabelColor = NeonCyan,
     cursorColor = NeonCyan,
-    focusedTextColor = Color.White,
-    unfocusedTextColor = Color.White
+    focusedTextColor = UiTextPrimary,
+    unfocusedTextColor = UiTextPrimary
 )
 
 @Composable
@@ -1179,10 +1189,10 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
         appearancePrefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { appearancePrefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    LightAppearanceEnabled = lightAppearance
+    applyAppearanceTheme(lightAppearance)
     Box(Modifier.fillMaxSize()) {
         if (lightAppearance) {
-            Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFFE9EDF7), Color(0xFFD8E1F2), Color(0xFFE7DDF5)))))
+            Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFFE8EDF6), Color(0xFFDCE4F0), Color(0xFFEDE7F5)))))
         } else {
             CrmpBackground(Modifier.fillMaxSize())
         }
@@ -1211,7 +1221,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(
                             "DGANIAL",
-                            color = Color.White,
+                            color = UiTextPrimary,
                             fontSize = 18.sp,
                             lineHeight = 19.sp,
                             fontWeight = FontWeight.Black,
@@ -1259,7 +1269,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                                 )
                                 Text(
                                     username,
-                                    color = Color.White,
+                                    color = UiTextPrimary,
                                     fontSize = 10.sp,
                                     lineHeight = 12.sp,
                                     fontWeight = FontWeight.Bold,
@@ -1311,13 +1321,13 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                             ),
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
-                                if (item.second == (sectionPanel ?: page)) NeonPurple.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.07f)
+                                if (item.second == (sectionPanel ?: page)) NeonPurple.copy(alpha = 0.9f) else UiTextPrimary.copy(alpha = 0.07f)
                             )
                         ) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Text(
                                     item.first,
-                                    color = if (item.second == (sectionPanel ?: page)) Color.White else Color(0xFFB8BFCA),
+                                    color = if (item.second == (sectionPanel ?: page)) UiTextPrimary else Color(0xFFB8BFCA),
                                     fontSize = 8.sp,
                                     maxLines = 1,
                                     softWrap = false,
@@ -1354,7 +1364,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                         Spacer(Modifier.height(8.dp))
                         Text(
                             "ТВОЙ ГОРОД.",
-                            color = Color.White,
+                            color = UiTextPrimary,
                             fontSize = 28.sp,
                             lineHeight = 30.sp,
                             fontWeight = FontWeight.Black,
@@ -1362,7 +1372,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                         )
                         Text(
                             "ТВОИ ПРАВИЛА.",
-                            color = Color.White,
+                            color = UiTextPrimary,
                             fontSize = 24.sp,
                             lineHeight = 27.sp,
                             fontWeight = FontWeight.Black,
@@ -1385,9 +1395,9 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 5.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("▶", color = Color.White, fontSize = 11.sp)
+                                Text("▶", color = UiTextPrimary, fontSize = 11.sp)
                                 Spacer(Modifier.width(9.dp))
-                                Text("ВОЙТИ В ИГРУ", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 0.9.sp)
+                                Text("ВОЙТИ В ИГРУ", color = UiTextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 0.9.sp)
                             }
                         }
                     }
@@ -1395,7 +1405,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                     Card(
                         modifier = Modifier.width(174.dp),
                         shape = RoundedCornerShape(13.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
+                        colors = CardDefaults.cardColors(containerColor = PanelSurface),
                         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x665C5C9B)),
                         elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
                     ) {
@@ -1406,11 +1416,11 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                             Text("СТАТУС ПРОЕКТА", color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Box(Modifier.size(7.dp).background(Color(0xFFFFB45C), RoundedCornerShape(50)))
-                                Text("ПРЕДАЛЬФА", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
+                                Text("ПРЕДАЛЬФА", color = UiTextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
                             }
-                            Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.12f)))
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(UiTextPrimary.copy(alpha = 0.12f)))
                             Text("ИГРОВОЙ МИР", color = Color(0xFFB9C1CD), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                            Text("В РАЗРАБОТКЕ", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                            Text("В РАЗРАБОТКЕ", color = UiTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Black)
                             Text(
                                 "Сервер и игровой клиент пока не подключены.",
                                 color = Color(0xFFD0D5DE),
@@ -1474,7 +1484,7 @@ private fun LauncherSectionBottomSheet(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         when (page) { "news" -> "НОВОСТИ"; "account" -> "МОЙ АККАУНТ"; "settings" -> "НАСТРОЙКИ"; else -> "О ПРОЕКТЕ" },
-                        color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f)
+                        color = UiTextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = onDismiss) { Text("ЗАКРЫТЬ  ×", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
                 }
@@ -1512,15 +1522,15 @@ private fun ProjectBottomSheet(visible: Boolean, onDismiss: () -> Unit) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("РАЗДЕЛ ЛАУНЧЕРА", color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
-                        Text("О ПРОЕКТЕ", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 0.7.sp)
+                        Text("О ПРОЕКТЕ", color = UiTextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 0.7.sp)
                     }
                     TextButton(onClick = onDismiss) { Text("ЗАКРЫТЬ  ×", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-                    Card(Modifier.weight(1.25f), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x665C5C9B))) {
+                    Card(Modifier.weight(1.25f), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = PanelSurface), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x665C5C9B))) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("О ПРОЕКТЕ", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
-                            Text("СВОЙ МИР. СВОИ ПРАВИЛА.", color = Color.White, fontSize = 18.sp, lineHeight = 21.sp, fontWeight = FontWeight.Black)
+                            Text("СВОЙ МИР. СВОИ ПРАВИЛА.", color = UiTextPrimary, fontSize = 18.sp, lineHeight = 21.sp, fontWeight = FontWeight.Black)
                             Text("Dganial RP — проект мобильной ролевой игры. Мы готовим собственный игровой мир, в котором развитие персонажа и решения игрока станут основой истории.", color = Color(0xFFD8DDE4), fontSize = 11.sp, lineHeight = 15.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 InfoChip("КАРТА", "LARGE")
@@ -1530,30 +1540,30 @@ private fun ProjectBottomSheet(visible: Boolean, onDismiss: () -> Unit) {
                         }
                     }
                     Column(Modifier.weight(0.9f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x665C5C9B))) {
+                        Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = PanelSurface), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x665C5C9B))) {
                             Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text("ТЕКУЩИЙ ЭТАП", color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Box(Modifier.size(7.dp).background(Color(0xFFFFB45C), RoundedCornerShape(50)))
-                                    Text("ПРЕДАЛЬФА", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                    Text("ПРЕДАЛЬФА", color = UiTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Black)
                                 }
                                 Text("Разрабатывается", color = Color(0xFFD8DDE4), fontSize = 10.sp)
                             }
                         }
-                        Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x3355DDEB))) {
+                        Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = PanelSurface), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x3355DDEB))) {
                             Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text("УЖЕ РАБОТАЕТ", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                                Text("• Лаунчер и навигация", color = Color.White, fontSize = 10.sp)
-                                Text("• Локальный аккаунт", color = Color.White, fontSize = 10.sp)
-                                Text("• Настройки профиля", color = Color.White, fontSize = 10.sp)
+                                Text("• Лаунчер и навигация", color = UiTextPrimary, fontSize = 10.sp)
+                                Text("• Локальный аккаунт", color = UiTextPrimary, fontSize = 10.sp)
+                                Text("• Настройки профиля", color = UiTextPrimary, fontSize = 10.sp)
                             }
                         }
-                        Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x3355DDEB))) {
+                        Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = PanelSurface), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x3355DDEB))) {
                             Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text("ДАЛЬШЕ ПО ПЛАНУ", color = Color(0xFFB7A1FF), fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                                Text("• Игровой клиент", color = Color.White, fontSize = 10.sp)
-                                Text("• Серверная часть", color = Color.White, fontSize = 10.sp)
-                                Text("• Тестирование", color = Color.White, fontSize = 10.sp)
+                                Text("• Игровой клиент", color = UiTextPrimary, fontSize = 10.sp)
+                                Text("• Серверная часть", color = UiTextPrimary, fontSize = 10.sp)
+                                Text("• Тестирование", color = UiTextPrimary, fontSize = 10.sp)
                                 Text("Эти функции ещё не подключены.", color = TextMuted, fontSize = 9.sp, lineHeight = 11.sp)
                             }
                         }
@@ -1608,7 +1618,7 @@ private fun AvatarCropDialog(
     AlertDialog(
         onDismissRequest = onCancel,
         containerColor = Color(0xFF151B2A),
-        title = { Text("Настройка аватара", color = Color.White, fontWeight = FontWeight.Black) },
+        title = { Text("Настройка аватара", color = UiTextPrimary, fontWeight = FontWeight.Black) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Передвигай фото и меняй масштаб двумя пальцами. В круг попадёт аватар.", color = TextMuted, fontSize = 12.sp)
@@ -1636,7 +1646,7 @@ private fun AvatarCropDialog(
                                 dstOffset = IntOffset(((size.width - w) / 2f + pan.x).toInt(), ((size.height - h) / 2f + pan.y).toInt()),
                                 dstSize = IntSize(w.toInt(), h.toInt())
                             )
-                            drawCircle(Color.White.copy(alpha = 0.95f), radius = size.minDimension * 0.49f, center = center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
+                            drawCircle(UiTextPrimary.copy(alpha = 0.95f), radius = size.minDimension * 0.49f, center = center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
                         }
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -1701,7 +1711,7 @@ private fun ProfileAvatar(username: String, avatarUri: String?, size: androidx.c
                 contentScale = ContentScale.Crop
             )
         } else {
-            Text(username.firstOrNull()?.uppercase() ?: "D", color = Color.White, fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Black)
+            Text(username.firstOrNull()?.uppercase() ?: "D", color = UiTextPrimary, fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Black)
         }
     }
 }
@@ -1763,12 +1773,12 @@ private fun FullPageScreen(
                 modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
             ) {
-                Text("← НАЗАД", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("← НАЗАД", color = UiTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
             Text(
                 "Скачивание пока недоступно",
                 modifier = Modifier.align(Alignment.Center).padding(horizontal = 24.dp),
-                color = Color.White,
+                color = UiTextPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
@@ -1782,13 +1792,13 @@ private fun FullPageScreen(
             if (showNavigation) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text("DGANIAL", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+                    Text("DGANIAL", color = UiTextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
                     Text("ROLE PLAY  /  MOBILE WORLD", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 }
                 Spacer(Modifier.weight(1f))
                 ProfileAvatar(username, avatarUri, 31.dp)
                 Spacer(Modifier.width(8.dp))
-                Text(username, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(username, color = UiTextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(10.dp))
             }
             Spacer(Modifier.height(9.dp))
@@ -1813,11 +1823,11 @@ private fun FullPageScreen(
                         ),
                         border = androidx.compose.foundation.BorderStroke(
                             1.dp,
-                            if (item.second == page) NeonPurple.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.07f)
+                            if (item.second == page) NeonPurple.copy(alpha = 0.9f) else UiTextPrimary.copy(alpha = 0.07f)
                         )
                     ) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(item.first, color = if (item.second == page) Color.White else Color(0xFFB8BFCA),
+                            Text(item.first, color = if (item.second == page) UiTextPrimary else Color(0xFFB8BFCA),
                                 fontSize = 8.sp, maxLines = 1, softWrap = false,
                                 fontWeight = if (item.second == page) FontWeight.Black else FontWeight.Medium)
                         }
@@ -1829,7 +1839,7 @@ private fun FullPageScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("РАЗДЕЛ ЛАУНЧЕРА", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                    Text(pageTitle, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 0.7.sp)
+                    Text(pageTitle, color = UiTextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 0.7.sp)
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -1837,13 +1847,13 @@ private fun FullPageScreen(
                 "account" -> {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.Top) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Card(colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
+                            Card(colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
                                 Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                                     ProfileAvatar(username, avatarUri, 68.dp)
                                     Spacer(Modifier.width(13.dp))
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                         Text("ПРОФИЛЬ ИГРОКА", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                                        Text(username, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                                        Text(username, color = UiTextPrimary, fontSize = 19.sp, fontWeight = FontWeight.Black)
                                         Text("Локальный аккаунт • вход выполнен", color = TextMuted, fontSize = 11.sp)
                                         TextButton(onClick = onPickAvatar, contentPadding = PaddingValues(0.dp)) {
                                             Text("ИЗМЕНИТЬ ФОТО", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -1851,7 +1861,7 @@ private fun FullPageScreen(
                                     }
                                 }
                             }
-                            Card(colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
+                            Card(colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                     Text("СВЕДЕНИЯ ОБ АККАУНТЕ", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Black)
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -1860,29 +1870,29 @@ private fun FullPageScreen(
                                     }
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                         Text("Тип аккаунта", color = TextMuted, fontSize = 11.sp)
-                                        Text("ЛОКАЛЬНЫЙ", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)                                    }
+                                        Text("ЛОКАЛЬНЫЙ", color = UiTextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)                                    }
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                         Text("Аккаунтов на этом устройстве", color = TextMuted, fontSize = 11.sp)
-                                        Text(accountCount.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text(accountCount.toString(), color = UiTextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                         Text("Игровых персонажей", color = TextMuted, fontSize = 11.sp)
-                                        Text("0 — сервер не подключён", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text("0 — сервер не подключён", color = UiTextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     }
                                     Text("Глобальное количество игровых аккаунтов появится после подключения сервера.", color = TextMuted, fontSize = 10.sp, lineHeight = 11.sp)
                                 }
                             }
                         }
                         Column(Modifier.weight(0.82f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Card(colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
+                            Card(colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Text("ПРИВЯЗКИ", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                                    Text("Google и Apple ID", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text("Google и Apple ID", color = UiTextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     Text("Подключение станет доступно после настройки серверной авторизации.", color = TextMuted, fontSize = 10.sp, lineHeight = 11.sp)
                                 }
                             }
                             OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth(), border = androidx.compose.foundation.BorderStroke(1.dp, NeonPurple)) {
-                                Text("ВЫЙТИ ИЗ АККАУНТА", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text("ВЫЙТИ ИЗ АККАУНТА", color = UiTextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
                             OutlinedButton(onClick = { showDeleteConfirm = true }, modifier = Modifier.fillMaxWidth(), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF6688))) {
                                 Text("УДАЛИТЬ АККАУНТ", color = Color(0xFFFF8AA4), fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -1905,10 +1915,10 @@ private fun FullPageScreen(
                 }
                 "settings" -> {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.Top) {
-                        Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
+                        Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 Text("ВНЕШНИЙ ВИД", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                                Text("ТЕМА ИНТЕРФЕЙСА", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text("ТЕМА ИНТЕРФЕЙСА", color = UiTextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                     listOf("ТЁМНАЯ" to false, "СВЕТЛАЯ" to true).forEach { (label, light) ->
                                         val selected = lightTheme == light
@@ -1917,20 +1927,20 @@ private fun FullPageScreen(
                                             settingsPrefs.edit().putBoolean("light_theme", light).apply()
                                         }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(8.dp),
                                             colors = CardDefaults.cardColors(containerColor = if (selected) NeonPurple.copy(alpha = 0.35f) else Color(0x661A2030)),
-                                            border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) NeonCyan else Color.White.copy(alpha = 0.16f))) {
+                                            border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) NeonCyan else UiTextPrimary.copy(alpha = 0.16f))) {
                                             Box(Modifier.fillMaxWidth().padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
-                                                Text(label, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                                Text(label, color = UiTextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                             }
                                         }
                                     }
                                 }
-                                Divider(color = Color.White.copy(alpha = 0.10f))
-                                Text("ЦВЕТ ИНТЕРФЕЙСА", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Divider(color = UiTextPrimary.copy(alpha = 0.10f))
+                                Text("ЦВЕТ ИНТЕРФЕЙСА", color = UiTextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 val accentNames = listOf("ФИОЛЕТОВЫЙ", "СИНИЙ", "РОЗОВЫЙ", "БИРЮЗОВЫЙ", "ОРАНЖЕВЫЙ")
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                     val accentOptions = listOf(Color(0xFFB44CFF), Color(0xFF35A7FF), Color(0xFFFF4F9A), Color(0xFF25CFA5), Color(0xFFFFA52F))
                                     accentOptions.forEachIndexed { index, color ->
-                                        Box(Modifier.weight(1f).height(30.dp).background(color, RoundedCornerShape(7.dp)).border(2.dp, if (selectedAccent == index) Color.White else Color.Transparent, RoundedCornerShape(7.dp)).clickable {
+                                        Box(Modifier.weight(1f).height(30.dp).background(color, RoundedCornerShape(7.dp)).border(2.dp, if (selectedAccent == index) UiTextPrimary else Color.Transparent, RoundedCornerShape(7.dp)).clickable {
                                             selectedAccent = index
                                             applyAccentPalette(index)
                                             settingsPrefs.edit().putInt("accent_color", index).apply()
@@ -1938,8 +1948,8 @@ private fun FullPageScreen(
                                     }
                                 }
                                 Text(accentNames[selectedAccent.coerceIn(0, 4)], color = NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                                Divider(color = Color.White.copy(alpha = 0.10f))
-                                Text("АНИМАЦИЯ ИНТЕРФЕЙСА", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Divider(color = UiTextPrimary.copy(alpha = 0.10f))
+                                Text("АНИМАЦИЯ ИНТЕРФЕЙСА", color = UiTextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                     listOf("full" to "Полная", "smooth" to "Плавная", "off" to "Без анимации").forEach { (mode, label) ->
                                         Row(Modifier.fillMaxWidth().clickable {
@@ -1952,12 +1962,12 @@ private fun FullPageScreen(
                                                 reduceAnimations = mode == "off"
                                                 settingsPrefs.edit().putString("animation_mode", mode).putBoolean("reduce_animations", mode == "off").apply()
                                             }, colors = RadioButtonDefaults.colors(selectedColor = NeonCyan))
-                                            Text(label, color = Color.White, fontSize = 9.sp)
+                                            Text(label, color = UiTextPrimary, fontSize = 9.sp)
                                         }
                                     }
                                 }
-                                Divider(color = Color.White.copy(alpha = 0.10f))
-                                Text("ИНТЕНСИВНОСТЬ НЕОНА", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Divider(color = UiTextPrimary.copy(alpha = 0.10f))
+                                Text("ИНТЕНСИВНОСТЬ НЕОНА", color = UiTextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Slider(
                                         value = glowIntensity,
@@ -1971,7 +1981,7 @@ private fun FullPageScreen(
                                     )
                                     Text("${(glowIntensity * 100).toInt()}%", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                 }
-                                Text("СКОРОСТЬ ФОНОВОЙ АНИМАЦИИ", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text("СКОРОСТЬ ФОНОВОЙ АНИМАЦИИ", color = UiTextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Slider(
                                         value = backgroundMotionSpeed,
@@ -1985,7 +1995,7 @@ private fun FullPageScreen(
                                     )
                                     Text("${(backgroundMotionSpeed * 100).toInt()}%", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                 }
-                                Text("СКОРОСТЬ ПЕРЕХОДОВ МЕЖДУ ЭКРАНАМИ", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text("СКОРОСТЬ ПЕРЕХОДОВ МЕЖДУ ЭКРАНАМИ", color = UiTextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Slider(
                                         value = transitionSpeed,
@@ -1999,19 +2009,19 @@ private fun FullPageScreen(
                                     )
                                     Text("${(transitionSpeed * 100).toInt()}%", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                 }
-                                Divider(color = Color.White.copy(alpha = 0.10f))
+                                Divider(color = UiTextPrimary.copy(alpha = 0.10f))
                                 Text("КЛАВИАТУРА", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                     Column(Modifier.weight(1f)) {
-                                        Text(if (customKeyboard) "DGANIAL KEYBOARD" else "КЛАВИАТУРА ТЕЛЕФОНА", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text(if (customKeyboard) "DGANIAL KEYBOARD" else "КЛАВИАТУРА ТЕЛЕФОНА", color = UiTextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                         Text("Работает только внутри лаунчера. В других приложениях останется клавиатура телефона.", color = TextMuted, fontSize = 9.sp, lineHeight = 12.sp)
                                     }
                                     Switch(checked = customKeyboard, onCheckedChange = onCustomKeyboardChange,
                                         colors = SwitchDefaults.colors(checkedThumbColor = NeonCyan, checkedTrackColor = NeonPurple))
                                 }
-                                Divider(color = Color.White.copy(alpha = 0.10f))
+                                Divider(color = UiTextPrimary.copy(alpha = 0.10f))
                                 Text("БЕЗОПАСНОСТЬ", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                                Text("Смена пароля", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("Смена пароля", color = UiTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 DganialInputField(currentPassword, { currentPassword = it; securityMessage = "" }, "Текущий пароль", customKeyboard, password = true, visible = currentPasswordVisible, onToggleVisibility = { currentPasswordVisible = !currentPasswordVisible }, onKeyboardShown = {
                                     pageScope.launch {
                                         kotlinx.coroutines.delay(180)
@@ -2070,27 +2080,27 @@ private fun FullPageScreen(
                                 Text("Версия $appVersion", color = TextMuted.copy(alpha = 0.72f), fontSize = 9.sp, letterSpacing = 0.4.sp)
                             }
                         }
-                        Card(Modifier.weight(0.85f), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
+                        Card(Modifier.weight(0.85f), colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 Text("ПОДКЛЮЧЕНИЕ СОЦСЕТЕЙ", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                                Text("Google", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                Text("Apple ID", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text("Google", color = UiTextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text("Apple ID", color = UiTextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 Text("Пока недоступно", color = Color(0xFFFFC56B), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                 Text("Привязка Google и Apple ID появится после подключения серверной авторизации. Сейчас кнопки входа через эти сервисы не выполняют действий.", color = TextMuted, fontSize = 10.sp, lineHeight = 12.sp)
-                                Divider(color = Color.White.copy(alpha = 0.10f))
+                                Divider(color = UiTextPrimary.copy(alpha = 0.10f))
                                 Text("ХРАНЕНИЕ ДАННЫХ", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
                                 Text("Профиль и настройки сохраняются локально на этом устройстве. Пароль хранится в виде криптографического хеша, а не обычного текста.", color = TextMuted, fontSize = 10.sp, lineHeight = 12.sp)
                                 Spacer(Modifier.height(2.dp))
                                 InfoChip("РЕЖИМ", "ОФЛАЙН")
                             }
                         }
-                        Card(Modifier.weight(0.85f), colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)), shape = RoundedCornerShape(13.dp)) {
+                        Card(Modifier.weight(0.85f), colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("ЛАБОРАТОРИЯ", color = Color(0xFFB7A1FF), fontSize = 11.sp, fontWeight = FontWeight.Black)
                                 Text("Дополнительные инструменты лаунчера", color = TextMuted, fontSize = 10.sp, lineHeight = 12.sp)
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                     Column(Modifier.weight(1f)) {
-                                        Text("Режим диагностики", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text("Режим диагностики", color = UiTextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                         Text("Показывать техническую информацию", color = TextMuted, fontSize = 9.sp, lineHeight = 11.sp)
                                     }
                                     Switch(
@@ -2120,7 +2130,7 @@ private fun FullPageScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x665C6C88))
                                 ) {
-                                    Text("ОЧИСТИТЬ ВРЕМЕННЫЕ ФАЙЛЫ", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    Text("ОЧИСТИТЬ ВРЕМЕННЫЕ ФАЙЛЫ", color = UiTextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                 }
                                 if (cleanupMessage.isNotBlank()) {
                                     Text(cleanupMessage, color = NeonCyan, fontSize = 9.sp, lineHeight = 11.sp)
@@ -2156,7 +2166,7 @@ private fun FullPageScreen(
                         Card(
                             Modifier.weight(1.25f),
                             shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
+                            colors = CardDefaults.cardColors(containerColor = PanelSurface),
                             border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x665C5C9B))
                         ) {
                             Column(
@@ -2166,7 +2176,7 @@ private fun FullPageScreen(
                                 Text("О ПРОЕКТЕ", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
                                 Text(
                                     "СВОЙ МИР. СВОИ ПРАВИЛА.",
-                                    color = Color.White,
+                                    color = UiTextPrimary,
                                     fontSize = 18.sp,
                                     lineHeight = 21.sp,
                                     fontWeight = FontWeight.Black
@@ -2190,7 +2200,7 @@ private fun FullPageScreen(
                         ) {
                             Card(
                                 shape = RoundedCornerShape(12.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
+                                colors = CardDefaults.cardColors(containerColor = PanelSurface),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x665C5C9B))
                             ) {
                                 Column(
@@ -2200,14 +2210,14 @@ private fun FullPageScreen(
                                     Text("ТЕКУЩИЙ ЭТАП", color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Box(Modifier.size(7.dp).background(Color(0xFFFFB45C), RoundedCornerShape(50)))
-                                        Text("ПРЕДАЛЬФА", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                        Text("ПРЕДАЛЬФА", color = UiTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Black)
                                     }
                                     Text("Разрабатывается", color = Color(0xFFD8DDE4), fontSize = 10.sp)
                                 }
                             }
                             Card(
                                 shape = RoundedCornerShape(12.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
+                                colors = CardDefaults.cardColors(containerColor = PanelSurface),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x3355DDEB))
                             ) {
                                 Column(
@@ -2215,14 +2225,14 @@ private fun FullPageScreen(
                                     verticalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
                                     Text("УЖЕ РАБОТАЕТ", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                                    Text("• Лаунчер и навигация", color = Color.White, fontSize = 10.sp)
-                                    Text("• Локальный аккаунт", color = Color.White, fontSize = 10.sp)
-                                    Text("• Настройки профиля", color = Color.White, fontSize = 10.sp)
+                                    Text("• Лаунчер и навигация", color = UiTextPrimary, fontSize = 10.sp)
+                                    Text("• Локальный аккаунт", color = UiTextPrimary, fontSize = 10.sp)
+                                    Text("• Настройки профиля", color = UiTextPrimary, fontSize = 10.sp)
                                 }
                             }
                             Card(
                                 shape = RoundedCornerShape(12.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
+                                colors = CardDefaults.cardColors(containerColor = PanelSurface),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x3355DDEB))
                             ) {
                                 Column(
@@ -2230,9 +2240,9 @@ private fun FullPageScreen(
                                     verticalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
                                     Text("ДАЛЬШЕ ПО ПЛАНУ", color = Color(0xFFB7A1FF), fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                                    Text("• Игровой клиент", color = Color.White, fontSize = 10.sp)
-                                    Text("• Серверная часть", color = Color.White, fontSize = 10.sp)
-                                    Text("• Тестирование", color = Color.White, fontSize = 10.sp)
+                                    Text("• Игровой клиент", color = UiTextPrimary, fontSize = 10.sp)
+                                    Text("• Серверная часть", color = UiTextPrimary, fontSize = 10.sp)
+                                    Text("• Тестирование", color = UiTextPrimary, fontSize = 10.sp)
                                     Text("Эти функции ещё не подключены.", color = TextMuted, fontSize = 9.sp, lineHeight = 11.sp)
                                 }
                             }
@@ -2265,12 +2275,12 @@ private fun FullPageScreen(
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(11.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
+                            colors = CardDefaults.cardColors(containerColor = PanelSurface),
                             border = androidx.compose.foundation.BorderStroke(1.dp, newsAccents[selectedNews].copy(alpha = 0.65f))
                         ) {
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text("ПОДРОБНОСТИ • " + (selectedNews + 1), color = newsAccents[selectedNews], fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
-                                Text(newsTitles[selectedNews], color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                                Text(newsTitles[selectedNews], color = UiTextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Black)
                                 Text(newsDescriptions[selectedNews], color = Color(0xFFD0D5DE), fontSize = 11.sp, lineHeight = 15.sp)
                                 Text("Статус: реализовано в локальной версии лаунчера.", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
@@ -2286,7 +2296,7 @@ private fun FullPageScreen(
                         Card(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                             shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
+                            colors = CardDefaults.cardColors(containerColor = PanelSurface),
                             border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x665C5C9B))
                         ) {
                             Column(
@@ -2303,7 +2313,7 @@ private fun FullPageScreen(
                                 )
                                 Text(
                                     "Скачивание пока недоступно",
-                                    color = Color.White,
+                                    color = UiTextPrimary,
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Black,
                                     textAlign = TextAlign.Center
@@ -2321,7 +2331,7 @@ private fun FullPageScreen(
                                     shape = RoundedCornerShape(10.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
                                 ) {
-                                    Text("НАЗАД", color = Color.White, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                                    Text("НАЗАД", color = UiTextPrimary, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
                                 }
                             }
                         }
@@ -2348,7 +2358,7 @@ private fun NewsCard(
         onClick = onClick,
         modifier = modifier.heightIn(min = 142.dp),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
+        colors = CardDefaults.cardColors(containerColor = PanelSurface),
         border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) accent else accent.copy(alpha = 0.42f)),
         elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 5.dp else 1.dp)
     ) {
@@ -2364,7 +2374,7 @@ private fun NewsCard(
                 Spacer(Modifier.weight(1f))
                 Text(category, color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
             }
-            Text(title, color = Color.White, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Black)
+            Text(title, color = UiTextPrimary, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Black)
             Text(description, color = Color(0xFFD0D5DE), fontSize = 9.sp, lineHeight = 12.sp)
             Spacer(Modifier.weight(1f))
             Text(status, color = accent, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 0.7.sp)
@@ -2374,12 +2384,12 @@ private fun NewsCard(
 
 @Composable
 private fun InfoChip(label: String, value: String) {
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xE9111529)),
+    Card(colors = CardDefaults.cardColors(containerColor = PanelSurface),
         shape = RoundedCornerShape(8.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x66556CBB))) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(label, color = TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
-            Text(value, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black)
+            Text(value, color = UiTextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Black)
         }
     }
 }
@@ -2390,9 +2400,9 @@ private fun LauncherNavItem(icon: String, title: String, selected: Boolean = fal
         colors = CardDefaults.cardColors(containerColor = if (selected) Color(0xFF35165D) else Color(0xB8181D25)),
         border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) Color(0xFFB44CFF) else Color(0x223F4B59))) {
         Row(Modifier.fillMaxSize().padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(icon, color = if (selected) Color.White else NeonCyan, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(icon, color = if (selected) UiTextPrimary else NeonCyan, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(9.dp))
-            Text(title, color = Color.White, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+            Text(title, color = UiTextPrimary, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
         }
     }
 }
@@ -2492,7 +2502,7 @@ private fun MenuTile(
             Spacer(Modifier.height(3.dp))
             Text(
                 title,
-                color = Color.White,
+                color = UiTextPrimary,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 0.1.sp,
