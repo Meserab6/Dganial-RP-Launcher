@@ -33,7 +33,7 @@ footer{text-align:center;margin-top:25px;color:#5e5759;font-size:10px;letter-spa
 <section id="dashboard" hidden><div class="notice" id="welcome"></div><button id="logout" type="button">Выйти</button><h2 style="font-size:18px;margin:26px 0 12px">Учётные записи</h2><div id="users" class="notice">Загрузка…</div><form id="create-user"><label for="newuser">Новый логин</label><input id="newuser" minlength="3" maxlength="32" pattern="[A-Za-z0-9_]+" required><label for="newpass">Временный пароль (от 14 символов)</label><input id="newpass" type="password" minlength="14" maxlength="200" required><label for="newrole">Роль</label><select id="newrole" style="width:100%;padding:12px;background:#0a090a;color:white;border:1px solid #393235;border-radius:9px"><option value="moderator">Модератор</option><option value="admin">Администратор</option></select><button type="submit">Создать сотрудника</button><div id="create-error" role="alert"></div></form></section><footer>Только для служебного использования</footer>
 </main>
 <script>
-const API=location.origin+'/api',tokenKey='dganial_admin_token';
+const API=(location.hostname.endsWith('.pages.dev')?location.origin:'https://red-administration.pages.dev')+'/api',tokenKey='dganial_admin_token';
 const errorBox=document.getElementById('error'),btn=document.getElementById('submit');
 const showError=(message)=>{errorBox.style.display='block';errorBox.textContent=message;};
 const authHeaders=()=>({Authorization:'Bearer '+sessionStorage.getItem(tokenKey),'Content-Type':'application/json'});
