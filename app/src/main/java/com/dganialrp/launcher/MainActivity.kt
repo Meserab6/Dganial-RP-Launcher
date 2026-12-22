@@ -1135,13 +1135,12 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
     var sectionPanel by remember { mutableStateOf<String?>(null) }
     val appearanceContext = LocalContext.current
     val appearancePrefs = remember { appearanceContext.getSharedPreferences("dganial_settings", Context.MODE_PRIVATE) }
-    var reduceAnimations by remember { mutableStateOf(appearancePrefs.getBoolean("reduce_animations", false)) }
     Box(Modifier.fillMaxSize()) {
         CrmpBackground(Modifier.fillMaxSize())
         AnimatedContent(
             targetState = page,
             transitionSpec = {
-                fadeIn(tween(if (reduceAnimations) 1 else 180)) togetherWith fadeOut(tween(if (reduceAnimations) 1 else 140))
+                fadeIn(tween(if (appearancePrefs.getBoolean("reduce_animations", false)) 1 else 180)) togetherWith fadeOut(tween(if (appearancePrefs.getBoolean("reduce_animations", false)) 1 else 140))
             },
             label = "launcher-page-transition"
         ) { animatedPage ->
