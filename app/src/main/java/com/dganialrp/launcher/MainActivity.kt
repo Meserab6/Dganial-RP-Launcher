@@ -90,6 +90,14 @@ private var NeonBlue = Color(0xFF6677FF)
 private var NeonCyan = Color(0xFF35E7FF)
 private var LightAppearanceEnabled = false
 private val TextMuted = Color(0xFF9BA8C8)
+
+private fun applyAccentPalette(index: Int) {
+    val colors = listOf(Color(0xFFB44CFF), Color(0xFF35A7FF), Color(0xFFFF4F9A), Color(0xFF25CFA5), Color(0xFFFFA52F))
+    val color = colors[index.coerceIn(0, colors.lastIndex)]
+    NeonPurple = color
+    NeonBlue = color.copy(red = (color.red * 0.72f).coerceIn(0f, 1f), green = (color.green * 0.82f).coerceIn(0f, 1f), blue = (color.blue * 1.08f).coerceIn(0f, 1f))
+    NeonCyan = if (index == 0) Color(0xFF35E7FF) else color.copy(alpha = 0.92f)
+}
 private val Panel = Color(0xF0101424)
 
 class MainActivity : ComponentActivity() {
@@ -1045,11 +1053,14 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
     val appearancePrefs = remember { context.getSharedPreferences("dganial_settings", Context.MODE_PRIVATE) }
     var glowIntensity by remember { mutableFloatStateOf(appearancePrefs.getFloat("glow_intensity", 1f)) }
     var backgroundMotionSpeed by remember { mutableFloatStateOf(appearancePrefs.getFloat("background_motion_speed", 1f)) }
+    var animationMode by remember { mutableStateOf(appearancePrefs.getString("animation_mode", "full") ?: "full") }
+    val effectiveMotionSpeed = if (animationMode == "off") 0.0001f else backgroundMotionSpeed
     DisposableEffect(appearancePrefs) {
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
             when (key) {
                 "glow_intensity" -> glowIntensity = prefs.getFloat("glow_intensity", 1f)
                 "background_motion_speed" -> backgroundMotionSpeed = prefs.getFloat("background_motion_speed", 1f)
+                "animation_mode" -> animationMode = prefs.getString("animation_mode", "full") ?: "full"
             }
         }
         appearancePrefs.registerOnSharedPreferenceChangeListener(listener)
@@ -1078,7 +1089,7 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
         initialValue = 1f,
         targetValue = 1.045f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = (14000f / backgroundMotionSpeed).toInt().coerceAtLeast(1000), easing = LinearEasing),
+            animation = tween(durationMillis = (14000f / effectiveMotionSpeed).toInt().coerceAtLeast(1000), easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "background_zoom"
@@ -1087,7 +1098,7 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
         initialValue = 0.10f,
         targetValue = 0.23f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = (3600f / backgroundMotionSpeed).toInt().coerceAtLeast(500), easing = LinearEasing),
+            animation = tween(durationMillis = (3600f / effectiveMotionSpeed).toInt().coerceAtLeast(500), easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "neon_pulse"
@@ -1096,7 +1107,7 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
         initialValue = -0.25f,
         targetValue = 1.25f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = (10500f / backgroundMotionSpeed).toInt().coerceAtLeast(1000), easing = LinearEasing),
+            animation = tween(durationMillis = (10500f / effectiveMotionSpeed).toInt().coerceAtLeast(1000), easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "light_sweep"
@@ -1159,6 +1170,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
     var sectionPanel by remember { mutableStateOf<String?>(null) }
     val appearanceContext = LocalContext.current
     val appearancePrefs = remember { appearanceContext.getSharedPreferences("dganial_settings", Context.MODE_PRIVATE) }
+    applyAccentPalette(appearancePrefs.getInt("accent_color", 0))
     var lightAppearance by remember { mutableStateOf(appearancePrefs.getBoolean("light_theme", false)) }
     DisposableEffect(appearancePrefs) {
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
@@ -1177,7 +1189,11 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
         AnimatedContent(
             targetState = page,
             transitionSpec = {
-                fadeIn(tween(if (appearancePrefs.getBoolean("reduce_animations", false)) 1 else (180f / appearancePrefs.getFloat("transition_speed", 1f)).toInt().coerceAtLeast(40))) togetherWith fadeOut(tween(if (appearancePrefs.getBoolean("reduce_animations", false)) 1 else (140f / appearancePrefs.getFloat("transition_speed", 1f)).toInt().coerceAtLeast(40)))
+                val mode = appearancePrefs.getString("animation_mode", if (appearancePrefs.getBoolean("reduce_animations", false)) "off" else "full") ?: "full"
+                val speed = appearancePrefs.getFloat("transition_speed", 1f)
+                val inDuration = when (mode) { "off" -> 1; "smooth" -> (340f / speed).toInt().coerceAtLeast(80); else -> (180f / speed).toInt().coerceAtLeast(40) }
+                val outDuration = when (mode) { "off" -> 1; "smooth" -> (280f / speed).toInt().coerceAtLeast(80); else -> (140f / speed).toInt().coerceAtLeast(40) }
+                fadeIn(tween(inDuration)) togetherWith fadeOut(tween(outDuration))
             },
             label = "launcher-page-transition"
         ) { animatedPage ->
@@ -1734,6 +1750,7 @@ private fun FullPageScreen(
     var transitionSpeed by remember { mutableFloatStateOf(settingsPrefs.getFloat("transition_speed", 1f)) }
     var lightTheme by remember { mutableStateOf(settingsPrefs.getBoolean("light_theme", false)) }
     var selectedAccent by remember { mutableIntStateOf(settingsPrefs.getInt("accent_color", 0)) }
+    applyAccentPalette(selectedAccent)
     var animationMode by remember { mutableStateOf(settingsPrefs.getString("animation_mode", "full") ?: "full") }
     var showDiagnostics by remember { mutableStateOf(false) }
     var cleanupMessage by remember { mutableStateOf("") }
@@ -1915,9 +1932,7 @@ private fun FullPageScreen(
                                     accentOptions.forEachIndexed { index, color ->
                                         Box(Modifier.weight(1f).height(30.dp).background(color, RoundedCornerShape(7.dp)).border(2.dp, if (selectedAccent == index) Color.White else Color.Transparent, RoundedCornerShape(7.dp)).clickable {
                                             selectedAccent = index
-                                            NeonPurple = color
-                                            NeonBlue = color.copy(red = (color.red * 0.72f).coerceIn(0f, 1f), green = (color.green * 0.82f).coerceIn(0f, 1f), blue = (color.blue * 1.08f).coerceIn(0f, 1f))
-                                            NeonCyan = if (index == 0) Color(0xFF35E7FF) else color.copy(alpha = 0.92f)
+                                            applyAccentPalette(index)
                                             settingsPrefs.edit().putInt("accent_color", index).apply()
                                         })
                                     }
