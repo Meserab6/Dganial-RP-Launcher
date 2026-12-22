@@ -38,6 +38,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
@@ -51,6 +52,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -326,7 +328,7 @@ private fun LoginScreen(
             // Phone landscape can be wide in dp but still too short for the two-column layout.
             val compactLayout = maxWidth < 900.dp || maxHeight < 440.dp
             val authCardMaxHeight = minOf(290.dp, (maxHeight - 20.dp).coerceAtLeast(220.dp))
-            val authCardWidth = (maxWidth * 0.44f).coerceIn(220.dp, minOf(410.dp, maxWidth - 28.dp))
+            val authCardWidth = minOf(410.dp, (maxWidth - 28.dp).coerceAtLeast(180.dp))
             Row(
                 Modifier.fillMaxSize().padding(
                     horizontal = if (compactLayout) 14.dp else 26.dp,
@@ -365,7 +367,7 @@ private fun LoginScreen(
                         scaleIn(initialScale = 0.96f, animationSpec = tween(520))
                 ) {
             Card(
-                modifier = Modifier.fillMaxWidth().widthIn(min = 260.dp, max = 410.dp),
+                modifier = Modifier.fillMaxWidth().widthIn(min = 180.dp, max = 410.dp),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = Color(0xF018202A)),
                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF394653)),
