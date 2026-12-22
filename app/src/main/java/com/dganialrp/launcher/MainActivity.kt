@@ -261,6 +261,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
             } else {
                 updateCheckError = updateCheck.third
             }
+            updateCheckCompleted = true
             delay(30 * 1000L)
         }
     }
@@ -2126,7 +2127,7 @@ private fun FullPageScreen(
                                     Text("Оповещения о новостях и событиях Dganial RP", color = TextMuted, fontSize = 10.sp, lineHeight = 13.sp)
                                 }
                                 Switch(
-                                    checked = settingsPrefs.getBoolean("notifications_news", true),
+                                    checked = newsNotifications,
                                     onCheckedChange = { settingsPrefs.edit().putBoolean("notifications_news", it).apply(); newsNotifications = it },
                                     colors = SwitchDefaults.colors(checkedThumbColor = NeonCyan, checkedTrackColor = NeonPurple)
                                 )
@@ -2138,7 +2139,7 @@ private fun FullPageScreen(
                                     Text("Сообщать о новых версиях приложения", color = TextMuted, fontSize = 10.sp, lineHeight = 13.sp)
                                 }
                                 Switch(
-                                    checked = settingsPrefs.getBoolean("notifications_updates", true),
+                                    checked = updateNotifications,
                                     onCheckedChange = { settingsPrefs.edit().putBoolean("notifications_updates", it).apply(); updateNotifications = it },
                                     colors = SwitchDefaults.colors(checkedThumbColor = NeonCyan, checkedTrackColor = NeonPurple)
                                 )
@@ -2200,7 +2201,7 @@ private fun FullPageScreen(
 
                             }
                         }
-                        Card(Modifier.weight(0.85f), colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = PanelSurface), shape = RoundedCornerShape(13.dp)) {
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("ЛАБОРАТОРИЯ", color = if (LightAppearanceEnabled) Color(0xFF5941A8) else Color(0xFFB7A1FF), fontSize = 11.sp, fontWeight = FontWeight.Black)
                                 Text("Дополнительные инструменты лаунчера", color = TextMuted, fontSize = 10.sp, lineHeight = 12.sp)
