@@ -180,6 +180,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
     var avatarUri by remember(username) { mutableStateOf(prefs.getString("avatar_uri_$username", null)) }
     var password by remember { mutableStateOf("") }
     var loggedIn by remember { mutableStateOf(username.isNotBlank() && prefs.contains("user_${username}_salt")) }
+    var serverSelected by rememberSaveable { mutableStateOf(false) }
     var authScreen by rememberSaveable { mutableStateOf("welcome") }
     var error by remember { mutableStateOf("") }
     var authBusy by remember { mutableStateOf(false) }
@@ -353,7 +354,14 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
         Box(Modifier.fillMaxSize().background(background)) {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (!loggedIn) {
+            if (!serverSelected) {
+                ServerSelectionScreen(
+                    onSelectServer = {
+                        prefs.edit().putString("selected_server_id", "origins_01").putString("selected_server_name", "Истоки").apply()
+                        serverSelected = true
+                    }
+                )
+            } else if (!loggedIn) {
                 LoginScreen(
                     screen = authScreen,
                     customKeyboard = customKeyboard,
@@ -535,6 +543,60 @@ private fun LauncherUpdateBanner(buildNumber: Long, downloading: Boolean, status
         }
         if (status.isNotBlank()) {
             Text(status, modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp), color = TextMuted, fontSize = 9.sp)
+        }
+    }
+}
+
+@Composable
+private fun ServerSelectionScreen(onSelectServer: () -> Unit) {
+    Box(Modifier.fillMaxSize()) {
+        CrmpBackground(Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Color(0xC9090D12)))
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val compact = maxHeight < 440.dp || maxWidth < 900.dp
+            Column(
+                Modifier.fillMaxSize().padding(horizontal = if (compact) 18.dp else 42.dp, vertical = if (compact) 12.dp else 26.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text("DGANIAL", color = UiTextPrimary, fontSize = if (compact) 25.sp else 34.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
+                Text("ВЫБОР ИГРОВОГО СЕРВЕРА", color = UiAccentText, fontSize = if (compact) 11.sp else 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Spacer(Modifier.height(if (compact) 16.dp else 24.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = PanelSurface),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, NeonCyan.copy(alpha = 0.7f)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(if (compact) 16.dp else 22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("01", color = NeonCyan, fontSize = if (compact) 24.sp else 30.sp, fontWeight = FontWeight.Black)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("ИСТОКИ", color = UiTextPrimary, fontSize = if (compact) 19.sp else 23.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                                Text("DGANIAL RP • ПЕРВЫЙ СЕРВЕР", color = UiAccentText, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                            }
+                            Surface(shape = RoundedCornerShape(20.dp), color = Color(0x3325CFA5)) {
+                                Text("ОТКРЫТ", modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = Color(0xFF72E6B8), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Text("Первый мир Dganial RP. Начни свою историю с нуля.", color = TextMuted, fontSize = if (compact) 11.sp else 12.sp)
+                        Text("Игровое подключение и серверная часть находятся в разработке.", color = TextMuted.copy(alpha = 0.8f), fontSize = 9.sp)
+                        Spacer(Modifier.height(5.dp))
+                        Button(
+                            onClick = onSelectServer,
+                            modifier = Modifier.fillMaxWidth().height(if (compact) 44.dp else 50.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                        ) {
+                            Text("ВЫБРАТЬ «ИСТОКИ»", fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text("ПОСЛЕ ВЫБОРА — ВХОД ИЛИ РЕГИСТРАЦИЯ АККАУНТА", color = TextMuted, fontSize = 9.sp, textAlign = TextAlign.Center, letterSpacing = 0.5.sp)
+            }
         }
     }
 }
