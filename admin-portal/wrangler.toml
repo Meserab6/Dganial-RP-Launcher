@@ -5,5 +5,5 @@ compatibility_date = "2026-12-23"
 [[d1_databases]]
 binding = "DB"
 database_name = "red-administration-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "7e64b98e-f811-4b2b-93d9-da3dd2c664d9"
 migrations_dir = "migrations"
