@@ -1130,7 +1130,7 @@ private fun CrmpBackground(modifier: Modifier = Modifier) {
 }
 @Composable
 private fun MainScreen(username: String, page: String, customKeyboard: Boolean, appVersion: String, onCustomKeyboardChange: (Boolean) -> Unit, avatarUri: String?, accountCount: Int, onPickAvatar: () -> Unit, onChangePassword: (String, String) -> String, onDeleteAccount: () -> Unit, onPage: (String) -> Unit, onLogout: () -> Unit) {
-    var projectPanelVisible by remember { mutableStateOf(false) }
+    var sectionPanel by remember { mutableStateOf<String?>(null) }
     Box(Modifier.fillMaxSize()) {
         CrmpBackground(Modifier.fillMaxSize())
         AnimatedContent(
@@ -1175,7 +1175,7 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                     }
                     Spacer(Modifier.weight(1f))
                     Card(
-                        onClick = { onPage("account") },
+                        onClick = { sectionPanel = "account" },
                         shape = RoundedCornerShape(10.dp),
                         colors = CardDefaults.cardColors(containerColor = Color(0xD91B2033)),
                         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x665E6D9A))
@@ -1236,15 +1236,15 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                 ) {
                     navItems.forEach { item ->
                         Card(
-                            onClick = { if (item.second == "about") projectPanelVisible = true else onPage(item.second) },
+                            onClick = { if (item.second == "home") { sectionPanel = null; onPage("home") } else sectionPanel = item.second },
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             shape = RoundedCornerShape(7.dp),
                             colors = CardDefaults.cardColors(
-                                containerColor = if (item.second == page) Color(0xFF38205B) else Color(0xA8171D2B)
+                                containerColor = if (item.second == (sectionPanel ?: page)) Color(0xFF38205B) else Color(0xA8171D2B)
                             ),
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
-                                if (item.second == page) NeonPurple.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.07f)
+                                if (item.second == (sectionPanel ?: page)) NeonPurple.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.07f)
                             )
                         ) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -1361,7 +1361,58 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
             }
             }
         }
-        ProjectBottomSheet(visible = projectPanelVisible, onDismiss = { projectPanelVisible = false })
+        sectionPanel?.let { selectedSection ->
+            LauncherSectionBottomSheet(
+                page = selectedSection, username = username, avatarUri = avatarUri,
+                accountCount = accountCount, customKeyboard = customKeyboard, appVersion = appVersion,
+                onCustomKeyboardChange = onCustomKeyboardChange, onPickAvatar = onPickAvatar,
+                onChangePassword = onChangePassword, onDeleteAccount = onDeleteAccount, onLogout = onLogout,
+                onPage = { next -> if (next == "home") sectionPanel = null else sectionPanel = next },
+                onDismiss = { sectionPanel = null }
+            )
+        }
+    }
+}
+
+@Composable
+private fun LauncherSectionBottomSheet(
+    page: String, username: String, avatarUri: String?, accountCount: Int,
+    customKeyboard: Boolean, appVersion: String,
+    onCustomKeyboardChange: (Boolean) -> Unit, onPickAvatar: () -> Unit,
+    onChangePassword: (String, String) -> String, onDeleteAccount: () -> Unit,
+    onLogout: () -> Unit, onPage: (String) -> Unit, onDismiss: () -> Unit
+) {
+    val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
+    AnimatedVisibility(
+        visible = true,
+        enter = fadeIn(tween(160)) + slideInVertically(initialOffsetY = { it }),
+        exit = fadeOut(tween(120)) + slideOutVertically(targetOffsetY = { it })
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().background(Color(0x99040812)).clickable { onDismiss() })
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.98f).widthIn(max = 920.dp)
+                    .heightIn(max = screenHeight * 0.82f)
+                    .background(Color(0xF00C111E), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                    .border(1.dp, Color(0x665C5C9B), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+            ) {
+                Box(Modifier.align(Alignment.CenterHorizontally).width(42.dp).height(4.dp).background(Color(0xFF65708A), RoundedCornerShape(50.dp)))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        when (page) { "news" -> "НОВОСТИ"; "account" -> "МОЙ АККАУНТ"; "settings" -> "НАСТРОЙКИ"; else -> "О ПРОЕКТЕ" },
+                        color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onDismiss) { Text("ЗАКРЫТЬ  ×", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                }
+                Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp))) {
+                    FullPageScreen(
+                        page, username, avatarUri, accountCount, customKeyboard, appVersion,
+                        onCustomKeyboardChange, onPickAvatar, onChangePassword, onDeleteAccount, onPage, onLogout
+                    )
+                }
+            }
+        }
     }
 }
 
