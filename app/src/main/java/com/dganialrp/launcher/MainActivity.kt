@@ -299,7 +299,7 @@ private fun DganialLauncher(prefs: android.content.SharedPreferences) {
                     val savedUri = saveAvatarToAppStorage(context, croppedBitmap, selectedUsername)
                     if (savedUri != null) {
                         prefs.edit().putString("avatar_uri_$selectedUsername", savedUri).apply()
-                        page = "account"
+                        page = "home"
                     }
                     pendingAvatarUri = null
                 }
@@ -1250,11 +1250,11 @@ private fun MainScreen(username: String, page: String, customKeyboard: Boolean, 
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Text(
                                     item.first,
-                                    color = if (item.second == page) Color.White else Color(0xFFB8BFCA),
+                                    color = if (item.second == (sectionPanel ?: page)) Color.White else Color(0xFFB8BFCA),
                                     fontSize = 8.sp,
                                     maxLines = 1,
                                     softWrap = false,
-                                    fontWeight = if (item.second == page) FontWeight.Black else FontWeight.Medium,
+                                    fontWeight = if (item.second == (sectionPanel ?: page)) FontWeight.Black else FontWeight.Medium,
                                     letterSpacing = 0.1.sp
                                 )
                             }
