@@ -844,7 +844,7 @@ private fun DganialInputField(
                 readOnly = false,
                 singleLine = true,
                 textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 14.sp),
-                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                keyboardOptions = KeyboardOptions(keyboardType = keyboardType, showKeyboardOnFocus = !customKeyboard),
                 visualTransformation = if (password && !visible) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(NeonCyan),
                 interactionSource = fieldInteraction,
