@@ -96,6 +96,7 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
   <button class="nav-item" type="button" data-page="personnel" id="personnel-nav" hidden><span class="nav-icon">♟</span><span class="nav-text">Персонал</span></button>
   <div class="nav-label">БЕЗОПАСНОСТЬ</div>
   <button class="nav-item" type="button" data-page="audit" id="audit-nav" hidden><span class="nav-icon">⌕</span><span class="nav-text">Журнал действий</span></button>
+  <button class="nav-item" type="button" data-page="moderation" id="moderation-nav" hidden><span class="nav-icon">⚑</span><span class="nav-text">Жалобы и модерация</span></button>
   <button class="nav-item" type="button" data-page="roles"><span class="nav-icon">♜</span><span class="nav-text">Роли и иерархия</span></button>
  </nav>
  <div class="side-bottom"><div class="owner-mini"><div class="avatar" id="side-avatar">M</div><div class="side-bottom-copy"><div class="owner-name" id="side-owner">Meserab6</div><div class="owner-role">Владелец проекта</div></div></div><button class="nav-item" type="button" data-page="settings" style="width:100%;margin-top:8px"><span class="nav-icon">⚙</span><span class="nav-text">Настройки</span></button></div>
@@ -169,6 +170,28 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
     <div id="audit-message" class="staff-message" role="status" aria-live="polite"></div>
    </section>
   </main>
+  <main class="content" id="moderation-page" hidden>
+   <div class="page-eyebrow">КОНТРОЛЬ И ПРАВОПОРЯДОК</div><h1 class="page-title">Жалобы и модерация</h1>
+   <p class="page-description">Подача жалоб, рассмотрение обращений, предупреждения, баны и апелляции. Записи о наказаниях не применяются автоматически в игровом сервере.</p>
+   <section class="staff-form"><h2 style="font-size:16px;margin:0 0 8px">Подать жалобу</h2>
+    <form id="complaint-form" class="form-grid">
+     <label>Категория<select id="complaint-category" required><option>Нарушение правил</option><option>Оскорбление</option><option>Читы/эксплойты</option><option>Нарушение регламента</option><option>Другое</option></select></label>
+     <label>Ник нарушителя<input id="complaint-target" maxlength="40" required placeholder="Игровой ник"></label>
+     <label class="full">Описание ситуации<textarea id="complaint-description" maxlength="2000" required rows="3" placeholder="Что произошло?"></textarea></label>
+     <label class="full">Ссылка на доказательства<input id="complaint-evidence" maxlength="500" placeholder="https://..."></label>
+     <button class="primary-button" type="submit">Отправить жалобу</button>
+    </form><div id="complaint-message" class="staff-message" role="status"></div>
+   </section>
+   <section class="staff-form"><h2 style="font-size:16px;margin:0 0 8px">Мои наказания и апелляции</h2><div id="my-punishments" class="audit-events"></div>
+    <form id="appeal-form" class="form-grid"><label>Наказание<select id="appeal-punishment" required></select></label><label class="full">Причина апелляции<textarea id="appeal-reason" required maxlength="2000" rows="2"></textarea></label><button class="primary-button" type="submit">Подать апелляцию</button></form><div id="appeal-message" class="staff-message" role="status"></div>
+   </section>
+   <section class="audit-panel" id="moderation-management" hidden>
+    <div class="audit-toolbar"><div><strong>Очередь жалоб и апелляций</strong><p>Доступна руководству.</p></div><button class="staff-action" id="moderation-refresh" type="button">Обновить</button></div><div id="moderation-complaints" class="audit-events"></div>
+    <div class="audit-toolbar"><div><strong>Выдать предупреждение или записать бан</strong><p>Наказание фиксируется в панели; игровой сервер не подключён.</p></div></div>
+    <form id="punishment-form" class="form-grid"><label>Ник игрока<input id="punishment-target" required maxlength="40"></label><label>Тип<select id="punishment-type"><option value="warning">Предупреждение</option><option value="ban">Бан (запись)</option></select></label><label>Срок<input id="punishment-duration" maxlength="40" placeholder="Например, 3 дня"></label><label class="full">Причина<textarea id="punishment-reason" required maxlength="1000" rows="2"></textarea></label><button class="primary-button" type="submit">Сохранить наказание</button></form><div id="punishment-message" class="staff-message" role="status"></div>
+    <div class="audit-toolbar"><strong>История наказаний</strong></div><div id="moderation-punishments" class="audit-events"></div><div class="audit-toolbar"><strong>Апелляции</strong></div><div id="moderation-appeals" class="audit-events"></div>
+   </section>
+  </main>
   <main class="content" id="roles-page" hidden>
 <div class="page-eyebrow">СТРУКТУРА ПЕРСОНАЛА</div><h1 class="page-title">Роли и иерархия</h1><p class="page-description">Должности команды Dganial RP и порядок служебного подчинения.</p>
 <section class="role-intro"><strong>Как устроена система</strong><p>В проекте действуют отдельные направления: игровая администрация, кураторский состав, техническая команда и высшее руководство. Кураторские назначения указываются отдельно от основной должности сотрудника. Права каждой роли будут настраиваться отдельно.</p></section>
@@ -238,6 +261,7 @@ function openDashboard(user,permissions={},recoveryMode=false){
  document.querySelector(".status").textContent=recoveryMode?"● Режим восстановления — изменения заблокированы":"● Сессия активна";
  document.getElementById('personnel-nav').hidden=!canViewStaff;
  document.getElementById('audit-nav').hidden=!permissions.viewAudit;
+ document.getElementById('moderation-nav').hidden=!permissions.manageStaff;
  document.getElementById('staff-create-panel').hidden=!canManage;
  if(canViewStaff) loadStaff();
  if(permissions.viewAudit) loadAuditLog();
@@ -256,13 +280,34 @@ document.getElementById('login').addEventListener('submit',async e=>{
 
 const navItems=[...document.querySelectorAll('.nav-item[data-page]')];
 function showPage(name){
- ['home','accounts','personnel','audit','roles','settings'].forEach(page=>{const el=document.getElementById(page+'-page');if(el)el.hidden=name!==page;});
+ ['home','accounts','personnel','audit','moderation','roles','settings'].forEach(page=>{const el=document.getElementById(page+'-page');if(el)el.hidden=name!==page;});
  navItems.forEach(item=>{const active=item.dataset.page===name;item.classList.toggle('active',active);if(active)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');});
  if(window.matchMedia('(max-width:760px)').matches)setMenuOpen(false);
 }
-navItems.forEach(item=>item.addEventListener('click',()=>{showPage(item.dataset.page);if(item.dataset.page==='audit')loadAuditLog();}));
+navItems.forEach(item=>item.addEventListener('click',()=>{showPage(item.dataset.page);if(item.dataset.page==='audit')loadAuditLog();if(item.dataset.page==='moderation'){loadMyPunishments();loadModeration();}}));
 document.getElementById('dashboard-open-staff').addEventListener('click',()=>showPage('personnel'));
 
+
+
+async function loadMyPunishments(){
+ const list=document.getElementById('my-punishments'),select=document.getElementById('appeal-punishment');list.replaceChildren();select.replaceChildren();
+ try{const data=await staffRequest('/my-punishments');for(const item of data.punishments||[]){const option=document.createElement('option');option.value=item.id;option.textContent=(item.type==='ban'?'Бан':'Предупреждение')+' · '+item.reason.slice(0,70);select.append(option);const card=document.createElement('article');card.className='audit-event';card.textContent=(item.type==='ban'?'Бан':'Предупреждение')+' · '+item.reason+' · '+new Date(item.createdAt).toLocaleString('ru-RU');list.append(card);}if(!select.options.length){const option=document.createElement('option');option.value='';option.textContent='Нет доступных наказаний';select.append(option);}}
+ catch(e){list.textContent=e.message;}
+}
+document.getElementById('appeal-form').addEventListener('submit',async e=>{e.preventDefault();const message=document.getElementById('appeal-message'),button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;try{await staffRequest('/appeals',{method:'POST',body:JSON.stringify({punishmentId:document.getElementById('appeal-punishment').value,reason:document.getElementById('appeal-reason').value})});e.currentTarget.reset();message.textContent='Апелляция отправлена.';await loadMyPunishments();}catch(err){message.textContent=err.message;}finally{button.disabled=false;}});
+document.getElementById('complaint-form').addEventListener('submit',async e=>{e.preventDefault();const message=document.getElementById('complaint-message'),button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;try{await staffRequest('/complaints',{method:'POST',body:JSON.stringify({category:document.getElementById('complaint-category').value,target:document.getElementById('complaint-target').value,description:document.getElementById('complaint-description').value,evidence:document.getElementById('complaint-evidence').value})});e.currentTarget.reset();message.textContent='Жалоба отправлена руководству.';}catch(err){message.textContent=err.message;}finally{button.disabled=false;}});
+async function loadModeration(){
+ const management=document.getElementById('moderation-management');if(management.hidden)return;
+ const complaints=document.getElementById('moderation-complaints'),punishments=document.getElementById('moderation-punishments'),appeals=document.getElementById('moderation-appeals');[complaints,punishments,appeals].forEach(node=>node.replaceChildren());
+ try{const data=await staffRequest('/moderation');
+ const card=(title,meta,body)=>{const el=document.createElement('article');el.className='audit-event';const h=document.createElement('div');h.className='audit-event-title';h.textContent=title;const m=document.createElement('div');m.className='audit-event-meta';m.textContent=meta;const b=document.createElement('div');b.className='audit-event-summary';b.textContent=body;el.append(h,m,b);return el;};
+ for(const item of data.complaints||[]){const el=card(item.category+' · '+item.target,(item.reporter||'')+' · '+new Date(item.createdAt).toLocaleString('ru-RU')+' · '+item.status,item.description+(item.evidence?' · '+item.evidence:'')+(item.response?' · Ответ: '+item.response:''));const state=document.createElement('select');for(const [v,l] of [['in_review','На рассмотрении'],['resolved','Решена'],['rejected','Отклонена']]){const o=document.createElement('option');o.value=v;o.textContent=l;state.append(o);}state.value=item.status==='new'?'in_review':item.status;const reply=document.createElement('input');reply.placeholder='Комментарий';reply.maxLength=1000;reply.value=item.response||'';const save=document.createElement('button');save.type='button';save.className='staff-action';save.textContent='Сохранить';save.addEventListener('click',async()=>{save.disabled=true;try{await staffRequest('/moderation/complaints/'+encodeURIComponent(item.id),{method:'PATCH',body:JSON.stringify({status:state.value,response:reply.value})});await loadModeration();}catch(err){save.disabled=false;window.alert(err.message);}});el.append(state,reply,save);complaints.append(el);}if(!data.complaints?.length)complaints.textContent='Жалоб пока нет.';
+ for(const item of data.punishments||[])punishments.append(card((item.type==='ban'?'Бан (запись)':'Предупреждение')+' · '+item.target,item.author+' · '+new Date(item.createdAt).toLocaleString('ru-RU')+' · '+(item.duration||'без срока'),item.reason));if(!data.punishments?.length)punishments.textContent='Наказаний пока нет.';
+ for(const item of data.appeals||[]){const el=card('Апелляция · '+item.author,item.status+' · '+new Date(item.createdAt).toLocaleString('ru-RU'),item.reason+(item.response?' · '+item.response:''));if(item.status==='new'){const reply=document.createElement('input');reply.placeholder='Комментарий';const yes=document.createElement('button'),no=document.createElement('button');for(const [btn,status,label] of [[yes,'approved','Одобрить'],[no,'rejected','Отклонить']]){btn.type='button';btn.className='staff-action';btn.textContent=label;btn.addEventListener('click',async()=>{btn.disabled=true;try{await staffRequest('/moderation/appeals/'+encodeURIComponent(item.id),{method:'PATCH',body:JSON.stringify({status,response:reply.value})});await loadModeration();}catch(err){btn.disabled=false;window.alert(err.message);}});}el.append(reply,yes,no);}appeals.append(el);}if(!data.appeals?.length)appeals.textContent='Апелляций пока нет.';
+ }catch(err){complaints.textContent=err.message;}
+}
+document.getElementById('punishment-form').addEventListener('submit',async e=>{e.preventDefault();const msg=document.getElementById('punishment-message'),btn=e.currentTarget.querySelector('button[type="submit"]');btn.disabled=true;try{await staffRequest('/moderation/punishments',{method:'POST',body:JSON.stringify({target:document.getElementById('punishment-target').value,type:document.getElementById('punishment-type').value,duration:document.getElementById('punishment-duration').value,reason:document.getElementById('punishment-reason').value})});e.currentTarget.reset();msg.textContent='Запись о наказании сохранена.';await loadModeration();}catch(err){msg.textContent=err.message;}finally{btn.disabled=false;}});
+document.getElementById('moderation-refresh').addEventListener('click',loadModeration);
 
 async function loadAuditLog(){
  const list=document.getElementById("audit-events"),message=document.getElementById("audit-message");
