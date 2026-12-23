@@ -368,6 +368,27 @@ app.post("/api/auth/change-password",authenticated,async (req,res)=>{
   res.json({ok:true,message:"Пароль успешно изменён."});
 });
 
+app.get("/api/dashboard",authenticated,requireStaffViewer,(req,res)=>{
+  const staff=readStaff();
+  const now=Date.now();
+  const onlineIds=new Set([...sessions.values()]
+    .filter(session=>session.expiresAt>now&&session.userId)
+    .map(session=>session.userId));
+  const roleCounts=Object.entries(ROLES)
+    .filter(([role])=>role!=="owner")
+    .map(([id,name])=>({id,name,count:staff.filter(user=>user.role===id).length}))
+    .filter(role=>role.count>0);
+  const recentHires=staff
+    .filter(user=>user.createdAt&&Number.isFinite(Date.parse(user.createdAt)))
+    .sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt))
+    .slice(0,5)
+    .map(publicStaff);
+  const newHiresLast7Days=staff.filter(user=>user.createdAt&&Number.isFinite(Date.parse(user.createdAt))&&
+    Date.parse(user.createdAt)>=now-7*24*60*60*1000&&Date.parse(user.createdAt)<=now).length;
+  const onlineStaff=staff.filter(user=>onlineIds.has(user.id)).map(publicStaff).slice(0,8);
+  res.json({staffCount:staff.length,onlineCount:onlineIds.size,roleCounts,recentHires,newHiresLast7Days,onlineStaff});
+});
+
 app.get("/api/staff",authenticated,requireStaffViewer,(req,res)=>{
   const staff=readStaff();
   const visible=staff.filter(user=>user.role!=="owner");
