@@ -42,7 +42,7 @@ function tokenFrom(request) {
   const auth=request.headers.get("Authorization")||"";
   if(auth.startsWith("Bearer ")) return auth.slice(7);
   const cookie=request.headers.get("Cookie")||"";
-  return cookie.match(/(?:^|;\\s*)admin_session=([^;]+)/)?.[1]||"";
+  return cookie.match(/(?:^|;\s*)admin_session=([^;]+)/)?.[1]||"";
 }
 async function locked(db,key,now) {
   const row=await db.prepare("SELECT failures,locked_until FROM admin_login_limits_v2 WHERE username_key=?").bind(key).first();
