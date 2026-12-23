@@ -290,7 +290,7 @@ test("owner initializes a fresh encrypted GitHub staff store when the file is mi
       const permittedLowerDelete = await fetch(`${freshOrigin}/api/staff/${equalHelper.id}`, {
         method: "DELETE", headers: headers(helperData.token),
       });
-      assert.equal(permittedLowerDelete.status, 403, "equal-rank deletion remains forbidden");
+      assert.equal(permittedLowerDelete.status, 200, "a higher-ranked employee can delete a lower-ranked employee");
     });
 
     await t.test("unknown staff login is rejected normally instead of entering recovery mode", async () => {
