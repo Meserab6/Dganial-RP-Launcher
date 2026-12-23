@@ -42,10 +42,17 @@ export function mergeStoreState(base, desired, remote) {
   for (const key of ["complaints", "punishments", "appeals", "chatMessages", "announcements", "tasks", "handovers", "promotionRequests", "personalNotes"]) {
     const baseItems = base[key] || [], desiredItems = desired[key] || baseItems, remoteItems = remote[key] || [];
     const mergedItems = remoteItems.slice();
+    for (const before of baseItems) {
+      if (desiredItems.some(item => item.id === before.id)) continue;
+      const index = mergedItems.findIndex(item => item.id === before.id);
+      if (index < 0) continue;
+      if (!sameValue(mergedItems[index], before)) throw new Error("Запись была изменена в другой сессии; удаление отменено.");
+      mergedItems.splice(index, 1);
+    }
     for (const item of desiredItems) {
       const before = baseItems.find(old => old.id === item.id), index = mergedItems.findIndex(old => old.id === item.id);
-      if (!before) { if (index < 0) mergedItems.push(cloneStoreState(item)); else if (!sameValue(mergedItems[index], item)) throw new Error("Совпал идентификатор записи модерации."); }
-      else if (!sameValue(before, item)) { if (index >= 0 && sameValue(mergedItems[index], before)) mergedItems[index] = cloneStoreState(item); else if (index >= 0 && !sameValue(mergedItems[index], item)) throw new Error("Запись модерации была изменена в другой сессии."); }
+      if (!before) { if (index < 0) mergedItems.push(cloneStoreState(item)); else if (!sameValue(mergedItems[index], item)) throw new Error("Совпал идентификатор записи."); }
+      else if (!sameValue(before, item)) { if (index >= 0 && sameValue(mergedItems[index], before)) mergedItems[index] = cloneStoreState(item); else if (index >= 0 && !sameValue(mergedItems[index], item)) throw new Error("Запись была изменена в другой сессии."); }
     }
     merged[key] = mergedItems;
   }
