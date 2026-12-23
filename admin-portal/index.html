@@ -342,6 +342,8 @@ function renderStaff(){
    const save=document.createElement('button');save.type='button';save.className='staff-action';save.textContent='Изменить роль';
    save.addEventListener('click',async()=>{
     if(select.value===person.role)return;
+    const nextRoleName=select.options[select.selectedIndex]?.textContent||select.value;
+    if(!window.confirm('Подтвердить изменение должности сотрудника '+person.username+' на «'+nextRoleName+'»?'))return;
     let direction=person.direction||'';
     if(select.value==='curator'){direction=window.prompt('Укажите фракцию или подразделение:',direction)||'';if(!direction.trim())return;}
     save.disabled=true;save.textContent='Сохраняем…';
@@ -356,6 +358,8 @@ function renderStaff(){
    statusButton.addEventListener('click',async()=>{
     let reason='';
     if(person.status!=='suspended'){reason=window.prompt('Причина временного отстранения сотрудника:','Нарушение регламента')||'';if(!reason.trim())return;}
+    const actionLabel=person.status==='suspended'?'восстановить доступ сотруднику ':'отстранить сотрудника ';
+    if(!window.confirm('Подтвердить действие: '+actionLabel+person.username+'?'))return;
     statusButton.disabled=true;statusButton.textContent='Сохраняем…';
     try{await staffRequest('/staff/'+encodeURIComponent(person.id)+'/status',{method:'PATCH',body:JSON.stringify({status:person.status==='suspended'?'active':'suspended',reason})});await loadStaff();}
     catch(error){message.textContent=error.message;statusButton.disabled=false;statusButton.textContent=person.status==='suspended'?'Восстановить':'Отстранить';}
