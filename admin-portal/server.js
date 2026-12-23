@@ -457,6 +457,7 @@ async function writeModeration(next) {
   }
 }
 
+// Stage 5 internal workspace: persisted alongside the existing encrypted administration state.
 function readWorkspace() {
   if (useGitHubStore) {
     for (const key of ["chatMessages", "announcements", "tasks", "handovers", "promotionRequests", "personalNotes"]) {
