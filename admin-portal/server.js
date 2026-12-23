@@ -503,6 +503,7 @@ app.get("/api/workspace", authenticated, (req, res) => {
     promotionRequests: data.promotionRequests.filter(item => isManager || item.authorId === req.user.id).slice().reverse(),
     personalNotes: data.personalNotes.filter(item => item.authorId === req.user.id).slice().reverse(),
     staff,
+    promotionRoles: req.user.role === "owner" ? [] : Object.entries(ROLES).filter(([key]) => key !== "owner" && roleRank(key) > roleRank(req.user.role)).map(([key, name]) => ({ key, name })),
     isManager
   });
 });
