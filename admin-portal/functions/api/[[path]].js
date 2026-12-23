@@ -1,3 +1,5 @@
+import { handleLegacyAuth } from "../_shared/legacy-auth-api.js";
+
 const cors = (request, env) => {
   const origin = request.headers.get("Origin") || "";
   const allowed = new Set([env.ADMIN_ORIGIN || "https://red-administration.layero.app", "https://red-administration.pages.dev"]);
@@ -37,6 +39,16 @@ export async function onRequest({request,env}) {
   const url=new URL(request.url), path=url.pathname.replace(/^\/api/,"")||"/";
   if(request.method==="GET"&&path==="/health") return json({ok:true,service:"dganial-admin-api"},200,headers);
   if(!env.DB) return json({error:"Database binding DB is not configured"},503,headers);
+  const legacyAuthResponse = await handleLegacyAuth(request, env, path);
+  if (legacyAuthResponse) {
+    const mergedHeaders = new Headers(legacyAuthResponse.headers);
+    headers.forEach((value, key) => mergedHeaders.set(key, value));
+    return new Response(legacyAuthResponse.body, {
+      status: legacyAuthResponse.status,
+      statusText: legacyAuthResponse.statusText,
+      headers: mergedHeaders
+    });
+  }
   if(request.method==="POST"&&path==="/auth/bootstrap") {
     if(!env.BOOTSTRAP_SECRET) return json({error:"Bootstrap disabled"},404,headers);
     const body=await request.json().catch(()=>({}));
