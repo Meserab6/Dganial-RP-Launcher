@@ -1,5 +1,5 @@
 import express from "express";
-import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { randomBytes, scryptSync, timingSafeEqual, createCipheriv, createDecipheriv } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,6 +13,20 @@ if (PASSWORD.length < 14) throw new Error("Set ADMIN_PASSWORD in Layero environm
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataFile = process.env.STAFF_DATA_FILE || path.join(__dirname, "data", "staff.json");
 const ownerPasswordFile = path.join(path.dirname(dataFile), "owner-password.json");
+const githubToken = process.env.GITHUB_TOKEN || "";
+const githubRepository = process.env.GITHUB_REPOSITORY || "Meserab6/Dganial-RP-Launcher";
+const githubBranch = process.env.GITHUB_DATA_BRANCH || "main";
+const githubDataPath = "admin-portal/data/staff-store.enc.json";
+const encryptionKeyText = process.env.STAFF_ENCRYPTION_KEY || "";
+let encryptionKey = null;
+if (encryptionKeyText) {
+  if (!/^[a-f0-9]{64}$/i.test(encryptionKeyText)) throw new Error("STAFF_ENCRYPTION_KEY must be exactly 64 hexadecimal characters.");
+  encryptionKey = Buffer.from(encryptionKeyText, "hex");
+}
+const useGitHubStore = Boolean(githubToken && encryptionKey);
+let storeState = { staff: [], ownerPassword: null };
+let writeQueue = Promise.resolve();
+let githubFileSha = null;
 const passwordSalt = randomBytes(16);
 const passwordHash = scryptSync(PASSWORD, passwordSalt, 64);
 const sessions = new Map();
@@ -33,6 +47,7 @@ const ALL_STAFF_ROLES = Object.keys(ROLES).filter(role => role !== "owner");
 const MANAGERS = new Set(["owner","deputy_owner","deputy_head_admin","head_admin","curator","senior_curator"]);
 
 function readStaff() {
+  if (useGitHubStore) return storeState.staff;
   try {
     if (!existsSync(dataFile)) return [];
     const value = JSON.parse(readFileSync(dataFile, "utf8"));
@@ -42,7 +57,84 @@ function readStaff() {
     throw new Error("База персонала недоступна. Обратитесь к владельцу проекта.");
   }
 }
-function writeStaff(staff) {
+async function githubRequest(method, body) {
+  const response = await fetch("https://api.github.com/repos/" + githubRepository + "/contents/" + githubDataPath, {
+    method,
+    headers: {
+      "Accept": "application/vnd.github+json",
+      "Authorization": "Bearer " + githubToken,
+      "X-GitHub-Api-Version": "2022-11-28",
+      "Content-Type": "application/json",
+      "User-Agent": "Dganial-Administration"
+    },
+    ...(body ? { body: JSON.stringify(body) } : {})
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    const error = new Error("GitHub storage request failed (" + response.status + "): " + detail.slice(0, 300));
+    error.status = response.status;
+    throw error;
+  }
+  return response.status === 204 ? null : response.json();
+}
+function encryptStore(state) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", encryptionKey, iv);
+  const ciphertext = Buffer.concat([cipher.update(JSON.stringify(state), "utf8"), cipher.final()]);
+  return JSON.stringify({ version: 1, algorithm: "aes-256-gcm", iv: iv.toString("hex"),
+    tag: cipher.getAuthTag().toString("hex"), ciphertext: ciphertext.toString("base64") }, null, 2);
+}
+function decryptStore(envelopeText) {
+  const envelope = JSON.parse(envelopeText);
+  if (!envelope || envelope.version !== 1 || envelope.algorithm !== "aes-256-gcm" ||
+      !/^[a-f0-9]{24}$/i.test(envelope.iv || "") || !/^[a-f0-9]{32}$/i.test(envelope.tag || "") ||
+      typeof envelope.ciphertext !== "string") throw new Error("Encrypted staff store has an invalid format.");
+  const decipher = createDecipheriv("aes-256-gcm", encryptionKey, Buffer.from(envelope.iv, "hex"));
+  decipher.setAuthTag(Buffer.from(envelope.tag, "hex"));
+  const plaintext = Buffer.concat([decipher.update(Buffer.from(envelope.ciphertext, "base64")), decipher.final()]).toString("utf8");
+  const state = JSON.parse(plaintext);
+  if (!state || !Array.isArray(state.staff) || (state.ownerPassword !== null &&
+      (!state.ownerPassword || !/^[a-f0-9]{32}$/.test(state.ownerPassword.salt || "") ||
+       !/^[a-f0-9]{128}$/.test(state.ownerPassword.passwordHash || "")))) throw new Error("Decrypted staff store has an invalid format.");
+  return state;
+}
+async function fetchGitHubFile() {
+  const response = await fetch("https://api.github.com/repos/" + githubRepository + "/contents/" + githubDataPath + "?ref=" + encodeURIComponent(githubBranch), {
+    headers: { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + githubToken,
+      "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "Dganial-Administration" }
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error("Could not read encrypted staff data from GitHub (" + response.status + ").");
+  const file = await response.json();
+  if (file.type !== "file" || typeof file.content !== "string") throw new Error("GitHub staff data path is not a file.");
+  githubFileSha = file.sha;
+  return Buffer.from(file.content.replace(/\s/g, ""), "base64").toString("utf8");
+}
+async function persistGitHubState() {
+  const run = async () => {
+    const encoded = Buffer.from(encryptStore(storeState), "utf8").toString("base64");
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const current = await fetchGitHubFile();
+      const body = { message: "Update encrypted administration data", content: encoded, branch: githubBranch,
+        ...(current && githubFileSha ? { sha: githubFileSha } : {}) };
+      try {
+        const saved = await githubRequest("PUT", body);
+        githubFileSha = saved.content.sha;
+        return;
+      } catch (error) {
+        if (![409, 422].includes(error.status) || attempt === 3) throw error;
+      }
+    }
+  };
+  writeQueue = writeQueue.then(run, run);
+  return writeQueue;
+}
+async function writeStaff(staff) {
+  if (useGitHubStore) {
+    storeState.staff = staff;
+    await persistGitHubState();
+    return;
+  }
   mkdirSync(path.dirname(dataFile), { recursive: true });
   const temp = dataFile + ".tmp";
   writeFileSync(temp, JSON.stringify(staff, null, 2), { mode: 0o600 });
@@ -54,6 +146,7 @@ function safeEqual(a, b) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 function readOwnerPassword() {
+  if (useGitHubStore) return storeState.ownerPassword;
   try {
     if (!existsSync(ownerPasswordFile)) return null;
     const value = JSON.parse(readFileSync(ownerPasswordFile, "utf8"));
@@ -64,7 +157,12 @@ function readOwnerPassword() {
     throw new Error("Настройки пароля владельца недоступны. Обратитесь к администратору сервера.");
   }
 }
-function writeOwnerPassword(record) {
+async function writeOwnerPassword(record) {
+  if (useGitHubStore) {
+    storeState.ownerPassword = record;
+    await persistGitHubState();
+    return;
+  }
   mkdirSync(path.dirname(ownerPasswordFile), { recursive: true });
   const temp = ownerPasswordFile + ".tmp";
   writeFileSync(temp, JSON.stringify(record), { mode: 0o600 });
@@ -164,7 +262,7 @@ app.post("/api/auth/logout",(req,res)=>{
   res.json({ok:true});
 });
 
-app.post("/api/auth/change-password",authenticated,(req,res)=>{
+app.post("/api/auth/change-password",authenticated,async (req,res)=>{
   const currentPassword=String(req.body?.currentPassword||"");
   const newPassword=String(req.body?.newPassword||"");
   if(!currentPassword||currentPassword.length>200) return jsonError(res,400,"Укажите текущий пароль.");
@@ -176,7 +274,7 @@ app.post("/api/auth/change-password",authenticated,(req,res)=>{
     const valid=override ? verifyPassword(currentPassword,override) : safeEqual(scryptSync(currentPassword.slice(0,200),passwordSalt,64),passwordHash);
     if(!valid) return jsonError(res,401,"Текущий пароль указан неверно.");
     const salt=randomBytes(16);
-    writeOwnerPassword({salt:salt.toString("hex"),passwordHash:scryptSync(newPassword,salt,64).toString("hex")});
+    await writeOwnerPassword({salt:salt.toString("hex"),passwordHash:scryptSync(newPassword,salt,64).toString("hex")});
   }else{
     const staff=readStaff();
     const index=staff.findIndex(item=>item.id===req.user.id);
@@ -208,7 +306,7 @@ app.get("/api/staff",authenticated,requireStaffManager,(req,res)=>{
   res.json({staff:visible.map(publicStaff),assignableRoles:Object.entries(ROLES).filter(([role])=>canCreateRole(req.user,role)).map(([id,name])=>({id,name}))});
 });
 
-app.post("/api/staff",authenticated,requireStaffManager,(req,res)=>{
+app.post("/api/staff",authenticated,requireStaffManager,async (req,res)=>{
   const username=String(req.body?.username||"").trim();
   const password=String(req.body?.password||"");
   const role=String(req.body?.role||"");
@@ -222,11 +320,11 @@ app.post("/api/staff",authenticated,requireStaffManager,(req,res)=>{
   if(username.toLowerCase()===USERNAME.toLowerCase()||staff.some(item=>item.username.toLowerCase()===username.toLowerCase())) return jsonError(res,409,"Такой логин уже существует.");
   const salt=randomBytes(16);
   const user={id:randomBytes(16).toString("hex"),username,role,direction:role==="curator"?direction:"",salt:salt.toString("hex"),passwordHash:scryptSync(password,salt,64).toString("hex"),createdAt:new Date().toISOString()};
-  staff.push(user);writeStaff(staff);
+  staff.push(user);await writeStaff(staff);
   res.status(201).json({ok:true,staff:publicStaff(user)});
 });
 
-app.patch("/api/staff/:id/role",authenticated,requireStaffManager,(req,res)=>{
+app.patch("/api/staff/:id/role",authenticated,requireStaffManager,async (req,res)=>{
   const role=String(req.body?.role||"");
   let direction=String(req.body?.direction||"").trim().slice(0,100);
   if(!canCreateRole(req.user,role)) return jsonError(res,403,"Вы не можете назначить эту должность.");
@@ -248,4 +346,36 @@ app.patch("/api/staff/:id/role",authenticated,requireStaffManager,(req,res)=>{
 
 app.get("/",(_req,res)=>res.sendFile(path.join(__dirname,"index.html")));
 app.get("/index.html",(_req,res)=>res.sendFile(path.join(__dirname,"index.html")));
-app.listen(PORT,"0.0.0.0",()=>console.log("Dganial Administration listening on port "+PORT));
+async function initializeStore() {
+  if (useGitHubStore) {
+    const encrypted = await fetchGitHubFile();
+    if (encrypted) storeState = decryptStore(encrypted);
+    else {
+      let legacyStaff = [];
+      let legacyOwnerPassword = null;
+      if (existsSync(dataFile)) {
+        const parsed = JSON.parse(readFileSync(dataFile, "utf8"));
+        if (!Array.isArray(parsed)) throw new Error("Legacy staff file has an invalid format.");
+        legacyStaff = parsed;
+      }
+      if (existsSync(ownerPasswordFile)) legacyOwnerPassword = JSON.parse(readFileSync(ownerPasswordFile, "utf8"));
+      storeState = { staff: legacyStaff, ownerPassword: legacyOwnerPassword };
+      if (legacyStaff.length || legacyOwnerPassword) await persistGitHubState();
+    }
+    console.log("Encrypted GitHub staff storage is ready.");
+    return;
+  }
+  if (!process.env.STAFF_DATA_FILE) throw new Error("Persistent storage is not configured. Set GITHUB_TOKEN and STAFF_ENCRYPTION_KEY in hosting secrets.");
+  if (existsSync(dataFile)) {
+    const parsed = JSON.parse(readFileSync(dataFile, "utf8"));
+    if (!Array.isArray(parsed)) throw new Error("Legacy staff file has an invalid format.");
+    storeState.staff = parsed;
+  }
+  if (existsSync(ownerPasswordFile)) storeState.ownerPassword = JSON.parse(readFileSync(ownerPasswordFile, "utf8"));
+}
+initializeStore()
+  .then(() => app.listen(PORT,"0.0.0.0",()=>console.log("Dganial Administration listening on port "+PORT)))
+  .catch(error => {
+    console.error("Could not initialize persistent storage:", error);
+    process.exitCode = 1;
+  });
