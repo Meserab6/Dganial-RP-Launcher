@@ -103,7 +103,7 @@ async function fetchGitHubFile() {
     headers: { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + githubToken,
       "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "Dganial-Administration" }
   });
-  if (response.status === 404) return null;
+  if (response.status === 404) { githubFileSha = null; return null; }
   if (!response.ok) throw new Error("Could not read encrypted staff data from GitHub (" + response.status + ").");
   const file = await response.json();
   if (file.type !== "file" || typeof file.content !== "string") throw new Error("GitHub staff data path is not a file.");
@@ -284,7 +284,7 @@ app.post("/api/auth/change-password",authenticated,async (req,res)=>{
     const salt=randomBytes(16);
     user.salt=salt.toString("hex");
     user.passwordHash=scryptSync(newPassword,salt,64).toString("hex");
-    writeStaff(staff);
+    await writeStaff(staff);
   }
 
   for(const [token,session] of sessions){
@@ -340,7 +340,7 @@ app.patch("/api/staff/:id/role",authenticated,requireStaffManager,async (req,res
   if(role==="curator"&&!direction) return jsonError(res,400,"Для куратора укажите направление.");
   if((req.user.role==="curator"||req.user.role==="senior_curator")&&direction!==req.user.direction) return jsonError(res,403,"Нельзя назначить другое направление.");
   target.role=role;target.direction=role==="curator"?direction:"";
-  writeStaff(staff);
+  await writeStaff(staff);
   res.json({ok:true,staff:publicStaff(target)});
 });
 
