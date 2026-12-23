@@ -229,7 +229,7 @@ function readOwnerPassword() {
 }
 async function writeOwnerPassword(record) {
   if (useGitHubStore) {
-    await persistGitHubState({ ...storeState, ownerPassword: record }, storeBaseline);
+    await persistGitHubState({ staff: cloneStoreState(storeBaseline.staff), ownerPassword: record }, storeBaseline);
     return;
   }
   mkdirSync(path.dirname(ownerPasswordFile), { recursive: true });
