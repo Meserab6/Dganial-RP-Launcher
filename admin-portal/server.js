@@ -36,7 +36,7 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: "10kb" }));
 
 function authenticated(req, res, next) {
-  const token = (req.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  const token = (req.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const session = sessions.get(token);
   if (!token || !session || session.expiresAt <= Date.now()) {
     if (token) sessions.delete(token);
@@ -78,7 +78,7 @@ app.get("/api/auth/me", authenticated, (req, res) => {
 });
 
 app.post("/api/auth/logout", (req, res) => {
-  const token = (req.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  const token = (req.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (token) sessions.delete(token);
   res.json({ ok: true });
 });
