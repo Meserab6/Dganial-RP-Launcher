@@ -454,18 +454,8 @@ async function writeModeration(next) {
     renameSync(temp, moderationFile); localModeration = safe;
   }
 }
-app.post("/api/complaints", authenticated, async (req, res) => {
-  const category = String(req.body?.category || "").trim().slice(0, 40);
-  const target = String(req.body?.target || "").trim().slice(0, 40);
-  const description = String(req.body?.description || "").trim().slice(0, 2000);
-  const evidence = String(req.body?.evidence || "").trim().slice(0, 500);
-  if (!["Нарушение правил", "Оскорбление", "Читы/эксплойты", "Нарушение регламента", "Другое"].includes(category)) return jsonError(res, 400, "Выберите категорию жалобы.");
-  if (!target || !description) return jsonError(res, 400, "Укажите нарушителя и подробно опишите ситуацию.");
-  const data = readModeration();
-  const complaint = { id: randomBytes(12).toString("hex"), createdAt: new Date().toISOString(), reporter: req.user.username, reporterId: req.user.id, category, target, description, evidence, status: "new", response: "", handledBy: "" };
-  data.complaints.push(complaint); await writeModeration(data);
-  await recordAudit({ action: "complaint_created", actor: req.user, summary: "Подана жалоба на " + target });
-  res.status(201).json({ ok: true, complaint });
+app.post("/api/complaints", authenticated, (_req, res) => {
+  return jsonError(res, 403, "Жалобы подают обычные игроки через публичную форму. Сотрудники не могут создавать жалобы из панели.");
 });
 app.get("/api/my-punishments", authenticated, (req, res) => {
   const data = readModeration();

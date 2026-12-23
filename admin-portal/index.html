@@ -172,16 +172,7 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
   </main>
   <main class="content" id="moderation-page" hidden>
    <div class="page-eyebrow">КОНТРОЛЬ И ПРАВОПОРЯДОК</div><h1 class="page-title">Жалобы и модерация</h1>
-   <p class="page-description">Подача жалоб, рассмотрение обращений, предупреждения, баны и апелляции. Записи о наказаниях не применяются автоматически в игровом сервере.</p>
-   <section class="staff-form"><h2 style="font-size:16px;margin:0 0 8px">Подать жалобу</h2>
-    <form id="complaint-form" class="form-grid">
-     <label>Категория<select id="complaint-category" required><option>Нарушение правил</option><option>Оскорбление</option><option>Читы/эксплойты</option><option>Нарушение регламента</option><option>Другое</option></select></label>
-     <label>Ник нарушителя<input id="complaint-target" maxlength="40" required placeholder="Игровой ник"></label>
-     <label class="full">Описание ситуации<textarea id="complaint-description" maxlength="2000" required rows="3" placeholder="Что произошло?"></textarea></label>
-     <label class="full">Ссылка на доказательства<input id="complaint-evidence" maxlength="500" placeholder="https://..."></label>
-     <button class="primary-button" type="submit">Отправить жалобу</button>
-    </form><div id="complaint-message" class="staff-message" role="status"></div>
-   </section>
+   <p class="page-description">Здесь руководство рассматривает жалобы, поступившие от обычных игроков через публичную форму, а также ведёт учёт предупреждений, банов и апелляций. Сотрудники не подают жалобы из административной панели. Записи о наказаниях не применяются автоматически в игровом сервере.</p>
    <section class="staff-form"><h2 style="font-size:16px;margin:0 0 8px">Мои наказания и апелляции</h2><div id="my-punishments" class="audit-events"></div>
     <form id="appeal-form" class="form-grid"><label>Наказание<select id="appeal-punishment" required></select></label><label class="full">Причина апелляции<textarea id="appeal-reason" required maxlength="2000" rows="2"></textarea></label><button class="primary-button" type="submit">Подать апелляцию</button></form><div id="appeal-message" class="staff-message" role="status"></div>
    </section>
@@ -295,7 +286,6 @@ async function loadMyPunishments(){
  catch(e){list.textContent=e.message;}
 }
 document.getElementById('appeal-form').addEventListener('submit',async e=>{e.preventDefault();const message=document.getElementById('appeal-message'),button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;try{await staffRequest('/appeals',{method:'POST',body:JSON.stringify({punishmentId:document.getElementById('appeal-punishment').value,reason:document.getElementById('appeal-reason').value})});e.currentTarget.reset();message.textContent='Апелляция отправлена.';await loadMyPunishments();}catch(err){message.textContent=err.message;}finally{button.disabled=false;}});
-document.getElementById('complaint-form').addEventListener('submit',async e=>{e.preventDefault();const message=document.getElementById('complaint-message'),button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;try{await staffRequest('/complaints',{method:'POST',body:JSON.stringify({category:document.getElementById('complaint-category').value,target:document.getElementById('complaint-target').value,description:document.getElementById('complaint-description').value,evidence:document.getElementById('complaint-evidence').value})});e.currentTarget.reset();message.textContent='Жалоба отправлена руководству.';}catch(err){message.textContent=err.message;}finally{button.disabled=false;}});
 async function loadModeration(){
  const management=document.getElementById('moderation-management');if(management.hidden)return;
  const complaints=document.getElementById('moderation-complaints'),punishments=document.getElementById('moderation-punishments'),appeals=document.getElementById('moderation-appeals');[complaints,punishments,appeals].forEach(node=>node.replaceChildren());

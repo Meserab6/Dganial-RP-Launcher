@@ -361,10 +361,12 @@ test("complaints, punishments and appeals are protected and persisted in moderat
     assert.equal(staffLogin.status, 200);
     const staffToken = (await staffLogin.json()).token;
 
-    const complaint = await request("/api/complaints", staffToken,
-      { category: "Нарушение правил", target: "Player_1", description: "Проверка жалобы" }, "POST");
-    assert.equal(complaint.status, 201);
-    const complaintId = (await complaint.json()).complaint.id;
+    const staffComplaint = await request("/api/complaints", staffToken,
+      { category: "Нарушение правил", target: "Player_1", description: "Сотрудник не должен подавать жалобу" }, "POST");
+    assert.equal(staffComplaint.status, 403, "staff accounts cannot submit player complaints");
+    const ownerComplaint = await request("/api/complaints", owner,
+      { category: "Нарушение правил", target: "Player_1", description: "Руководство тоже не подаёт жалобы игроков" }, "POST");
+    assert.equal(ownerComplaint.status, 403, "management accounts cannot submit player complaints");
     assert.equal((await request("/api/moderation", staffToken)).status, 403);
 
     const punishment = await request("/api/moderation/punishments", owner,
@@ -379,16 +381,13 @@ test("complaints, punishments and appeals are protected and persisted in moderat
       { punishmentId, reason: "Прошу пересмотреть" }, "POST");
     assert.equal(appeal.status, 201);
     const appealId = (await appeal.json()).appeal.id;
-    const updateComplaint = await request(`/api/moderation/complaints/${complaintId}`, owner,
-      { status: "resolved", response: "Проверено" }, "PATCH");
-    assert.equal(updateComplaint.status, 200);
     const updateAppeal = await request(`/api/moderation/appeals/${appealId}`, owner,
       { status: "approved", response: "Решение принято" }, "PATCH");
     assert.equal(updateAppeal.status, 200);
     const moderation = await request("/api/moderation", owner);
     assert.equal(moderation.status, 200);
     const data = await moderation.json();
-    assert.equal(data.complaints[0].status, "resolved");
+    assert.deepEqual(data.complaints, [], "no staff-generated complaints are stored");
     assert.equal(data.appeals[0].status, "approved");
     assert.equal(data.punishments.length, 1);
   } finally {
