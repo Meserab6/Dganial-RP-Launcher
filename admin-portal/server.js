@@ -60,7 +60,8 @@ function canCreateRole(actor, role) {
   if (!MANAGERS.has(actor.role) || role === "owner") return false;
   if (actor.role === "owner") return ALL_STAFF_ROLES.includes(role);
   if (actor.role === "deputy_owner") return role !== "deputy_owner" && ALL_STAFF_ROLES.includes(role);
-  if (actor.role === "deputy_head_admin") return ADMIN_ROLES.includes(role);\n  if (actor.role === "head_admin") return ADMIN_ROLES.includes(role) || role === "deputy_head_admin";
+  if (actor.role === "deputy_head_admin") return ADMIN_ROLES.includes(role);
+  if (actor.role === "head_admin") return ADMIN_ROLES.includes(role) || role === "deputy_head_admin";
   if (actor.role === "curator" || actor.role === "senior_curator") return role === "curator";
   return false;
 }
@@ -140,9 +141,11 @@ app.post("/api/auth/logout",(req,res)=>{
 
 app.get("/api/staff",authenticated,requireStaffManager,(req,res)=>{
   const staff=readStaff();
-  const visible=req.user.role==="curator"||req.user.role==="senior_curator"
-    ? staff.filter(user=>user.role==="curator"&&user.direction===req.user.direction)
-    : staff;
+  const visible=req.user.role==="owner"||req.user.role==="deputy_owner"
+    ? staff.filter(user=>user.role!=="owner"&&user.role!=="deputy_owner")
+    : req.user.role==="curator"||req.user.role==="senior_curator"
+      ? staff.filter(user=>user.role==="curator"&&user.direction===req.user.direction)
+      : staff.filter(user=>canCreateRole(req.user,user.role));
   res.json({staff:visible.map(publicStaff),assignableRoles:Object.entries(ROLES).filter(([role])=>canCreateRole(req.user,role)).map(([id,name])=>({id,name}))});
 });
 
@@ -172,7 +175,9 @@ app.patch("/api/staff/:id/role",authenticated,requireStaffManager,(req,res)=>{
   const index=staff.findIndex(item=>item.id===req.params.id);
   if(index<0) return jsonError(res,404,"Сотрудник не найден.");
   const target=staff[index];
-  if(target.role==="deputy_owner"||target.role==="owner") return jsonError(res,403,"Эту учётную запись может изменять только владелец вручную.");\n  if(req.user.role==="deputy_head_admin"&&!ADMIN_ROLES.includes(target.role)) return jsonError(res,403,"Вы не можете изменять эту должность.");\n  if(req.user.role==="head_admin"&&!(ADMIN_ROLES.includes(target.role)||target.role==="deputy_head_admin")) return jsonError(res,403,"Вы не можете изменять эту должность.");
+  if(target.role==="deputy_owner"||target.role==="owner") return jsonError(res,403,"Эту учётную запись может изменять только владелец вручную.");
+  if(req.user.role==="deputy_head_admin"&&!ADMIN_ROLES.includes(target.role)) return jsonError(res,403,"Вы не можете изменять эту должность.");
+  if(req.user.role==="head_admin"&&!(ADMIN_ROLES.includes(target.role)||target.role==="deputy_head_admin")) return jsonError(res,403,"Вы не можете изменять эту должность.");
   if((req.user.role==="curator"||req.user.role==="senior_curator")&&(target.role!=="curator"||target.direction!==req.user.direction)) return jsonError(res,403,"Нет доступа к этому сотруднику.");
   if(role==="curator"&&!direction) direction=target.direction||req.user.direction||"";
   if(role==="curator"&&!direction) return jsonError(res,400,"Для куратора укажите направление.");
