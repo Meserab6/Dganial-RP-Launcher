@@ -39,7 +39,7 @@ export function mergeStoreState(base, desired, remote) {
     if (sameValue(remote.ownerPassword, base.ownerPassword)) merged.ownerPassword = cloneStoreState(desired.ownerPassword);
     else if (!sameValue(remote.ownerPassword, desired.ownerPassword)) throw new Error("Конфликт изменения пароля владельца.");
   }
-  for (const key of ["complaints", "punishments", "appeals"]) {
+  for (const key of ["complaints", "punishments", "appeals", "chatMessages", "announcements", "tasks", "handovers", "promotionRequests", "personalNotes"]) {
     const baseItems = base[key] || [], desiredItems = desired[key] || baseItems, remoteItems = remote[key] || [];
     const mergedItems = remoteItems.slice();
     for (const item of desiredItems) {
