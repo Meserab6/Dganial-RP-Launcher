@@ -44,7 +44,22 @@ const ROLES = {
 };
 const ADMIN_ROLES = ["helper","senior_helper","junior_admin","admin_1","admin_2","admin_3","admin_4"];
 const ALL_STAFF_ROLES = Object.keys(ROLES).filter(role => role !== "owner");
-const MANAGERS = new Set(["owner","deputy_owner","deputy_head_admin","head_admin","curator","senior_curator"]);
+const MANAGERS = new Set(["owner","deputy_owner","head_admin"]);
+const ROLE_RANK = {
+  helper:100, senior_helper:200, junior_admin:300, admin_1:350, admin_2:450,
+  admin_3:500, admin_4:600, deputy_head_admin:700, head_admin:800,
+  developer:400, senior_developer:480, tech_admin:650,
+  curator:430, senior_curator:550, deputy_owner:900, owner:1000
+};
+function roleRank(role) { return ROLE_RANK[role] ?? -1; }
+function canAssignRole(actor, role) {
+  return MANAGERS.has(actor.role) && role !== "owner" && roleRank(role) >= 0 &&
+    (actor.role === "owner" || roleRank(actor.role) > roleRank(role));
+}
+function canManageTarget(actor, target) {
+  if (!MANAGERS.has(actor.role) || !target || target.role === "owner" || target.id === actor.id) return false;
+  return actor.role === "owner" || roleRank(actor.role) > roleRank(target.role);
+}
 
 function readStaff() {
   if (useGitHubStore) return storeState.staff;
@@ -176,15 +191,7 @@ function jsonError(res, status, error) { return res.status(status).json({ error 
 function publicStaff(user) {
   return { id:user.id, username:user.username, role:user.role, roleName:ROLES[user.role], direction:user.direction || "", createdAt:user.createdAt };
 }
-function canCreateRole(actor, role) {
-  if (!MANAGERS.has(actor.role) || role === "owner") return false;
-  if (actor.role === "owner") return ALL_STAFF_ROLES.includes(role);
-  if (actor.role === "deputy_owner") return role !== "deputy_owner" && ALL_STAFF_ROLES.includes(role);
-  if (actor.role === "deputy_head_admin") return ADMIN_ROLES.includes(role);
-  if (actor.role === "head_admin") return ADMIN_ROLES.includes(role) || role === "deputy_head_admin";
-  if (actor.role === "curator" || actor.role === "senior_curator") return role === "curator";
-  return false;
-}
+function canCreateRole(actor, role) { return canAssignRole(actor, role); }
 function authenticated(req, res, next) {
   const token = (req.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const session = sessions.get(token);
@@ -296,14 +303,13 @@ app.post("/api/auth/change-password",authenticated,async (req,res)=>{
 
 app.get("/api/staff",authenticated,requireStaffManager,(req,res)=>{
   const staff=readStaff();
-  const visible=req.user.role==="owner"
-    ? staff.filter(user=>user.role!=="owner")
-    : req.user.role==="deputy_owner"
-      ? staff.filter(user=>user.role!=="owner"&&user.role!=="deputy_owner")
-      : req.user.role==="curator"||req.user.role==="senior_curator"
-        ? staff.filter(user=>user.role==="curator"&&user.direction===req.user.direction)
-        : staff.filter(user=>canCreateRole(req.user,user.role));
-  res.json({staff:visible.map(publicStaff),assignableRoles:Object.entries(ROLES).filter(([role])=>canCreateRole(req.user,role)).map(([id,name])=>({id,name}))});
+  const visible=staff.filter(user=>user.role!=="owner");
+  res.json({
+    staff:visible.map(user=>({...publicStaff(user),canManage:canManageTarget(req.user,user),
+      assignableRoles:canManageTarget(req.user,user)?Object.entries(ROLES)
+        .filter(([role])=>canAssignRole(req.user,role)).map(([id,name])=>({id,name})):[]})),
+    assignableRoles:Object.entries(ROLES).filter(([role])=>canAssignRole(req.user,role)).map(([id,name])=>({id,name}))
+  });
 });
 
 app.post("/api/staff",authenticated,requireStaffManager,async (req,res)=>{
@@ -332,16 +338,25 @@ app.patch("/api/staff/:id/role",authenticated,requireStaffManager,async (req,res
   const index=staff.findIndex(item=>item.id===req.params.id);
   if(index<0) return jsonError(res,404,"Сотрудник не найден.");
   const target=staff[index];
-  if(target.role==="owner"||(target.role==="deputy_owner"&&req.user.role!=="owner")) return jsonError(res,403,"Эту учётную запись может изменять только владелец.");
-  if(req.user.role==="deputy_head_admin"&&!ADMIN_ROLES.includes(target.role)) return jsonError(res,403,"Вы не можете изменять эту должность.");
-  if(req.user.role==="head_admin"&&!(ADMIN_ROLES.includes(target.role)||target.role==="deputy_head_admin")) return jsonError(res,403,"Вы не можете изменять эту должность.");
-  if((req.user.role==="curator"||req.user.role==="senior_curator")&&(target.role!=="curator"||target.direction!==req.user.direction)) return jsonError(res,403,"Нет доступа к этому сотруднику.");
+  if(!canManageTarget(req.user,target)) return jsonError(res,403,"Вы можете изменять только сотрудников с должностью ниже вашей.");
+  if(!canAssignRole(req.user,role)) return jsonError(res,403,"Нельзя назначить равную или более высокую должность.");
   if(role==="curator"&&!direction) direction=target.direction||req.user.direction||"";
   if(role==="curator"&&!direction) return jsonError(res,400,"Для куратора укажите направление.");
-  if((req.user.role==="curator"||req.user.role==="senior_curator")&&direction!==req.user.direction) return jsonError(res,403,"Нельзя назначить другое направление.");
   target.role=role;target.direction=role==="curator"?direction:"";
   await writeStaff(staff);
   res.json({ok:true,staff:publicStaff(target)});
+});
+
+app.delete("/api/staff/:id",authenticated,requireStaffManager,async (req,res)=>{
+  const staff=readStaff();
+  const index=staff.findIndex(item=>item.id===req.params.id);
+  if(index<0) return jsonError(res,404,"Сотрудник не найден.");
+  const target=staff[index];
+  if(!canManageTarget(req.user,target)) return jsonError(res,403,"Вы можете удалять только сотрудников с должностью ниже вашей.");
+  staff.splice(index,1);
+  await writeStaff(staff);
+  for(const [token,session] of sessions) if(session.userId===target.id) sessions.delete(token);
+  res.json({ok:true,message:"Сотрудник удалён."});
 });
 
 app.get("/",(_req,res)=>res.sendFile(path.join(__dirname,"index.html")));
