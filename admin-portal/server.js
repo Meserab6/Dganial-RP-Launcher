@@ -1,4 +1,5 @@
 import express from "express";
+import { cloneStoreState, mergeStoreState } from "./store-merge.js";
 import { randomBytes, scryptSync, timingSafeEqual, createCipheriv, createDecipheriv } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import path from "node:path";
@@ -25,7 +26,9 @@ if (encryptionKeyText) {
 }
 const useGitHubStore = Boolean(githubToken && encryptionKey);
 let storeState = { staff: [], ownerPassword: null };
+let storeBaseline = { staff: [], ownerPassword: null };
 let writeQueue = Promise.resolve();
+const staffReadBaselines = new WeakMap();
 let githubFileSha = null;
 const passwordSalt = randomBytes(16);
 const passwordHash = scryptSync(PASSWORD, passwordSalt, 64);
@@ -56,13 +59,21 @@ function canAssignRole(actor, role) {
   return MANAGERS.has(actor.role) && role !== "owner" && roleRank(role) >= 0 &&
     (actor.role === "owner" || roleRank(actor.role) > roleRank(role));
 }
+function canViewStaff(actor) { return actor.role === "owner" || roleRank(actor.role) >= 0; }
 function canManageTarget(actor, target) {
-  if (!MANAGERS.has(actor.role) || !target || target.role === "owner" || target.id === actor.id || roleRank(target.role) < 0) return false;
-  return actor.role === "owner" || roleRank(actor.role) > roleRank(target.role);
+  if (!canViewStaff(actor) || !target || target.role === "owner" || target.id === actor.id || roleRank(target.role) < 0) return false;
+  return roleRank(actor.role) > roleRank(target.role);
+}
+function canChangeRole(actor, target) {
+  return MANAGERS.has(actor.role) && canManageTarget(actor, target);
 }
 
 function readStaff() {
-  if (useGitHubStore) return storeState.staff;
+  if (useGitHubStore) {
+    const snapshot = cloneStoreState(storeState.staff);
+    staffReadBaselines.set(snapshot, cloneStoreState(storeBaseline));
+    return snapshot;
+  }
   try {
     if (!existsSync(dataFile)) return [];
     const value = JSON.parse(readFileSync(dataFile, "utf8"));
@@ -125,16 +136,22 @@ async function fetchGitHubFile() {
   githubFileSha = file.sha;
   return Buffer.from(file.content.replace(/\s/g, ""), "base64").toString("utf8");
 }
-async function persistGitHubState() {
+async function persistGitHubState(desiredState = storeState, baseState = storeBaseline) {
+  const desired = cloneStoreState(desiredState);
+  const base = cloneStoreState(baseState);
   const run = async () => {
-    const encoded = Buffer.from(encryptStore(storeState), "utf8").toString("base64");
     for (let attempt = 0; attempt < 4; attempt++) {
-      const current = await fetchGitHubFile();
-      const body = { message: "Update encrypted administration data", content: encoded, branch: githubBranch,
-        ...(current && githubFileSha ? { sha: githubFileSha } : {}) };
+      const currentText = await fetchGitHubFile();
+      const remote = currentText ? decryptStore(currentText) : { staff: [], ownerPassword: null };
+      const merged = mergeStoreState(base, desired, remote);
+      const encoded = Buffer.from(encryptStore(merged), "utf8").toString("base64");
+      const body = { message: "Safely merge encrypted administration data", content: encoded, branch: githubBranch,
+        ...(currentText && githubFileSha ? { sha: githubFileSha } : {}) };
       try {
         const saved = await githubRequest("PUT", body);
         githubFileSha = saved.content.sha;
+        storeState = cloneStoreState(merged);
+        storeBaseline = cloneStoreState(merged);
         return;
       } catch (error) {
         if (![409, 422].includes(error.status) || attempt === 3) throw error;
@@ -146,8 +163,8 @@ async function persistGitHubState() {
 }
 async function writeStaff(staff) {
   if (useGitHubStore) {
-    storeState.staff = staff;
-    await persistGitHubState();
+    const base = staffReadBaselines.get(staff) || storeBaseline;
+    await persistGitHubState({ staff, ownerPassword: storeState.ownerPassword }, base);
     return;
   }
   mkdirSync(path.dirname(dataFile), { recursive: true });
@@ -174,8 +191,7 @@ function readOwnerPassword() {
 }
 async function writeOwnerPassword(record) {
   if (useGitHubStore) {
-    storeState.ownerPassword = record;
-    await persistGitHubState();
+    await persistGitHubState({ staff: cloneStoreState(storeBaseline.staff), ownerPassword: record }, storeBaseline);
     return;
   }
   mkdirSync(path.dirname(ownerPasswordFile), { recursive: true });
@@ -210,8 +226,12 @@ function authenticated(req, res, next) {
   }
   next();
 }
+function requireStaffViewer(req, res, next) {
+  if (!canViewStaff(req.user)) return jsonError(res, 403, "У вашей должности нет доступа к списку персонала.");
+  next();
+}
 function requireStaffManager(req, res, next) {
-  if (!MANAGERS.has(req.user.role)) return jsonError(res, 403, "Недостаточно прав для управления персоналом.");
+  if (!MANAGERS.has(req.user.role)) return jsonError(res, 403, "Недостаточно прав для создания сотрудников и изменения должностей.");
   next();
 }
 
@@ -259,10 +279,10 @@ app.post("/api/auth/login",(req,res)=>{
   attempts.delete(key);
   const token=randomBytes(32).toString("base64url");
   sessions.set(token,{expiresAt:Date.now()+SESSION_TTL,userId:user.id});
-  res.json({ok:true,token,user:{username:user.username,role:user.role,roleName:ROLES[user.role],direction:user.direction||""},permissions:{manageStaff:MANAGERS.has(user.role)}});
+  res.json({ok:true,token,user:{username:user.username,role:user.role,roleName:ROLES[user.role],direction:user.direction||""},permissions:{viewStaff:canViewStaff({role:user.role}),manageStaff:MANAGERS.has(user.role)}});
 });
 
-app.get("/api/auth/me",authenticated,(req,res)=>res.json({authenticated:true,user:req.user,permissions:{manageStaff:MANAGERS.has(req.user.role)}}));
+app.get("/api/auth/me",authenticated,(req,res)=>res.json({authenticated:true,user:req.user,permissions:{viewStaff:canViewStaff(req.user),manageStaff:MANAGERS.has(req.user.role)}}));
 app.post("/api/auth/logout",(req,res)=>{
   const token=(req.get("authorization")||"").replace(/^Bearer\s+/i,"");
   if(token)sessions.delete(token);
@@ -301,12 +321,13 @@ app.post("/api/auth/change-password",authenticated,async (req,res)=>{
   res.json({ok:true,message:"Пароль успешно изменён."});
 });
 
-app.get("/api/staff",authenticated,requireStaffManager,(req,res)=>{
+app.get("/api/staff",authenticated,requireStaffViewer,(req,res)=>{
   const staff=readStaff();
   const visible=staff.filter(user=>user.role!=="owner");
   res.json({
-    staff:visible.map(user=>({...publicStaff(user),canManage:canManageTarget(req.user,user),
-      assignableRoles:canManageTarget(req.user,user)?Object.entries(ROLES)
+    staff:visible.map(user=>({...publicStaff(user),canDelete:canManageTarget(req.user,user),
+      canChangeRole:canChangeRole(req.user,user),
+      assignableRoles:canChangeRole(req.user,user)?Object.entries(ROLES)
         .filter(([role])=>canAssignRole(req.user,role)).map(([id,name])=>({id,name})):[]})),
     assignableRoles:Object.entries(ROLES).filter(([role])=>canAssignRole(req.user,role)).map(([id,name])=>({id,name}))
   });
@@ -347,7 +368,7 @@ app.patch("/api/staff/:id/role",authenticated,requireStaffManager,async (req,res
   res.json({ok:true,staff:publicStaff(target)});
 });
 
-app.delete("/api/staff/:id",authenticated,requireStaffManager,async (req,res)=>{
+app.delete("/api/staff/:id",authenticated,requireStaffViewer,async (req,res)=>{
   const staff=readStaff();
   const index=staff.findIndex(item=>item.id===req.params.id);
   if(index<0) return jsonError(res,404,"Сотрудник не найден.");
@@ -377,6 +398,7 @@ async function initializeStore() {
       storeState = { staff: legacyStaff, ownerPassword: legacyOwnerPassword };
       if (legacyStaff.length || legacyOwnerPassword) await persistGitHubState();
     }
+    storeBaseline = cloneStoreState(storeState);
     console.log("Encrypted GitHub staff storage is ready.");
     return;
   }

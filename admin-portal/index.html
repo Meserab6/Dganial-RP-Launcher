@@ -180,11 +180,12 @@ function openDashboard(user,permissions={}){
  document.querySelector('.owner-role').textContent=user.roleName||'Сотрудник';
  document.getElementById('welcome-title').textContent='Добро пожаловать, '+user.username;
  const canManage=!!permissions.manageStaff;
+ const canViewStaff=!!permissions.viewStaff||canManage;
  document.getElementById('side-avatar').textContent=(user.username||"?").slice(0,1).toUpperCase();
  document.querySelector(".status").textContent="● Сессия активна";
- document.getElementById('personnel-nav').hidden=!canManage;
+ document.getElementById('personnel-nav').hidden=!canViewStaff;
  document.getElementById('staff-create-panel').hidden=!canManage;
- if(canManage) loadStaff();
+ if(canViewStaff) loadStaff();
 }
 document.getElementById('login').addEventListener('submit',async e=>{
  e.preventDefault();btn.disabled=true;btn.textContent='Проверяем данные…';errorBox.style.display='none';
@@ -253,7 +254,7 @@ async function loadStaff(){
    const name=document.createElement('div');name.className='staff-name';name.textContent=person.username;
    const sub=document.createElement('div');sub.className='staff-sub';sub.textContent=person.roleName+(person.direction?' · '+person.direction:'');
    details.append(name,sub);
-   if(person.canManage){
+   if(person.canChangeRole){
     const select=document.createElement('select');select.setAttribute('aria-label','Новая должность для '+person.username);
     const choices=[{id:person.role,name:person.roleName},...(person.assignableRoles||[])];
     for(const role of choices){const option=document.createElement('option');option.value=role.id;option.textContent=role.name;select.append(option);}
@@ -266,6 +267,11 @@ async function loadStaff(){
      try{await staffRequest('/staff/'+encodeURIComponent(person.id)+'/role',{method:'PATCH',body:JSON.stringify({role:select.value,direction})});await loadStaff();}
      catch(error){message.textContent=error.message;save.disabled=false;save.textContent='Изменить роль';}
     });
+    row.append(details,select,save);
+   }else{
+    row.append(details);
+   }
+   if(person.canDelete){
     const remove=document.createElement('button');remove.type='button';remove.className='staff-action';remove.textContent='Удалить';
     remove.addEventListener('click',async()=>{
      if(!window.confirm('Удалить сотрудника '+person.username+'? Это действие нельзя отменить.'))return;
@@ -273,9 +279,7 @@ async function loadStaff(){
      try{await staffRequest('/staff/'+encodeURIComponent(person.id),{method:'DELETE'});await loadStaff();}
      catch(error){message.textContent=error.message;remove.disabled=false;remove.textContent='Удалить';}
     });
-    row.append(details,select,save,remove);
-   }else{
-    row.append(details);
+    row.append(remove);
    }
    list.append(row);
   }
