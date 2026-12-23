@@ -136,6 +136,18 @@ async function fetchGitHubFile() {
   githubFileSha = file.sha;
   return Buffer.from(file.content.replace(/\s/g, ""), "base64").toString("utf8");
 }
+async function refreshGitHubState() {
+  if (!useGitHubStore) return;
+  const run = async () => {
+    const currentText = await fetchGitHubFile();
+    if (!currentText) throw new Error("Encrypted staff database disappeared from the configured GitHub branch.");
+    const latest = decryptStore(currentText);
+    storeState = cloneStoreState(latest);
+    storeBaseline = cloneStoreState(latest);
+  };
+  writeQueue = writeQueue.then(run, run);
+  return writeQueue;
+}
 async function persistGitHubState(desiredState = storeState, baseState = storeBaseline) {
   const desired = cloneStoreState(desiredState);
   const base = cloneStoreState(baseState);
@@ -208,23 +220,29 @@ function publicStaff(user) {
   return { id:user.id, username:user.username, role:user.role, roleName:ROLES[user.role], direction:user.direction || "", createdAt:user.createdAt };
 }
 function canCreateRole(actor, role) { return canAssignRole(actor, role); }
-function authenticated(req, res, next) {
-  const token = (req.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  const session = sessions.get(token);
-  if (!token || !session || session.expiresAt <= Date.now()) {
-    if (token) sessions.delete(token);
-    return jsonError(res, 401, "Сессия истекла. Войдите снова.");
+async function authenticated(req, res, next) {
+  try {
+    if (useGitHubStore) await refreshGitHubState();
+    const token = (req.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+    const session = sessions.get(token);
+    if (!token || !session || session.expiresAt <= Date.now()) {
+      if (token) sessions.delete(token);
+      return jsonError(res, 401, "Сессия истекла. Войдите снова.");
+    }
+    req.token = token;
+    req.session = session;
+    if (session.owner) {
+      req.user = { id:"owner", username:USERNAME, role:"owner", roleName:ROLES.owner, direction:"" };
+    } else {
+      const user = readStaff().find(item => item.id === session.userId);
+      if (!user) { sessions.delete(token); return jsonError(res, 401, "Учётная запись больше не активна."); }
+      req.user = { id:user.id, username:user.username, role:user.role, roleName:ROLES[user.role], direction:user.direction || "" };
+    }
+    next();
+  } catch (error) {
+    console.error("Could not refresh staff database before authenticated request:", error);
+    return jsonError(res, 503, "Не удалось обновить базу персонала. Повторите запрос позже.");
   }
-  req.token = token;
-  req.session = session;
-  if (session.owner) {
-    req.user = { id:"owner", username:USERNAME, role:"owner", roleName:ROLES.owner, direction:"" };
-  } else {
-    const user = readStaff().find(item => item.id === session.userId);
-    if (!user) { sessions.delete(token); return jsonError(res, 401, "Учётная запись больше не активна."); }
-    req.user = { id:user.id, username:user.username, role:user.role, roleName:ROLES[user.role], direction:user.direction || "" };
-  }
-  next();
 }
 function requireStaffViewer(req, res, next) {
   if (!canViewStaff(req.user)) return jsonError(res, 403, "У вашей должности нет доступа к списку персонала.");
@@ -247,7 +265,9 @@ app.use(express.json({limit:"10kb"}));
 
 app.get("/api/health",(_req,res)=>res.json({ok:true,service:"dganial-administration"}));
 
-app.post("/api/auth/login",(req,res)=>{
+app.post("/api/auth/login",async (req,res)=>{
+  try {
+  if (useGitHubStore) await refreshGitHubState();
   const username=String(req.body?.username||"").trim();
   const password=String(req.body?.password||"");
   const key=username.toLowerCase()||"unknown";
@@ -280,6 +300,10 @@ app.post("/api/auth/login",(req,res)=>{
   const token=randomBytes(32).toString("base64url");
   sessions.set(token,{expiresAt:Date.now()+SESSION_TTL,userId:user.id});
   res.json({ok:true,token,user:{username:user.username,role:user.role,roleName:ROLES[user.role],direction:user.direction||""},permissions:{viewStaff:canViewStaff({role:user.role}),manageStaff:MANAGERS.has(user.role)}});
+  } catch (error) {
+    console.error("Could not refresh staff database before login:", error);
+    return jsonError(res, 503, "База персонала временно недоступна. Повторите вход позже.");
+  }
 });
 
 app.get("/api/auth/me",authenticated,(req,res)=>res.json({authenticated:true,user:req.user,permissions:{viewStaff:canViewStaff(req.user),manageStaff:MANAGERS.has(req.user.role)}}));
