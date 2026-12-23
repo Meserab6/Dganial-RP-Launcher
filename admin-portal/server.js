@@ -765,7 +765,7 @@ async function initializeStore() {
         legacyStaff = parsed;
       }
       if (existsSync(ownerPasswordFile)) legacyOwnerPassword = JSON.parse(readFileSync(ownerPasswordFile, "utf8"));
-      storeState = { staff: legacyStaff, ownerPassword: legacyOwnerPassword, auditLog: [], complaints: [], punishments: [], appeals: [] };
+      storeState = { staff: legacyStaff, ownerPassword: legacyOwnerPassword, auditLog: [], complaints: [], punishments: [], appeals: [], chatMessages: [], announcements: [], tasks: [], handovers: [], promotionRequests: [], personalNotes: [] };
       // Initialize a fresh encrypted store when no GitHub file or legacy data exists.
       // Keep the configured encryption key and owner password unchanged.
       await persistGitHubState(storeState, storeBaseline);
