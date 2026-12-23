@@ -12,11 +12,12 @@ if (PASSWORD.length < 14) {
 }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const passwordSalt = "dganial-red-admin-v1";
+const passwordSalt = randomBytes(16);
 const passwordHash = scryptSync(PASSWORD, passwordSalt, 64);
 const sessions = new Map();
 const attempts = new Map();
 const SESSION_TTL = 12 * 60 * 60 * 1000;
+const OWNER_ROLE = "owner";
 const safeEqual = (a, b) => {
   const left = Buffer.from(a);
   const right = Buffer.from(b);
@@ -35,12 +36,13 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: "10kb" }));
 
 function authenticated(req, res, next) {
-  const token = (req.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const token = (req.get("authorization") || "").replace(/^Bearer\\s+/i, "");
   const session = sessions.get(token);
   if (!token || !session || session.expiresAt <= Date.now()) {
     if (token) sessions.delete(token);
     return jsonError(res, 401, "Сессия истекла. Войдите снова.");
   }
+  req.user = { username: USERNAME, role: OWNER_ROLE };
   next();
 }
 
@@ -68,15 +70,15 @@ app.post("/api/auth/login", (req, res) => {
   attempts.delete(key);
   const token = randomBytes(32).toString("base64url");
   sessions.set(token, { expiresAt: Date.now() + SESSION_TTL });
-  res.json({ ok: true, token, user: { username: USERNAME, role: "superadmin" } });
+  res.json({ ok: true, token, user: { username: USERNAME, role: OWNER_ROLE } });
 });
 
-app.get("/api/auth/me", authenticated, (_req, res) => {
-  res.json({ authenticated: true, user: { username: USERNAME, role: "superadmin" } });
+app.get("/api/auth/me", authenticated, (req, res) => {
+  res.json({ authenticated: true, user: req.user });
 });
 
 app.post("/api/auth/logout", (req, res) => {
-  const token = (req.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const token = (req.get("authorization") || "").replace(/^Bearer\\s+/i, "");
   if (token) sessions.delete(token);
   res.json({ ok: true });
 });
