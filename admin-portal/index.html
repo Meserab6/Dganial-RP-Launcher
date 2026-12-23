@@ -20,6 +20,18 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
 .notice{margin-top:18px;padding:11px;border:1px solid #393044;border-radius:8px;color:#aaa;font-size:12px;line-height:1.5}
 #error{display:none;margin-top:14px;color:#d2b8ff;font-size:12px}
 [hidden]{display:none!important}
+
+.workspace-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.workspace-form{display:grid;gap:10px;margin-top:14px}
+.workspace-form input,.workspace-form textarea,.workspace-form select{width:100%;padding:12px;border:1px solid #40334f;border-radius:9px;background:#100d16;color:#fff;min-width:0}
+.workspace-form textarea{resize:vertical;line-height:1.5}
+.workspace-form .primary-button{justify-self:start}
+.workspace-message{white-space:pre-wrap;overflow-wrap:anywhere}
+.workspace-task-controls{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.workspace-task-controls select{max-width:210px;padding:8px;background:#100d16;color:#fff;border:1px solid #40334f;border-radius:8px}
+.workspace-inline-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+@media(max-width:900px){.workspace-grid{grid-template-columns:1fr}}
+
 .app-shell{min-height:100vh;display:flex}
 .sidebar{width:264px;flex:0 0 264px;background:rgba(13,11,12,.97);border-right:1px solid var(--line);display:flex;flex-direction:column;transition:width .25s ease,flex-basis .25s ease;overflow:hidden;position:relative;z-index:5}
 .sidebar.collapsed{width:76px;flex-basis:76px}
@@ -94,6 +106,8 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
   <button class="nav-item" type="button" data-page="accounts"><span class="nav-icon">♙</span><span class="nav-text">Аккаунты</span></button>
   <div class="nav-label">УПРАВЛЕНИЕ ПЕРСОНАЛОМ</div>
   <button class="nav-item" type="button" data-page="personnel" id="personnel-nav" hidden><span class="nav-icon">♟</span><span class="nav-text">Персонал</span></button>
+  <div class="nav-label">КОМАНДА</div>
+  <button class="nav-item" type="button" data-page="workspace" id="workspace-nav"><span class="nav-icon">✉</span><span class="nav-text">Внутренние инструменты</span></button>
   <div class="nav-label">БЕЗОПАСНОСТЬ</div>
   <button class="nav-item" type="button" data-page="audit" id="audit-nav" hidden><span class="nav-icon">⌕</span><span class="nav-text">Журнал действий</span></button>
   <button class="nav-item" type="button" data-page="moderation" id="moderation-nav" hidden><span class="nav-icon">⚑</span><span class="nav-text">Жалобы и модерация</span></button>
@@ -150,7 +164,44 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
   <section class="staff-list"><div id="staff-list"><div class="staff-empty">Загрузка списка персонала…</div></div></section>
   <div class="staff-message" id="staff-list-message" role="status"></div>
  </main>
-<main class="content" id="settings-page" hidden>
+
+  <main class="content" id="workspace-page" hidden>
+   <div class="page-eyebrow">ВНУТРЕННЯЯ СРЕДА КОМАНДЫ</div><h1 class="page-title">Внутренние инструменты</h1>
+   <p class="page-description">Общий чат, объявления руководства, задачи, передача смен, заявки на повышение и личные заметки. Данные доступны только после входа в панель.</p>
+   <div class="workspace-grid">
+    <section class="audit-panel">
+     <div class="audit-toolbar"><div><strong>Общий чат команды</strong><p>Сообщения видны всем сотрудникам.</p></div><button class="staff-action" id="workspace-refresh" type="button">Обновить</button></div>
+     <div id="workspace-chat" class="audit-events"></div>
+     <form id="workspace-chat-form" class="workspace-form"><textarea id="workspace-chat-message" rows="2" maxlength="1000" required placeholder="Напишите сообщение команде…"></textarea><button class="primary-button" type="submit">Отправить</button></form><div id="workspace-chat-status" class="staff-message" role="status"></div>
+    </section>
+    <section class="audit-panel">
+     <div class="audit-toolbar"><div><strong>Объявления руководства</strong><p>Важные новости и организационные сообщения.</p></div></div>
+     <div id="workspace-announcements" class="audit-events"></div>
+     <form id="workspace-announcement-form" class="workspace-form" hidden><input id="workspace-announcement-title" maxlength="120" required placeholder="Заголовок объявления"><textarea id="workspace-announcement-body" rows="3" maxlength="3000" required placeholder="Текст объявления"></textarea><button class="primary-button" type="submit">Опубликовать</button></form><div id="workspace-announcement-status" class="staff-message" role="status"></div>
+    </section>
+    <section class="audit-panel">
+     <div class="audit-toolbar"><div><strong>Задачи</strong><p>Назначения и текущий статус выполнения.</p></div></div>
+     <div id="workspace-tasks" class="audit-events"></div>
+     <form id="workspace-task-form" class="workspace-form" hidden><input id="workspace-task-title" maxlength="120" required placeholder="Название задачи"><textarea id="workspace-task-description" rows="2" maxlength="2000" required placeholder="Что необходимо сделать?"></textarea><select id="workspace-task-assignee"><option value="all">Вся команда</option></select><button class="primary-button" type="submit">Создать задачу</button></form><div id="workspace-task-status" class="staff-message" role="status"></div>
+    </section>
+    <section class="audit-panel">
+     <div class="audit-toolbar"><div><strong>Передача смены</strong><p>Оставьте важную информацию следующему дежурному.</p></div></div>
+     <div id="workspace-handovers" class="audit-events"></div>
+     <form id="workspace-handover-form" class="workspace-form"><input id="workspace-handover-title" maxlength="120" placeholder="Тема передачи (необязательно)"><textarea id="workspace-handover-summary" rows="3" maxlength="3000" required placeholder="Что произошло, что проверено и что осталось сделать?"></textarea><button class="primary-button" type="submit">Передать смену</button></form><div id="workspace-handover-status" class="staff-message" role="status"></div>
+    </section>
+    <section class="audit-panel">
+     <div class="audit-toolbar"><div><strong>Заявка на повышение</strong><p>Заявка поступит руководству на рассмотрение. Одобрение не меняет должность автоматически.</p></div></div>
+     <form id="workspace-promotion-form" class="workspace-form"><select id="workspace-promotion-role" required></select><textarea id="workspace-promotion-reason" rows="3" maxlength="2000" required placeholder="Расскажите о своих результатах и причинах повышения"></textarea><button class="primary-button" type="submit">Отправить заявку</button></form><div id="workspace-promotion-status" class="staff-message" role="status"></div>
+     <div id="workspace-promotions" class="audit-events"></div>
+    </section>
+    <section class="audit-panel">
+     <div class="audit-toolbar"><div><strong>Личные заметки</strong><p>Видны только вам.</p></div></div>
+     <form id="workspace-note-form" class="workspace-form"><input id="workspace-note-title" maxlength="120" required placeholder="Заголовок заметки"><textarea id="workspace-note-body" rows="3" maxlength="2000" required placeholder="Ваши заметки…"></textarea><button class="primary-button" type="submit">Сохранить заметку</button></form><div id="workspace-notes" class="audit-events"></div>
+    </section>
+   </div>
+  </main>
+
+  <main class="content" id="settings-page" hidden>
    <div class="page-eyebrow">ЛИЧНЫЙ ПРОФИЛЬ</div><h1 class="page-title">Настройки</h1><p class="page-description">Управление безопасностью вашей учётной записи.</p>
    <section class="settings-card"><h2 style="font-size:16px;margin:0 0 7px">Изменить пароль</h2><p style="font-size:12px;margin:0 0 14px">Для подтверждения укажите текущий пароль. Новый пароль должен содержать не менее 12 символов.</p>
     <form id="change-password-form">
@@ -271,11 +322,11 @@ document.getElementById('login').addEventListener('submit',async e=>{
 
 const navItems=[...document.querySelectorAll('.nav-item[data-page]')];
 function showPage(name){
- ['home','accounts','personnel','audit','moderation','roles','settings'].forEach(page=>{const el=document.getElementById(page+'-page');if(el)el.hidden=name!==page;});
+ ['home','accounts','personnel','audit','moderation','workspace','roles','settings'].forEach(page=>{const el=document.getElementById(page+'-page');if(el)el.hidden=name!==page;});
  navItems.forEach(item=>{const active=item.dataset.page===name;item.classList.toggle('active',active);if(active)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');});
  if(window.matchMedia('(max-width:760px)').matches)setMenuOpen(false);
 }
-navItems.forEach(item=>item.addEventListener('click',()=>{showPage(item.dataset.page);if(item.dataset.page==='audit')loadAuditLog();if(item.dataset.page==='moderation'){loadMyPunishments();loadModeration();}}));
+navItems.forEach(item=>item.addEventListener('click',()=>{showPage(item.dataset.page);if(item.dataset.page==='audit')loadAuditLog();if(item.dataset.page==='moderation'){loadMyPunishments();loadModeration();}if(item.dataset.page==='workspace')loadWorkspace();}));
 document.getElementById('dashboard-open-staff').addEventListener('click',()=>showPage('personnel'));
 
 
@@ -298,6 +349,64 @@ async function loadModeration(){
 }
 document.getElementById('punishment-form').addEventListener('submit',async e=>{e.preventDefault();const msg=document.getElementById('punishment-message'),btn=e.currentTarget.querySelector('button[type="submit"]');btn.disabled=true;try{await staffRequest('/moderation/punishments',{method:'POST',body:JSON.stringify({target:document.getElementById('punishment-target').value,type:document.getElementById('punishment-type').value,duration:document.getElementById('punishment-duration').value,reason:document.getElementById('punishment-reason').value})});e.currentTarget.reset();msg.textContent='Запись о наказании сохранена.';await loadModeration();}catch(err){msg.textContent=err.message;}finally{btn.disabled=false;}});
 document.getElementById('moderation-refresh').addEventListener('click',loadModeration);
+
+
+async function loadWorkspace(){
+ const ids=['workspace-chat','workspace-announcements','workspace-tasks','workspace-handovers','workspace-promotions','workspace-notes'];
+ const nodes=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
+ Object.values(nodes).forEach(node=>node.replaceChildren());
+ try{
+  const data=await staffRequest('/workspace');
+  const date=value=>value?new Date(value).toLocaleString('ru-RU'):'';
+  const card=(title,meta,body)=>{const el=document.createElement('article');el.className='audit-event';const h=document.createElement('div');h.className='audit-event-title';h.textContent=title;const m=document.createElement('div');m.className='audit-event-meta';m.textContent=meta;const b=document.createElement('div');b.className='audit-event-summary';b.textContent=body;el.append(h,m,b);return el;};
+  for(const item of data.chatMessages||[])nodes['workspace-chat'].append(card(item.author+' · '+(item.role||'сотрудник'),date(item.createdAt),item.message));
+  if(!data.chatMessages?.length)nodes['workspace-chat'].textContent='Сообщений пока нет.';
+  for(const item of data.announcements||[])nodes['workspace-announcements'].append(card(item.title,item.author+' · '+date(item.createdAt),item.body));
+  if(!data.announcements?.length)nodes['workspace-announcements'].textContent='Объявлений пока нет.';
+  for(const item of data.tasks||[]){
+   const el=card(item.title,(item.assignedToName||'Вся команда')+' · '+item.createdBy+' · '+date(item.createdAt),item.description);
+   const controls=document.createElement('div');controls.className='workspace-task-controls';
+   const select=document.createElement('select');
+   for(const [value,label] of [['open','Новая'],['in_progress','В работе'],['done','Выполнена']]){const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option);}
+   select.value=item.status;
+   const save=document.createElement('button');save.type='button';save.className='staff-action';save.textContent='Обновить статус';
+   save.addEventListener('click',async()=>{save.disabled=true;try{await staffRequest('/workspace/tasks/'+encodeURIComponent(item.id),{method:'PATCH',body:JSON.stringify({status:select.value})});await loadWorkspace();}catch(err){save.disabled=false;window.alert(err.message);}});
+   controls.append(select,save);el.append(controls);nodes['workspace-tasks'].append(el);
+  }
+  if(!data.tasks?.length)nodes['workspace-tasks'].textContent='Задач пока нет.';
+  for(const item of data.handovers||[])nodes['workspace-handovers'].append(card(item.title,item.author+' · '+(item.role||'сотрудник')+' · '+date(item.createdAt),item.summary));
+  if(!data.handovers?.length)nodes['workspace-handovers'].textContent='Передач смен пока нет.';
+  for(const item of data.promotionRequests||[]){
+   const el=card(item.author+' · '+item.requestedRoleName,item.status==='new'?'На рассмотрении':(item.status==='approved'?'Одобрена':'Отклонена')+' · '+date(item.createdAt),item.reason+(item.response?' · Ответ: '+item.response:''));
+   if(data.isManager&&item.status==='new'){
+    const response=document.createElement('input');response.placeholder='Комментарий руководства';response.maxLength=1000;response.className='staff-filter';
+    const actions=document.createElement('div');actions.className='workspace-inline-actions';
+    for(const [status,label] of [['approved','Одобрить'],['rejected','Отклонить']]){const button=document.createElement('button');button.type='button';button.className='staff-action';button.textContent=label;button.addEventListener('click',async()=>{button.disabled=true;try{await staffRequest('/workspace/promotions/'+encodeURIComponent(item.id),{method:'PATCH',body:JSON.stringify({status,response:response.value})});await loadWorkspace();}catch(err){button.disabled=false;window.alert(err.message);}});actions.append(button);}
+    el.append(response,actions);
+   }
+   nodes['workspace-promotions'].append(el);
+  }
+  if(!data.promotionRequests?.length)nodes['workspace-promotions'].textContent='Заявок пока нет.';
+  for(const item of data.personalNotes||[])nodes['workspace-notes'].append(card(item.title,date(item.createdAt),item.body));
+  if(!data.personalNotes?.length)nodes['workspace-notes'].textContent='Личных заметок пока нет.';
+  document.getElementById('workspace-announcement-form').hidden=!data.isManager;
+  document.getElementById('workspace-task-form').hidden=!data.isManager;
+  const assignee=document.getElementById('workspace-task-assignee');assignee.replaceChildren();
+  const all=document.createElement('option');all.value='all';all.textContent='Вся команда';assignee.append(all);
+  for(const person of data.staff||[]){const option=document.createElement('option');option.value=person.id;option.textContent=person.username+' · '+person.role;assignee.append(option);}
+  const promotionForm=document.getElementById('workspace-promotion-form'),promotionSelect=document.getElementById('workspace-promotion-role');
+  promotionSelect.replaceChildren();
+  for(const role of data.promotionRoles||[]){const option=document.createElement('option');option.value=role.key;option.textContent=role.name;promotionSelect.append(option);}
+  promotionForm.hidden=!(data.promotionRoles||[]).length;
+ }catch(error){nodes['workspace-chat'].textContent=error.message;}
+}
+document.getElementById('workspace-chat-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button'),status=document.getElementById('workspace-chat-status');button.disabled=true;try{await staffRequest('/workspace/chat',{method:'POST',body:JSON.stringify({message:document.getElementById('workspace-chat-message').value})});form.reset();status.textContent='Сообщение отправлено.';await loadWorkspace();}catch(error){status.textContent=error.message;}finally{button.disabled=false;}});
+document.getElementById('workspace-announcement-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button'),status=document.getElementById('workspace-announcement-status');button.disabled=true;try{await staffRequest('/workspace/announcements',{method:'POST',body:JSON.stringify({title:document.getElementById('workspace-announcement-title').value,body:document.getElementById('workspace-announcement-body').value})});form.reset();status.textContent='Объявление опубликовано.';await loadWorkspace();}catch(error){status.textContent=error.message;}finally{button.disabled=false;}});
+document.getElementById('workspace-task-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button'),status=document.getElementById('workspace-task-status');button.disabled=true;try{await staffRequest('/workspace/tasks',{method:'POST',body:JSON.stringify({title:document.getElementById('workspace-task-title').value,description:document.getElementById('workspace-task-description').value,assignedTo:document.getElementById('workspace-task-assignee').value})});form.reset();status.textContent='Задача создана.';await loadWorkspace();}catch(error){status.textContent=error.message;}finally{button.disabled=false;}});
+document.getElementById('workspace-handover-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button'),status=document.getElementById('workspace-handover-status');button.disabled=true;try{await staffRequest('/workspace/handovers',{method:'POST',body:JSON.stringify({title:document.getElementById('workspace-handover-title').value,summary:document.getElementById('workspace-handover-summary').value})});form.reset();status.textContent='Передача смены сохранена.';await loadWorkspace();}catch(error){status.textContent=error.message;}finally{button.disabled=false;}});
+document.getElementById('workspace-promotion-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button'),status=document.getElementById('workspace-promotion-status');button.disabled=true;try{await staffRequest('/workspace/promotions',{method:'POST',body:JSON.stringify({requestedRole:document.getElementById('workspace-promotion-role').value,reason:document.getElementById('workspace-promotion-reason').value})});form.reset();status.textContent='Заявка отправлена руководству.';await loadWorkspace();}catch(error){status.textContent=error.message;}finally{button.disabled=false;}});
+document.getElementById('workspace-note-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button');button.disabled=true;try{await staffRequest('/workspace/notes',{method:'POST',body:JSON.stringify({title:document.getElementById('workspace-note-title').value,body:document.getElementById('workspace-note-body').value})});form.reset();await loadWorkspace();}catch(error){window.alert(error.message);}finally{button.disabled=false;}});
+document.getElementById('workspace-refresh').addEventListener('click',loadWorkspace);
 
 async function loadAuditLog(){
  const list=document.getElementById("audit-events"),message=document.getElementById("audit-message");
