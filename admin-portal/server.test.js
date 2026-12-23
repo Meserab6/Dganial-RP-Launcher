@@ -155,3 +155,88 @@ test("owner portal serves pages and enforces the authentication flow", async (t)
     if (child.exitCode === null) child.kill("SIGKILL");
   }
 });
+
+
+test("owner gets a read-only recovery session when encrypted GitHub storage is missing", async (t) => {
+  const child = spawn(process.execPath, ["--import", "./test-github-storage-missing.js", "server.js"], {
+    cwd,
+    env: {
+      ...process.env,
+      PORT: String(port + 1),
+      STAFF_DATA_FILE: `${process.env.TMPDIR || "/tmp"}/dganial-admin-recovery-${port}/staff.json`,
+      ADMIN_USERNAME: "Meserab6",
+      ADMIN_PASSWORD: ownerPassword,
+      GITHUB_TOKEN: "test-token",
+      STAFF_ENCRYPTION_KEY: "a".repeat(64),
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let stderr = "";
+  child.stderr.setEncoding("utf8");
+  child.stderr.on("data", (chunk) => { stderr += chunk; });
+  const recoveryOrigin = `http://127.0.0.1:${port + 1}`;
+  const headers = (token) => ({ Authorization: `Bearer ${token}`, "Content-Type": "application/json" });
+
+  try {
+    const deadline = Date.now() + 10_000;
+    let ready = false;
+    while (Date.now() < deadline) {
+      if (child.exitCode !== null) throw new Error(`Server exited early (code ${child.exitCode}).\\n${stderr}`);
+      try {
+        const response = await fetch(`${recoveryOrigin}/api/health`);
+        if (response.ok) { ready = true; break; }
+      } catch {}
+      await delay(100);
+    }
+    assert.equal(ready, true, `Server did not become ready.\\n${stderr}`);
+
+    await t.test("owner can authenticate but receives recovery-only permissions", async () => {
+      const login = await fetch(`${recoveryOrigin}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: "Meserab6", password: ownerPassword }),
+      });
+      assert.equal(login.status, 200);
+      const data = await login.json();
+      assert.equal(data.recoveryMode, true);
+      assert.equal(data.permissions.manageStaff, false);
+      assert.equal(data.permissions.viewStaff, false);
+      assert.ok(data.token);
+
+      const me = await fetch(`${recoveryOrigin}/api/auth/me`, { headers: headers(data.token) });
+      assert.equal(me.status, 200);
+      const session = await me.json();
+      assert.equal(session.recoveryMode, true);
+      assert.equal(session.permissions.manageStaff, false);
+      assert.equal(session.permissions.viewStaff, false);
+
+      for (const [url, options] of [
+        ["/api/staff", { method: "GET" }],
+        ["/api/staff", { method: "POST", body: JSON.stringify({ username: "NewStaff", password: "a-secure-password-123", role: "helper" }) }],
+        ["/api/auth/change-password", { method: "POST", body: JSON.stringify({ currentPassword: ownerPassword, newPassword: "another-secure-password-123" }) }],
+      ]) {
+        const response = await fetch(recoveryOrigin + url, { ...options, headers: headers(data.token) });
+        assert.equal(response.status, 503, `${options.method} ${url} must be blocked in recovery mode`);
+      }
+
+      const logout = await fetch(`${recoveryOrigin}/api/auth/logout`, { method: "POST", headers: headers(data.token) });
+      assert.equal(logout.status, 200);
+    });
+
+    await t.test("staff login remains unavailable while the staff store is missing", async () => {
+      const login = await fetch(`${recoveryOrigin}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: "Javelin", password: "any-password" }),
+      });
+      assert.equal(login.status, 503);
+    });
+  } finally {
+    child.kill("SIGTERM");
+    await Promise.race([
+      new Promise((resolve) => child.once("exit", resolve)),
+      delay(2_000),
+    ]);
+    if (child.exitCode === null) child.kill("SIGKILL");
+  }
+});
