@@ -64,6 +64,7 @@ input:focus{border-color:#b8323e;box-shadow:0 0 0 3px #a3263028}
  .topbar{padding:0 16px}.content{padding:25px 17px}.page-title{font-size:25px}
  .info-grid{grid-template-columns:1fr}.status{display:none}
 }
+.role-intro{border:1px solid #49345f;background:linear-gradient(115deg,#21172e,#121018 72%);border-radius:15px;padding:20px;margin:18px 0}.role-intro strong{display:block;font-size:14px;margin-bottom:7px}.role-intro p{margin:0;color:#b8abc9;max-width:760px}.role-list{display:grid;gap:9px;margin-top:18px}.role-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:13px;align-items:center;padding:13px 15px;border:1px solid #332a40;background:#141119;border-radius:11px}.role-rank{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:#2b2039;color:#d7baff;font-size:12px;font-weight:800}.role-name{font-size:13px;font-weight:700}.role-desc{font-size:11px;color:#998da8;margin-top:4px;line-height:1.45}.role-tier{font-size:10px;color:#c5a5ef;border:1px solid #514064;border-radius:20px;padding:6px 9px;white-space:nowrap}.role-section-title{font-size:12px;letter-spacing:.12em;color:#b9a2d8;margin:24px 0 10px}.role-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.role-card{border:1px solid #382e47;background:#15121b;border-radius:12px;padding:17px}.role-card h3{font-size:13px;margin:0 0 7px}.role-card p{font-size:11px;color:#a89bb5;margin:0;line-height:1.55}.role-tag{display:inline-block;font-size:10px;color:#d5b9ff;background:#2a2037;border:1px solid #4b3b60;border-radius:20px;padding:5px 8px;margin-bottom:10px}@media(max-width:760px){.role-grid{grid-template-columns:1fr}.role-row{grid-template-columns:36px minmax(0,1fr)}.role-tier{grid-column:2;justify-self:start}}
 </style>
 </head>
 <body>
@@ -84,8 +85,8 @@ input:focus{border-color:#b8323e;box-shadow:0 0 0 3px #a3263028}
   <div class="nav-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
   <button class="nav-item active" type="button" data-page="home" aria-current="page"><span class="nav-icon">⌂</span><span class="nav-text">Главная</span></button>
   <button class="nav-item" type="button" data-page="accounts"><span class="nav-icon">♙</span><span class="nav-text">Аккаунты</span></button>
-  <div class="nav-label">РАЗДЕЛЫ</div>
-  <div class="notice" style="margin:5px 2px;padding:12px;font-size:11px">Новые разделы добавим здесь по нашему плану.</div>
+  <div class="nav-label">УПРАВЛЕНИЕ ПЕРСОНАЛОМ</div>
+  <button class="nav-item" type="button" data-page="roles"><span class="nav-icon">♜</span><span class="nav-text">Роли и иерархия</span></button>
  </nav>
  <div class="side-bottom"><div class="owner-mini"><div class="avatar">M</div><div class="side-bottom-copy"><div class="owner-name" id="side-owner">Meserab6</div><div class="owner-role">Владелец проекта</div></div></div></div>
 </aside>
@@ -110,6 +111,25 @@ input:focus{border-color:#b8323e;box-shadow:0 0 0 3px #a3263028}
   <section class="account-empty"><div class="account-empty-mark">♙</div><h2>База игроков ещё не подключена</h2><p>Раздел создан. После подключения серверной базы здесь появятся реальные аккаунты. Поиск будет находить игрока и по логину лаунчера, и по имени игрового персонажа.</p></section>
   <div class="account-columns"><div class="account-hint"><strong>Аккаунт лаунчера</strong><span>Логин, уникальный ID, дата регистрации, последний вход и статус учётной записи.</span></div><div class="account-hint"><strong>Игровые персонажи</strong><span>Имя персонажа, игровой ID, сервер и связь с основным аккаунтом. Один аккаунт сможет содержать несколько персонажей.</span></div></div>
  </main>
+<main class="content" id="roles-page" hidden>
+<div class="page-eyebrow">СТРУКТУРА ПЕРСОНАЛА</div><h1 class="page-title">Роли и иерархия</h1><p class="page-description">Должности команды Dganial RP и порядок служебного подчинения.</p>
+<section class="role-intro"><strong>Как устроена система</strong><p>Уровень администратора 1 — начальный, уровень 4 — высший среди обычных администраторов. Куратор назначается на отдельное направление и не заменяет основную должность сотрудника.</p></section>
+<div class="role-section-title">ОСНОВНАЯ ИЕРАРХИЯ · ОТ МЛАДШЕЙ К СТАРШЕЙ</div><div class="role-list">
+<div class="role-row"><div class="role-rank">01</div><div><div class="role-name">Хелпер</div><div class="role-desc">Начальная ступень: помощь игрокам и ответы на вопросы.</div></div><span class="role-tier">Начальный состав</span></div>
+<div class="role-row"><div class="role-rank">02</div><div><div class="role-name">Старший хелпер</div><div class="role-desc">Помощь хелперам и контроль качества ответов.</div></div><span class="role-tier">Старший состав</span></div>
+<div class="role-row"><div class="role-rank">03</div><div><div class="role-name">Младший администратор</div><div class="role-desc">Первая административная должность с ограниченными полномочиями.</div></div><span class="role-tier">Младшая администрация</span></div>
+<div class="role-row"><div class="role-rank">04</div><div><div class="role-name">Администратор 1 уровня</div><div class="role-desc">Начальный уровень обычной администрации.</div></div><span class="role-tier">Администрация</span></div>
+<div class="role-row"><div class="role-rank">05</div><div><div class="role-name">Администратор 2 уровня</div><div class="role-desc">Расширенные обязанности в рамках регламента.</div></div><span class="role-tier">Администрация</span></div>
+<div class="role-row"><div class="role-rank">06</div><div><div class="role-name">Администратор 3 уровня</div><div class="role-desc">Повышенная ответственность и сложные ситуации.</div></div><span class="role-tier">Старшая администрация</span></div>
+<div class="role-row"><div class="role-rank">07</div><div><div class="role-name">Администратор 4 уровня</div><div class="role-desc">Высший уровень обычного администратора.</div></div><span class="role-tier">Старшая администрация</span></div>
+<div class="role-row"><div class="role-rank">08</div><div><div class="role-name">Заместитель главного администратора</div><div class="role-desc">Координация административного состава.</div></div><span class="role-tier">Руководство</span></div>
+<div class="role-row"><div class="role-rank">09</div><div><div class="role-name">Главный администратор</div><div class="role-desc">Руководство игровой администрацией.</div></div><span class="role-tier">Руководство</span></div>
+<div class="role-row"><div class="role-rank">10</div><div><div class="role-name">Заместитель владельца</div><div class="role-desc">Операционное управление по поручению владельца.</div></div><span class="role-tier">Высшее руководство</span></div>
+<div class="role-row"><div class="role-rank">11</div><div><div class="role-name">Владелец</div><div class="role-desc">Полное управление проектом.</div></div><span class="role-tier">Высшее руководство</span></div></div>
+<div class="role-section-title">ОТДЕЛЬНЫЕ УПРАВЛЯЮЩИЕ НАЗНАЧЕНИЯ</div><div class="role-grid">
+<article class="role-card"><span class="role-tag">Назначаемая роль</span><h3>Куратор</h3><p>Отвечает за направление: например, куратор хелперов, администрации или фракций. Может совмещаться с основной должностью; полномочия задаются отдельно.</p></article>
+<article class="role-card"><span class="role-tag">Принцип доступа</span><h3>Права по должности и направлению</h3><p>Доступ к разделам панели будет назначаться отдельно: базовые права должности плюс дополнительные права куратора. Название роли само по себе не открывает все данные.</p></article>
+</div></main>
 </section>
 </div>
 <script>
@@ -136,8 +156,7 @@ document.getElementById('login').addEventListener('submit',async e=>{
 
 const navItems=[...document.querySelectorAll('.nav-item[data-page]')];
 function showPage(name){
- document.getElementById('home-page').hidden=name!=='home';
- document.getElementById('accounts-page').hidden=name!=='accounts';
+ ['home','accounts','roles'].forEach(page=>{const el=document.getElementById(page+'-page');if(el)el.hidden=name!==page;});
  navItems.forEach(item=>{const active=item.dataset.page===name;item.classList.toggle('active',active);if(active)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');});
  if(window.matchMedia('(max-width:760px)').matches)setMenuOpen(false);
 }
