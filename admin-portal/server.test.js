@@ -390,6 +390,62 @@ test("complaints, punishments and appeals are protected and persisted in moderat
     assert.deepEqual(data.complaints, [], "no staff-generated complaints are stored");
     assert.equal(data.appeals[0].status, "approved");
     assert.equal(data.punishments.length, 1);
+    
+    const workspaceUnauthorized = await fetch(testOrigin + "/api/workspace");
+    assert.equal(workspaceUnauthorized.status, 401);
+    const staffWorkspace = await request("/api/workspace", staffToken);
+    assert.equal(staffWorkspace.status, 200);
+    assert.equal((await staffWorkspace.json()).isManager, false);
+    assert.equal((await request("/api/workspace/announcements", staffToken,
+      { title: "Нельзя", body: "Сотрудник не должен публиковать объявление" }, "POST")).status, 403);
+    assert.equal((await request("/api/workspace/tasks", staffToken,
+      { title: "Нельзя", description: "Сотрудник не должен назначать задачу" }, "POST")).status, 403);
+    const chat = await request("/api/workspace/chat", staffToken,
+      { message: "Всем привет, смену принял." }, "POST");
+    assert.equal(chat.status, 201);
+    const handover = await request("/api/workspace/handovers", staffToken,
+      { title: "Передача тестовой смены", summary: "Проверить заявки и закрыть обращения." }, "POST");
+    assert.equal(handover.status, 201);
+    const note = await request("/api/workspace/notes", staffToken,
+      { title: "Личная заметка", body: "Не показывать другим сотрудникам." }, "POST");
+    assert.equal(note.status, 201);
+    const promotion = await request("/api/workspace/promotions", staffToken,
+      { requestedRole: "senior_helper", reason: "Выполняю обязанности старшего хелпера." }, "POST");
+    assert.equal(promotion.status, 201);
+    const promotionId = (await promotion.json()).request.id;
+    const staffDirectory = await request("/api/staff", owner);
+    const staffId = (await staffDirectory.json()).staff.find(person => person.username === "AppealTester").id;
+    const announcement = await request("/api/workspace/announcements", owner,
+      { title: "Собрание команды", body: "Собрание состоится сегодня." }, "POST");
+    assert.equal(announcement.status, 201);
+    const task = await request("/api/workspace/tasks", owner,
+      { title: "Проверить отчёты", description: "Проверить отчёты за неделю.", assignedTo: staffId }, "POST");
+    assert.equal(task.status, 201);
+    const taskId = (await task.json()).task.id;
+    const staffTasks = await request("/api/workspace", staffToken);
+    assert.equal((await staffTasks.json()).tasks.length, 1);
+    const taskUpdate = await request("/api/workspace/tasks/" + taskId, staffToken,
+      { status: "done" }, "PATCH");
+    assert.equal(taskUpdate.status, 200);
+    const ownerWorkspace = await request("/api/workspace", owner);
+    const ownerWorkspaceData = await ownerWorkspace.json();
+    assert.equal(ownerWorkspaceData.isManager, true);
+    assert.equal(ownerWorkspaceData.announcements.length, 1);
+    assert.equal(ownerWorkspaceData.tasks[0].status, "done");
+    assert.equal(ownerWorkspaceData.chatMessages.length, 1);
+    assert.equal(ownerWorkspaceData.handovers.length, 1);
+    assert.equal(ownerWorkspaceData.personalNotes.length, 0, "personal notes must not be visible to management");
+    assert.equal(ownerWorkspaceData.promotionRequests.length, 1);
+    const staffCannotReviewPromotion = await request("/api/workspace/promotions/" + promotionId, staffToken,
+      { status: "approved", response: "Попытка сотрудника рассмотреть заявку" }, "PATCH");
+    assert.equal(staffCannotReviewPromotion.status, 403);
+    const approvedPromotion = await request("/api/workspace/promotions/" + promotionId, owner,
+      { status: "approved", response: "Одобрено. Должность изменяется отдельно в разделе персонала." }, "PATCH");
+    assert.equal(approvedPromotion.status, 200);
+    const staffWorkspaceAfter = await (await request("/api/workspace", staffToken)).json();
+    assert.equal(staffWorkspaceAfter.personalNotes.length, 1);
+    assert.equal(staffWorkspaceAfter.promotionRequests[0].status, "approved");
+
   } finally {
     child.kill("SIGTERM");
     await Promise.race([new Promise(resolve => child.once("exit", resolve)), delay(2_000)]);
