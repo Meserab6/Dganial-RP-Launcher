@@ -304,6 +304,7 @@ function openDashboard(user,permissions={},recoveryMode=false){
  document.getElementById('personnel-nav').hidden=!canViewStaff;
  document.getElementById('audit-nav').hidden=!permissions.viewAudit;
  document.getElementById('moderation-nav').hidden=!!recoveryMode;
+ document.getElementById('workspace-nav').hidden=!!recoveryMode;
  document.getElementById('staff-create-panel').hidden=!canManage;
  if(canViewStaff) loadStaff();
  if(permissions.viewAudit) loadAuditLog();
