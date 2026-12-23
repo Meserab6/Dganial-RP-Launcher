@@ -335,7 +335,7 @@ app.post("/api/auth/login",async (req,res)=>{
       const token=randomBytes(32).toString("base64url");
       sessions.set(token,{expiresAt:Date.now()+SESSION_TTL,owner:true,recoveryMode:!databaseAvailable,username:USERNAME,role:"owner"});
       if(databaseAvailable) await recordAudit({action:"login_success",actor:{id:"owner",username:USERNAME,role:"owner"},summary:"Успешный вход владельца"});
-      return res.json({ok:true,token,user:{username:USERNAME,role:"owner",roleName:ROLES.owner},
+      return res.json({ok:true,token,user:{id:"owner",username:USERNAME,role:"owner",roleName:ROLES.owner},
         permissions:databaseAvailable?{manageStaff:true,viewAudit:true}:{manageStaff:false,viewStaff:false,viewAudit:false},
         recoveryMode:!databaseAvailable,
         message:databaseAvailable?"Вход выполнен.":"База персонала недоступна. Включён безопасный режим восстановления; изменения заблокированы."});
@@ -362,7 +362,7 @@ app.post("/api/auth/login",async (req,res)=>{
   const token=randomBytes(32).toString("base64url");
   sessions.set(token,{expiresAt:Date.now()+SESSION_TTL,userId:user.id,username:user.username,role:user.role});
   await recordAudit({action:"login_success",actor:{id:user.id,username:user.username,role:user.role},summary:"Успешный вход сотрудника"});
-  res.json({ok:true,token,user:{username:user.username,role:user.role,roleName:ROLES[user.role],direction:user.direction||""},permissions:{viewStaff:canViewStaff({role:user.role}),manageStaff:MANAGERS.has(user.role),viewAudit:MANAGERS.has(user.role)}});
+  res.json({ok:true,token,user:{id:user.id,username:user.username,role:user.role,roleName:ROLES[user.role],direction:user.direction||""},permissions:{viewStaff:canViewStaff({role:user.role}),manageStaff:MANAGERS.has(user.role),viewAudit:MANAGERS.has(user.role)}});
 });
 app.get("/api/auth/me",authenticated,(req,res)=>res.json({authenticated:true,user:req.user,
   permissions:req.session.recoveryMode?{viewStaff:false,manageStaff:false,viewAudit:false}:{viewStaff:canViewStaff(req.user),manageStaff:MANAGERS.has(req.user.role),viewAudit:MANAGERS.has(req.user.role)},
