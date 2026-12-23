@@ -1,0 +1,7 @@
+{
+  "runtime": "node_web",
+  "nodeVersion": "22",
+  "installCommand": "npm --prefix admin-portal install",
+  "startCommand": "npm --prefix admin-portal start",
+  "port": 3000
+}
