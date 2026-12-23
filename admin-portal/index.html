@@ -64,7 +64,7 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
  .topbar{padding:0 16px}.content{padding:25px 17px}.page-title{font-size:25px}
  .info-grid{grid-template-columns:1fr}.status{display:none}
 }
-.role-intro{border:1px solid #49345f;background:linear-gradient(115deg,#21172e,#121018 72%);border-radius:15px;padding:20px;margin:18px 0}.role-intro strong{display:block;font-size:14px;margin-bottom:7px}.role-intro p{margin:0;color:#b8abc9;max-width:760px}.role-list{display:grid;gap:9px;margin-top:18px}.role-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:13px;align-items:center;padding:13px 15px;border:1px solid #332a40;background:#141119;border-radius:11px}.role-rank{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:#2b2039;color:#d7baff;font-size:12px;font-weight:800}.role-name{font-size:13px;font-weight:700}.role-desc{font-size:11px;color:#998da8;margin-top:4px;line-height:1.45}.role-tier{font-size:10px;color:#c5a5ef;border:1px solid #514064;border-radius:20px;padding:6px 9px;white-space:nowrap}.role-section-title{font-size:12px;letter-spacing:.12em;color:#b9a2d8;margin:24px 0 10px}.role-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.role-card{border:1px solid #382e4b;background:#15121b;border-radius:12px;padding:17px}.role-card h3{font-size:13px;margin:0 0 7px}.role-card p{font-size:11px;color:#a89bb5;margin:0;line-height:1.55}.role-tag{display:inline-block;font-size:10px;color:#d5b9ff;background:#2a2037;border:1px solid #4b3b60;border-radius:20px;padding:5px 8px;margin-bottom:10px}@media(max-width:760px){.role-grid{grid-template-columns:1fr}.role-row{grid-template-columns:36px minmax(0,1fr)}.role-tier{grid-column:2;justify-self:start}}
+.staff-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0}.staff-form,.staff-list{border:1px solid #382e4b;background:#15121b;border-radius:13px;padding:18px;margin:14px 0}.staff-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}.staff-form input,.staff-form select,.staff-row select{width:100%;padding:11px;border:1px solid #40334f;border-radius:9px;background:#100d18;color:#fff}.staff-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,220px) auto;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid #30263e}.staff-row:last-child{border-bottom:0}.staff-name{font-weight:700;font-size:13px}.staff-sub{font-size:11px;color:#a69bb5;margin-top:4px}.staff-action{border:1px solid #594078;background:#2b2039;color:#eadfff;border-radius:8px;padding:10px 12px;font-size:12px}.staff-message{font-size:12px;color:#d2b8ff;margin-top:12px;min-height:18px}.staff-empty{font-size:12px;color:#a69bb5;padding:16px 0}@media(max-width:760px){.staff-form-grid{grid-template-columns:1fr}.staff-row{grid-template-columns:1fr}.staff-row select{max-width:none}}\n.role-intro{border:1px solid #49345f;background:linear-gradient(115deg,#21172e,#121018 72%);border-radius:15px;padding:20px;margin:18px 0}.role-intro strong{display:block;font-size:14px;margin-bottom:7px}.role-intro p{margin:0;color:#b8abc9;max-width:760px}.role-list{display:grid;gap:9px;margin-top:18px}.role-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:13px;align-items:center;padding:13px 15px;border:1px solid #332a40;background:#141119;border-radius:11px}.role-rank{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:#2b2039;color:#d7baff;font-size:12px;font-weight:800}.role-name{font-size:13px;font-weight:700}.role-desc{font-size:11px;color:#998da8;margin-top:4px;line-height:1.45}.role-tier{font-size:10px;color:#c5a5ef;border:1px solid #514064;border-radius:20px;padding:6px 9px;white-space:nowrap}.role-section-title{font-size:12px;letter-spacing:.12em;color:#b9a2d8;margin:24px 0 10px}.role-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.role-card{border:1px solid #382e4b;background:#15121b;border-radius:12px;padding:17px}.role-card h3{font-size:13px;margin:0 0 7px}.role-card p{font-size:11px;color:#a89bb5;margin:0;line-height:1.55}.role-tag{display:inline-block;font-size:10px;color:#d5b9ff;background:#2a2037;border:1px solid #4b3b60;border-radius:20px;padding:5px 8px;margin-bottom:10px}@media(max-width:760px){.role-grid{grid-template-columns:1fr}.role-row{grid-template-columns:36px minmax(0,1fr)}.role-tier{grid-column:2;justify-self:start}}
 </style>
 </head>
 <body>
@@ -86,7 +86,7 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
   <button class="nav-item active" type="button" data-page="home" aria-current="page"><span class="nav-icon">⌂</span><span class="nav-text">Главная</span></button>
   <button class="nav-item" type="button" data-page="accounts"><span class="nav-icon">♙</span><span class="nav-text">Аккаунты</span></button>
   <div class="nav-label">УПРАВЛЕНИЕ ПЕРСОНАЛОМ</div>
-  <button class="nav-item" type="button" data-page="roles"><span class="nav-icon">♜</span><span class="nav-text">Роли и иерархия</span></button>
+  <button class="nav-item" type="button" data-page="personnel" id="personnel-nav" hidden><span class="nav-icon">♟</span><span class="nav-text">Персонал</span></button>\n  <button class="nav-item" type="button" data-page="roles"><span class="nav-icon">♜</span><span class="nav-text">Роли и иерархия</span></button>
  </nav>
  <div class="side-bottom"><div class="owner-mini"><div class="avatar">M</div><div class="side-bottom-copy"><div class="owner-name" id="side-owner">Meserab6</div><div class="owner-role">Владелец проекта</div></div></div></div>
 </aside>
@@ -110,6 +110,27 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
   <div class="account-toolbar"><div class="account-search"><input id="account-search" type="search" placeholder="Поиск по логину, имени персонажа или ID" disabled aria-label="Поиск по аккаунтам"></div><div class="account-count">Игроков: 0</div></div>
   <section class="account-empty"><div class="account-empty-mark">♙</div><h2>База игроков ещё не подключена</h2><p>Раздел создан. После подключения серверной базы здесь появятся реальные аккаунты. Поиск будет находить игрока и по логину лаунчера, и по имени игрового персонажа.</p></section>
   <div class="account-columns"><div class="account-hint"><strong>Аккаунт лаунчера</strong><span>Логин, уникальный ID, дата регистрации, последний вход и статус учётной записи.</span></div><div class="account-hint"><strong>Игровые персонажи</strong><span>Имя персонажа, игровой ID, сервер и связь с основным аккаунтом. Один аккаунт сможет содержать несколько персонажей.</span></div></div>
+ </main>
+ <main class="content" id="personnel-page" hidden>
+  <div class="page-eyebrow">УПРАВЛЕНИЕ ДОСТУПОМ</div><h1 class="page-title">Персонал</h1>
+  <p class="page-description">Создание учётных записей сотрудников и изменение их должностей.</p>
+  <section class="staff-form" id="staff-create-panel" hidden>
+   <h2 style="font-size:16px;margin:0 0 8px">Добавить персонал</h2>
+   <p style="font-size:12px;margin:0 0 12px">Создайте сотруднику отдельный логин и пароль для входа в административную панель.</p>
+   <form id="create-staff-form">
+    <div class="staff-form-grid">
+     <div><label for="staff-username">Ник сотрудника</label><input id="staff-username" name="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+" autocomplete="off" required placeholder="Nick_Name"></div>
+     <div><label for="staff-password">Пароль для входа</label><input id="staff-password" name="password" type="password" minlength="12" maxlength="200" autocomplete="new-password" required placeholder="Минимум 12 символов"></div>
+     <div><label for="staff-role">Должность</label><select id="staff-role" required></select></div>
+     <div id="staff-direction-wrap" hidden><label for="staff-direction">Фракция / подразделение</label><input id="staff-direction" maxlength="100" placeholder="Например, Полиция — город 1"></div>
+    </div>
+    <button class="primary" type="submit" style="max-width:240px">Создать доступ</button>
+    <div class="staff-message" id="staff-create-message" role="status"></div>
+   </form>
+  </section>
+  <div class="staff-toolbar"><strong style="font-size:14px">Список сотрудников</strong><span class="account-count" id="staff-count">0 сотрудников</span></div>
+  <section class="staff-list"><div id="staff-list"><div class="staff-empty">Загрузка списка персонала…</div></div></section>
+  <div class="staff-message" id="staff-list-message" role="status"></div>
  </main>
 <main class="content" id="roles-page" hidden>
 <div class="page-eyebrow">СТРУКТУРА ПЕРСОНАЛА</div><h1 class="page-title">Роли и иерархия</h1><p class="page-description">Должности команды Dganial RP и порядок служебного подчинения.</p>
@@ -137,11 +158,18 @@ const API='/api',tokenKey='dganial_admin_token';
 const errorBox=document.getElementById('error'),btn=document.getElementById('submit');
 const showError=(message)=>{errorBox.style.display='block';errorBox.textContent=message;};
 const authHeaders=()=>({Authorization:'Bearer '+sessionStorage.getItem(tokenKey),'Content-Type':'application/json'});
-function openDashboard(user){
+let currentUser=null,assignableStaffRoles=[];
+function openDashboard(user,permissions={}){
+ currentUser=user;
  document.getElementById('login-view').hidden=true;
  document.getElementById('app-view').hidden=false;
  document.getElementById('side-owner').textContent=user.username;
+ document.querySelector('.owner-role').textContent=user.roleName||'Сотрудник';
  document.getElementById('welcome-title').textContent='Добро пожаловать, '+user.username;
+ const canManage=!!permissions.manageStaff;
+ document.getElementById('personnel-nav').hidden=!canManage;
+ document.getElementById('staff-create-panel').hidden=!canManage;
+ if(canManage) loadStaff();
 }
 document.getElementById('login').addEventListener('submit',async e=>{
  e.preventDefault();btn.disabled=true;btn.textContent='Проверяем данные…';errorBox.style.display='none';
@@ -149,20 +177,76 @@ document.getElementById('login').addEventListener('submit',async e=>{
   const r=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('username').value,password:document.getElementById('password').value})});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Не удалось войти');
   if(!d.token)throw new Error('Сервер не вернул токен сессии');
-  sessionStorage.setItem(tokenKey,d.token);openDashboard(d.user);
+  sessionStorage.setItem(tokenKey,d.token);openDashboard(d.user,d.permissions);
  }catch(e){showError(e.message||'Ошибка соединения с сервером');}
  finally{btn.disabled=false;btn.textContent='Войти в систему';}
 });
 
 const navItems=[...document.querySelectorAll('.nav-item[data-page]')];
 function showPage(name){
- ['home','accounts','roles'].forEach(page=>{const el=document.getElementById(page+'-page');if(el)el.hidden=name!==page;});
+ ['home','accounts','personnel','roles'].forEach(page=>{const el=document.getElementById(page+'-page');if(el)el.hidden=name!==page;});
  navItems.forEach(item=>{const active=item.dataset.page===name;item.classList.toggle('active',active);if(active)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');});
  if(window.matchMedia('(max-width:760px)').matches)setMenuOpen(false);
 }
 navItems.forEach(item=>item.addEventListener('click',()=>showPage(item.dataset.page)));
 
-document.getElementById('logout').addEventListener('click',async()=>{
+
+async function staffRequest(url,options={}){
+ const response=await fetch(API+url,{...options,headers:{...authHeaders(),...(options.headers||{})}});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||'Ошибка запроса');
+ return data;
+}
+function toggleCuratorDirection(){
+ const curator=document.getElementById('staff-role').value==='curator';
+ document.getElementById('staff-direction-wrap').hidden=!curator;
+ document.getElementById('staff-direction').required=curator;
+}
+document.getElementById('staff-role').addEventListener('change',toggleCuratorDirection);
+async function loadStaff(){
+ const list=document.getElementById('staff-list'),message=document.getElementById('staff-list-message');
+ try{
+  const data=await staffRequest('/staff');
+  assignableStaffRoles=data.assignableRoles||[];
+  const roleSelect=document.getElementById('staff-role');
+  roleSelect.replaceChildren(...assignableStaffRoles.map(role=>{const option=document.createElement('option');option.value=role.id;option.textContent=role.name;return option;}));
+  toggleCuratorDirection();
+  list.replaceChildren();
+  document.getElementById('staff-count').textContent=(data.staff.length||0)+' сотрудников';
+  if(!data.staff.length){const empty=document.createElement('div');empty.className='staff-empty';empty.textContent='Сотрудников пока нет.';list.append(empty);return;}
+  for(const person of data.staff){
+   const row=document.createElement('div');row.className='staff-row';
+   const details=document.createElement('div');
+   const name=document.createElement('div');name.className='staff-name';name.textContent=person.username;
+   const sub=document.createElement('div');sub.className='staff-sub';sub.textContent=person.roleName+(person.direction?' · '+person.direction:'');
+   details.append(name,sub);
+   const select=document.createElement('select');select.setAttribute('aria-label','Новая должность для '+person.username);
+   const choices=[{id:person.role,name:person.roleName},...assignableStaffRoles.filter(role=>role.id!==person.role)];
+   for(const role of choices){const option=document.createElement('option');option.value=role.id;option.textContent=role.name;select.append(option);}
+   const save=document.createElement('button');save.type='button';save.className='staff-action';save.textContent='Изменить роль';
+   save.addEventListener('click',async()=>{
+    if(select.value===person.role)return;
+    let direction=person.direction||'';
+    if(select.value==='curator'){direction=window.prompt('Укажите фракцию или подразделение:',direction)||'';if(!direction.trim())return;}
+    save.disabled=true;save.textContent='Сохраняем…';
+    try{await staffRequest('/staff/'+encodeURIComponent(person.id)+'/role',{method:'PATCH',body:JSON.stringify({role:select.value,direction})});await loadStaff();}
+    catch(error){message.textContent=error.message;save.disabled=false;save.textContent='Изменить роль';}
+   });
+   row.append(details,select,save);list.append(row);
+  }
+  message.textContent='';
+ }catch(error){list.textContent=error.message;message.textContent=error.message;}
+}
+document.getElementById('create-staff-form').addEventListener('submit',async event=>{
+ event.preventDefault();
+ const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),message=document.getElementById('staff-create-message');
+ const payload={username:document.getElementById('staff-username').value.trim(),password:document.getElementById('staff-password').value,role:document.getElementById('staff-role').value,direction:document.getElementById('staff-direction').value.trim()};
+ button.disabled=true;button.textContent='Создаём…';message.textContent='';
+ try{const data=await staffRequest('/staff',{method:'POST',body:JSON.stringify(payload)});message.textContent='Доступ создан: '+data.staff.username+' · '+data.staff.roleName;form.reset();toggleCuratorDirection();await loadStaff();}
+ catch(error){message.textContent=error.message;}
+ finally{button.disabled=false;button.textContent='Создать доступ';}
+});
+\ndocument.getElementById('logout').addEventListener('click',async()=>{
  try{await fetch(API+'/auth/logout',{method:'POST',headers:authHeaders()});}catch{}
  sessionStorage.removeItem(tokenKey);location.reload();
 });
