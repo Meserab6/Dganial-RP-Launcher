@@ -1,4 +1,5 @@
 import express from "express";
+import { cloneStoreState, mergeStoreState } from "./store-merge.js";
 import { randomBytes, scryptSync, timingSafeEqual, createCipheriv, createDecipheriv } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import path from "node:path";
@@ -25,7 +26,9 @@ if (encryptionKeyText) {
 }
 const useGitHubStore = Boolean(githubToken && encryptionKey);
 let storeState = { staff: [], ownerPassword: null };
+let storeBaseline = { staff: [], ownerPassword: null };
 let writeQueue = Promise.resolve();
+const staffReadBaselines = new WeakMap();
 let githubFileSha = null;
 const passwordSalt = randomBytes(16);
 const passwordHash = scryptSync(PASSWORD, passwordSalt, 64);
@@ -62,7 +65,11 @@ function canManageTarget(actor, target) {
 }
 
 function readStaff() {
-  if (useGitHubStore) return storeState.staff;
+  if (useGitHubStore) {
+    const snapshot = cloneStoreState(storeState.staff);
+    staffReadBaselines.set(snapshot, cloneStoreState(storeBaseline));
+    return snapshot;
+  }
   try {
     if (!existsSync(dataFile)) return [];
     const value = JSON.parse(readFileSync(dataFile, "utf8"));
@@ -125,16 +132,22 @@ async function fetchGitHubFile() {
   githubFileSha = file.sha;
   return Buffer.from(file.content.replace(/\s/g, ""), "base64").toString("utf8");
 }
-async function persistGitHubState() {
+async function persistGitHubState(desiredState = storeState, baseState = storeBaseline) {
+  const desired = cloneStoreState(desiredState);
+  const base = cloneStoreState(baseState);
   const run = async () => {
-    const encoded = Buffer.from(encryptStore(storeState), "utf8").toString("base64");
     for (let attempt = 0; attempt < 4; attempt++) {
-      const current = await fetchGitHubFile();
-      const body = { message: "Update encrypted administration data", content: encoded, branch: githubBranch,
-        ...(current && githubFileSha ? { sha: githubFileSha } : {}) };
+      const currentText = await fetchGitHubFile();
+      const remote = currentText ? decryptStore(currentText) : { staff: [], ownerPassword: null };
+      const merged = mergeStoreState(base, desired, remote);
+      const encoded = Buffer.from(encryptStore(merged), "utf8").toString("base64");
+      const body = { message: "Safely merge encrypted administration data", content: encoded, branch: githubBranch,
+        ...(currentText && githubFileSha ? { sha: githubFileSha } : {}) };
       try {
         const saved = await githubRequest("PUT", body);
         githubFileSha = saved.content.sha;
+        storeState = cloneStoreState(merged);
+        storeBaseline = cloneStoreState(merged);
         return;
       } catch (error) {
         if (![409, 422].includes(error.status) || attempt === 3) throw error;
@@ -146,8 +159,8 @@ async function persistGitHubState() {
 }
 async function writeStaff(staff) {
   if (useGitHubStore) {
-    storeState.staff = staff;
-    await persistGitHubState();
+    const base = staffReadBaselines.get(staff) || storeBaseline;
+    await persistGitHubState({ staff, ownerPassword: storeState.ownerPassword }, base);
     return;
   }
   mkdirSync(path.dirname(dataFile), { recursive: true });
@@ -174,8 +187,7 @@ function readOwnerPassword() {
 }
 async function writeOwnerPassword(record) {
   if (useGitHubStore) {
-    storeState.ownerPassword = record;
-    await persistGitHubState();
+    await persistGitHubState({ staff: cloneStoreState(storeBaseline.staff), ownerPassword: record }, storeBaseline);
     return;
   }
   mkdirSync(path.dirname(ownerPasswordFile), { recursive: true });
@@ -377,6 +389,7 @@ async function initializeStore() {
       storeState = { staff: legacyStaff, ownerPassword: legacyOwnerPassword };
       if (legacyStaff.length || legacyOwnerPassword) await persistGitHubState();
     }
+    storeBaseline = cloneStoreState(storeState);
     console.log("Encrypted GitHub staff storage is ready.");
     return;
   }
