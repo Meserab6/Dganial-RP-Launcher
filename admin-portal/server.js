@@ -1,5 +1,5 @@
 import express from "express";
-import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,7 +17,6 @@ const passwordHash = scryptSync(PASSWORD, passwordSalt, 64);
 const sessions = new Map();
 const attempts = new Map();
 const SESSION_TTL = 12 * 60 * 60 * 1000;
-const sign = (value) => createHmac("sha256", PASSWORD).update(value).digest("hex");
 const safeEqual = (a, b) => {
   const left = Buffer.from(a);
   const right = Buffer.from(b);
