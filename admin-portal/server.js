@@ -368,6 +368,27 @@ app.post("/api/auth/change-password",authenticated,async (req,res)=>{
   res.json({ok:true,message:"Пароль успешно изменён."});
 });
 
+app.get("/api/dashboard",authenticated,(req,res)=>{
+  const now=Date.now();
+  const activeSessions=[...sessions.values()].filter(session=>session.expiresAt>Date.now());
+  const activeStaffIds=new Set(activeSessions.filter(session=>session.userId).map(session=>session.userId));
+  const canView=canViewStaff(req.user);
+  const staff=canView?readStaff().filter(user=>user.role!=="owner"):[];
+  const byRole={};
+  for(const person of staff) byRole[person.role]=(byRole[person.role]||0)+1;
+  const recentStaff=staff.slice().sort((a,b)=>Date.parse(b.createdAt||0)-Date.parse(a.createdAt||0)).slice(0,5).map(publicStaff);
+  res.json({
+    generatedAt:new Date(now).toISOString(),
+    canViewStaff:canView,
+    stats:{
+      totalStaff:canView?staff.length:null,
+      activeStaffSessions:canView?activeStaffIds.size:null,
+      roleCount:canView?Object.keys(byRole).length:null
+    },
+    recentStaff
+  });
+});
+
 app.get("/api/staff",authenticated,requireStaffViewer,(req,res)=>{
   const staff=readStaff();
   const visible=staff.filter(user=>user.role!=="owner");
