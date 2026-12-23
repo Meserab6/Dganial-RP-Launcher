@@ -2,58 +2,58 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090909"><title>Красная администрация — Dganial RP</title>
+<meta name="theme-color" content="#090909"><title>Администрация — Dganial RP</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#090909;color:#f5f5f5;--red:#a92733;--red-bright:#e04a56;--line:#34272a;--muted:#a69b9d}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 70% 0,#3b090d 0,transparent 36%),#090909}
+:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#090909;color:#f5f5f5;--red:#7257f5;--red-bright:#9b86ff;--line:#29243b;--muted:#aaa5c2}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 70% 0,#17102f 0,transparent 36%),#090909}
 button,input{font:inherit}button{cursor:pointer}
 .login-wrap{min-height:100vh;display:grid;place-items:center;padding:24px}
-.login-panel{width:min(100%,420px);border:1px solid #542126;background:rgba(15,13,14,.96);padding:34px;border-radius:18px;box-shadow:0 24px 90px #0009}
-.mark{width:46px;height:46px;border:1px solid #a52c36;border-radius:12px;display:grid;place-items:center;color:#e44b56;font-weight:900;font-size:22px;margin-bottom:26px}
-.kicker{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#c34a53}
+.login-panel{width:min(100%,420px);border:1px solid #30245c;background:rgba(15,13,14,.96);padding:34px;border-radius:18px;box-shadow:0 24px 90px #0009}
+.mark{width:46px;height:46px;border:1px solid #6655e8;border-radius:12px;display:grid;place-items:center;color:#9b86ff;font-weight:900;font-size:22px;margin-bottom:26px}
+.kicker{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#a28bff}
 h1{font-size:25px;margin:9px 0 7px}p{color:#aaa;font-size:13px;line-height:1.55;margin:0 0 27px}
 label{display:block;font-size:12px;color:#c9c3c4;margin:16px 0 8px}
-input{width:100%;padding:14px 13px;border:1px solid #393235;border-radius:9px;background:#0a090a;color:white;font-size:15px;outline:none}
-input:focus{border-color:#b8323e;box-shadow:0 0 0 3px #a3263028}
-.primary{width:100%;margin-top:23px;padding:14px;border:0;border-radius:9px;background:#9f202b;color:white;font-weight:700;font-size:14px}
+input{width:100%;padding:14px 13px;border:1px solid #39344e;border-radius:9px;background:#0a090a;color:white;font-size:15px;outline:none}
+input:focus{border-color:#7c6cff;box-shadow:0 0 0 3px #6d4aff28}
+.primary{width:100%;margin-top:23px;padding:14px;border:0;border-radius:9px;background:#6548dc;color:white;font-weight:700;font-size:14px}
 .primary:disabled{opacity:.55;cursor:not-allowed}
-.notice{margin-top:18px;padding:11px;border:1px solid #3b3032;border-radius:8px;color:#aaa;font-size:12px;line-height:1.5}
-#error{display:none;margin-top:14px;color:#ff8790;font-size:12px}
+.notice{margin-top:18px;padding:11px;border:1px solid #302b45;border-radius:8px;color:#aaa;font-size:12px;line-height:1.5}
+#error{display:none;margin-top:14px;color:#ff8be8;font-size:12px}
 [hidden]{display:none!important}
 .app-shell{min-height:100vh;display:flex}
 .sidebar{width:264px;flex:0 0 264px;background:rgba(13,11,12,.97);border-right:1px solid var(--line);display:flex;flex-direction:column;transition:width .25s ease,flex-basis .25s ease;overflow:hidden;position:relative;z-index:5}
 .sidebar.collapsed{width:76px;flex-basis:76px}
 .brand{height:78px;display:flex;align-items:center;gap:13px;padding:0 20px;border-bottom:1px solid var(--line);white-space:nowrap}
-.brand-mark{width:36px;height:36px;flex:0 0 36px;border:1px solid #a52c36;border-radius:10px;display:grid;place-items:center;color:var(--red-bright);font-weight:900}
+.brand-mark{width:36px;height:36px;flex:0 0 36px;border:1px solid #6655e8;border-radius:10px;display:grid;place-items:center;color:var(--red-bright);font-weight:900}
 .brand-name{font-size:13px;font-weight:800;letter-spacing:.1em}.brand-sub{font-size:10px;color:#9e8589;margin-top:3px;letter-spacing:.12em}
 .nav{padding:18px 12px;display:grid;gap:7px}
-.nav-label{font-size:10px;letter-spacing:.18em;color:#796b6e;padding:8px 12px 5px;white-space:nowrap}
-.nav-item{height:46px;display:flex;align-items:center;gap:14px;padding:0 13px;border:1px solid transparent;border-radius:10px;background:transparent;color:#c8bec0;text-align:left;white-space:nowrap}
-.nav-item:hover{background:#211719;color:#fff}.nav-item.active{background:#35171b;border-color:#67252d;color:#fff}
-.nav-icon{width:22px;flex:0 0 22px;text-align:center;font-size:17px;color:#e26a73}
+.nav-label{font-size:10px;letter-spacing:.18em;color:#817b9b;padding:8px 12px 5px;white-space:nowrap}
+.nav-item{height:46px;display:flex;align-items:center;gap:14px;padding:0 13px;border:1px solid transparent;border-radius:10px;background:transparent;color:#c8c3dc;text-align:left;white-space:nowrap}
+.nav-item:hover{background:#201b35;color:#fff}.nav-item.active{background:#211a3a;border-color:#51418a;color:#fff}
+.nav-icon{width:22px;flex:0 0 22px;text-align:center;font-size:17px;color:#8d7cff}
 .nav-text{font-size:13px;font-weight:600}
 .sidebar.collapsed .brand{padding:0 19px}.sidebar.collapsed .brand-copy,.sidebar.collapsed .nav-label,.sidebar.collapsed .nav-text,.sidebar.collapsed .side-bottom-copy{display:none}
 .sidebar.collapsed .nav-item{justify-content:center;padding:0}
 .side-bottom{margin-top:auto;padding:14px 12px;border-top:1px solid var(--line)}
 .owner-mini{display:flex;align-items:center;gap:11px;padding:8px 7px;white-space:nowrap}
-.avatar{width:34px;height:34px;border-radius:50%;background:#542027;border:1px solid #9c3b45;display:grid;place-items:center;color:#ffdce0;font-weight:800}
-.owner-name{font-size:12px;font-weight:700}.owner-role{font-size:10px;color:#a98d91;margin-top:3px}
+.avatar{width:34px;height:34px;border-radius:50%;background:#542027;border:1px solid #6e5ae8;display:grid;place-items:center;color:#e5e0ff;font-weight:800}
+.owner-name{font-size:12px;font-weight:700}.owner-role{font-size:10px;color:#a99fc9;margin-top:3px}
 .workspace{min-width:0;flex:1;display:flex;flex-direction:column}
 .topbar{height:78px;display:flex;align-items:center;gap:18px;padding:0 28px;border-bottom:1px solid var(--line);background:#100d0eaa;backdrop-filter:blur(12px)}
-.menu-toggle{width:40px;height:40px;border:1px solid #493136;border-radius:10px;background:#1a1214;color:#f2dfe1;font-size:19px}
-.top-title{font-size:14px;font-weight:700}.top-subtitle{font-size:11px;color:#927f82;margin-top:4px}
-.top-spacer{flex:1}.status{font-size:11px;color:#c99da2;border:1px solid #54272e;padding:7px 10px;border-radius:20px}
+.menu-toggle{width:40px;height:40px;border:1px solid #393152;border-radius:10px;background:#1a1214;color:#f2dfe1;font-size:19px}
+.top-title{font-size:14px;font-weight:700}.top-subtitle{font-size:11px;color:#9a93b4;margin-top:4px}
+.top-spacer{flex:1}.status{font-size:11px;color:#c99da2;border:1px solid #332a55;padding:7px 10px;border-radius:20px}
 .content{padding:34px;max-width:1200px;width:100%;margin:0 auto}
-.page-eyebrow{font-size:10px;letter-spacing:.2em;color:#d15a64;text-transform:uppercase}
+.page-eyebrow{font-size:10px;letter-spacing:.2em;color:#a28bff;text-transform:uppercase}
 .page-title{font-size:29px;margin:9px 0 8px}.page-description{color:var(--muted);font-size:13px;margin:0 0 28px}
-.welcome-card{border:1px solid #54252c;border-radius:16px;padding:25px;background:linear-gradient(115deg,#291216,#151011 72%);position:relative;overflow:hidden}
-.welcome-card:after{content:"К";position:absolute;right:26px;top:-35px;font-size:170px;font-weight:900;color:#ffffff08;pointer-events:none}
-.welcome-card h2{font-size:19px;margin:0 0 9px}.welcome-card p{margin:0;color:#b9a7aa;max-width:540px}
+.welcome-card{border:1px solid #30245c;border-radius:16px;padding:25px;background:linear-gradient(115deg,#17132d,#11101c 72%);position:relative;overflow:hidden}
+.welcome-card:after{content:"D";position:absolute;right:26px;top:-35px;font-size:170px;font-weight:900;color:#ffffff08;pointer-events:none}
+.welcome-card h2{font-size:19px;margin:0 0 9px}.welcome-card p{margin:0;color:#b9b3ce;max-width:540px}
 .info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-top:18px}
-.info-card{border:1px solid #38292c;background:#141112;border-radius:13px;padding:19px;min-height:112px}
-.info-label{font-size:11px;color:#a58f93}.info-value{font-size:16px;font-weight:700;margin-top:12px}.info-note{font-size:10px;color:#8e7c80;margin-top:5px}
-.logout{border:1px solid #623039;background:#211316;color:#f0b5bb;border-radius:9px;padding:10px 13px;font-size:12px;font-weight:700}
-.mobile-scrim{display:none}.account-toolbar{display:flex;gap:12px;align-items:center;margin:22px 0 16px}.account-search{max-width:520px;flex:1}.account-search input{width:100%;padding:13px 15px;border:1px solid #493136;border-radius:10px;background:#120f10;color:#fff}.account-count{font-size:11px;color:#a99498;border:1px solid #493136;padding:10px 13px;border-radius:9px;white-space:nowrap}.account-empty{border:1px dashed #56363b;background:#130f10;border-radius:14px;padding:34px 22px;text-align:center;margin-top:16px}.account-empty-mark{width:48px;height:48px;border-radius:14px;margin:0 auto 15px;display:grid;place-items:center;background:#35171b;color:#ef7881;font-size:23px}.account-empty h2{font-size:17px;margin:0 0 8px}.account-empty p{max-width:470px;margin:0 auto;color:#a99498}.account-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}.account-hint{border:1px solid #38292c;background:#141112;border-radius:12px;padding:17px}.account-hint strong{font-size:12px;display:block;margin-bottom:6px}.account-hint span{font-size:11px;color:#9e8c90;line-height:1.5}@media(max-width:760px){.account-toolbar{align-items:stretch;flex-direction:column}.account-columns{grid-template-columns:1fr}}
+.info-card{border:1px solid #2b2740;background:#141112;border-radius:13px;padding:19px;min-height:112px}
+.info-label{font-size:11px;color:#a59fbe}.info-value{font-size:16px;font-weight:700;margin-top:12px}.info-note{font-size:10px;color:#8e88aa;margin-top:5px}
+.logout{border:1px solid #43346f;background:#211316;color:#c7bfff;border-radius:9px;padding:10px 13px;font-size:12px;font-weight:700}
+.mobile-scrim{display:none}.account-toolbar{display:flex;gap:12px;align-items:center;margin:22px 0 16px}.account-search{max-width:520px;flex:1}.account-search input{width:100%;padding:13px 15px;border:1px solid #393152;border-radius:10px;background:#120f10;color:#fff}.account-count{font-size:11px;color:#a9a3c2;border:1px solid #393152;padding:10px 13px;border-radius:9px;white-space:nowrap}.account-empty{border:1px dashed #453b68;background:#12101e;border-radius:14px;padding:34px 22px;text-align:center;margin-top:16px}.account-empty-mark{width:48px;height:48px;border-radius:14px;margin:0 auto 15px;display:grid;place-items:center;background:#211a3a;color:#ef7881;font-size:23px}.account-empty h2{font-size:17px;margin:0 0 8px}.account-empty p{max-width:470px;margin:0 auto;color:#a9a3c2}.account-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}.account-hint{border:1px solid #2b2740;background:#141112;border-radius:12px;padding:17px}.account-hint strong{font-size:12px;display:block;margin-bottom:6px}.account-hint span{font-size:11px;color:#9e98b8;line-height:1.5}@media(max-width:760px){.account-toolbar{align-items:stretch;flex-direction:column}.account-columns{grid-template-columns:1fr}}
 @media(max-width:760px){
  .sidebar{position:fixed;inset:0 auto 0 0;height:100dvh;width:264px;flex-basis:264px;transform:translateX(-100%);transition:transform .25s ease;width:264px}
  .sidebar.mobile-open{transform:translateX(0)}
@@ -68,7 +68,7 @@ input:focus{border-color:#b8323e;box-shadow:0 0 0 3px #a3263028}
 </head>
 <body>
 <div class="login-wrap" id="login-view"><main class="login-panel">
-<div class="mark">К</div><div class="kicker">DGANIAL RP · КРАСНАЯ АДМИНИСТРАЦИЯ</div>
+<div class="mark">D</div><div class="kicker">DGANIAL RP · АДМИНИСТРАЦИЯ</div>
 <h1>Вход владельца</h1><p>Закрытая административная система проекта Dganial RP. Доступ владельца проекта.</p>
 <form id="login" autocomplete="on">
 <label for="username">Логин</label><input id="username" name="username" autocomplete="username" required>
@@ -79,7 +79,7 @@ input:focus{border-color:#b8323e;box-shadow:0 0 0 3px #a3263028}
 </main></div>
 <div class="app-shell" id="app-view" hidden>
 <aside class="sidebar" id="sidebar">
- <div class="brand"><div class="brand-mark">К</div><div class="brand-copy"><div class="brand-name">КРАСНАЯ</div><div class="brand-sub">АДМИНИСТРАЦИЯ</div></div></div>
+ <div class="brand"><div class="brand-mark">D</div><div class="brand-copy"><div class="brand-name">DGANIAL</div><div class="brand-sub">АДМИНИСТРАЦИЯ</div></div></div>
  <nav class="nav" aria-label="Основная навигация">
   <div class="nav-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
   <button class="nav-item active" type="button" data-page="home" aria-current="page"><span class="nav-icon">⌂</span><span class="nav-text">Главная</span></button>
@@ -91,13 +91,13 @@ input:focus{border-color:#b8323e;box-shadow:0 0 0 3px #a3263028}
 </aside>
 <div class="mobile-scrim" id="scrim"></div>
 <section class="workspace">
- <header class="topbar"><button class="menu-toggle" id="menu-toggle" type="button" aria-label="Открыть или закрыть меню" aria-expanded="true">☰</button><div><div class="top-title">Панель управления</div><div class="top-subtitle">Dganial RP · Красная администрация</div></div><div class="top-spacer"></div><div class="status">● Сессия владельца активна</div><button class="logout" id="logout" type="button">Выйти</button></header>
+ <header class="topbar"><button class="menu-toggle" id="menu-toggle" type="button" aria-label="Открыть или закрыть меню" aria-expanded="true">☰</button><div><div class="top-title">Панель управления</div><div class="top-subtitle">Dganial RP · Администрация</div></div><div class="top-spacer"></div><div class="status">● Сессия владельца активна</div><button class="logout" id="logout" type="button">Выйти</button></header>
  <main class="content" id="home-page">
   <div class="page-eyebrow">ПАНЕЛЬ ВЛАДЕЛЬЦА</div><h1 class="page-title">Главная</h1><p class="page-description">Центр управления проектом Dganial RP.</p>
   <section class="welcome-card"><h2 id="welcome-title">Добро пожаловать, Meserab6</h2><p>Это главная страница административной панели. Здесь будет сводка проекта, а все инструменты управления разместим в разделах слева.</p></section>
   <div class="info-grid">
    <article class="info-card"><div class="info-label">ВАШ ДОСТУП</div><div class="info-value">Владелец проекта</div><div class="info-note">Полный уровень доступа</div></article>
-   <article class="info-card"><div class="info-label">ПРОЕКТ</div><div class="info-value">Dganial RP</div><div class="info-note">Красная администрация</div></article>
+   <article class="info-card"><div class="info-label">ПРОЕКТ</div><div class="info-value">Dganial RP</div><div class="info-note">Администрация</div></article>
    <article class="info-card"><div class="info-label">СОСТОЯНИЕ ПАНЕЛИ</div><div class="info-value">Авторизация активна</div><div class="info-note">Защищённая сессия владельца</div></article>
   </div>
  </main>
