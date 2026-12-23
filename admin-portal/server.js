@@ -141,11 +141,13 @@ app.post("/api/auth/logout",(req,res)=>{
 
 app.get("/api/staff",authenticated,requireStaffManager,(req,res)=>{
   const staff=readStaff();
-  const visible=req.user.role==="owner"||req.user.role==="deputy_owner"
-    ? staff.filter(user=>user.role!=="owner"&&user.role!=="deputy_owner")
-    : req.user.role==="curator"||req.user.role==="senior_curator"
-      ? staff.filter(user=>user.role==="curator"&&user.direction===req.user.direction)
-      : staff.filter(user=>canCreateRole(req.user,user.role));
+  const visible=req.user.role==="owner"
+    ? staff.filter(user=>user.role!=="owner")
+    : req.user.role==="deputy_owner"
+      ? staff.filter(user=>user.role!=="owner"&&user.role!=="deputy_owner")
+      : req.user.role==="curator"||req.user.role==="senior_curator"
+        ? staff.filter(user=>user.role==="curator"&&user.direction===req.user.direction)
+        : staff.filter(user=>canCreateRole(req.user,user.role));
   res.json({staff:visible.map(publicStaff),assignableRoles:Object.entries(ROLES).filter(([role])=>canCreateRole(req.user,role)).map(([id,name])=>({id,name}))});
 });
 
