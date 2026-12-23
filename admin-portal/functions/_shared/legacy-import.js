@@ -77,6 +77,12 @@ export async function importLegacyEnvelope(db, envelopeText, keyHex, migrationId
     if (existingReceipt.source_revision !== sourceRevision || existingReceipt.verification_digest !== digest) {
       throw new Error("This migration ID was already used for a different source. Destination was not changed.");
     }
+    const importedRow = await db.prepare(
+      "SELECT envelope_json FROM admin_state WHERE singleton_id = 1"
+    ).first();
+    if (!importedRow || await digestLegacyEnvelope(importedRow.envelope_json) !== digest) {
+      throw new Error("Migration receipt exists but destination data does not match. Manual recovery is required.");
+    }
     return { imported: false, alreadyImported: true, staffCount: state.staff.length, digest };
   }
 
@@ -90,8 +96,9 @@ export async function importLegacyEnvelope(db, envelopeText, keyHex, migrationId
   ).bind(envelopeText);
   const insertReceipt = db.prepare(
     "INSERT INTO admin_migration_runs(migration_id, source_revision, verification_digest) " +
-    "SELECT ?, ?, ? WHERE changes() = 1 ON CONFLICT(migration_id) DO NOTHING"
-  ).bind(migrationId, sourceRevision, digest);
+    "SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM admin_state WHERE singleton_id = 1 AND revision = 1 AND envelope_json = ?) " +
+    "ON CONFLICT(migration_id) DO NOTHING"
+  ).bind(migrationId, sourceRevision, digest, envelopeText);
   const results = await db.batch([insertState, insertReceipt]);
   const inserted = Number(results?.[0]?.meta?.changes || 0) === 1;
   const receiptInserted = Number(results?.[1]?.meta?.changes || 0) === 1;
