@@ -71,6 +71,7 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
 @media(max-width:900px){.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-columns{grid-template-columns:1fr}}
 @media(max-width:520px){.dashboard-stats{grid-template-columns:1fr 1fr;gap:9px}.dashboard-stats .info-card{padding:14px;min-height:105px}.dashboard-stats .info-value{font-size:21px}.dashboard-welcome{display:block}.dashboard-live{display:inline-flex;margin-top:18px}.dashboard-panel{padding:15px}.dashboard-recent-time{font-size:9px}}
 
+.audit-panel{background:var(--panel,rgba(255,255,255,.035));border:1px solid var(--line,rgba(255,255,255,.09));border-radius:16px;padding:18px;margin-top:18px}.audit-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.audit-toolbar p{margin:5px 0 0;color:var(--muted);font-size:12px}.audit-events{display:grid;gap:9px}.audit-event{display:grid;grid-template-columns:minmax(135px,175px) minmax(0,1fr);gap:12px;padding:13px;border:1px solid var(--line,rgba(255,255,255,.08));border-radius:12px;background:rgba(255,255,255,.02)}.audit-time{font-size:11px;color:var(--muted);line-height:1.5}.audit-event-title{font-size:13px;font-weight:650}.audit-event-meta{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5}.audit-event-summary{font-size:12px;margin-top:5px;overflow-wrap:anywhere}@media(max-width:520px){.audit-panel{padding:12px}.audit-event{grid-template-columns:1fr;gap:5px}.audit-time{font-size:10px}}
 </style>
 </head>
 <body>
@@ -93,6 +94,8 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
   <button class="nav-item" type="button" data-page="accounts"><span class="nav-icon">♙</span><span class="nav-text">Аккаунты</span></button>
   <div class="nav-label">УПРАВЛЕНИЕ ПЕРСОНАЛОМ</div>
   <button class="nav-item" type="button" data-page="personnel" id="personnel-nav" hidden><span class="nav-icon">♟</span><span class="nav-text">Персонал</span></button>
+  <div class="nav-label">БЕЗОПАСНОСТЬ</div>
+  <button class="nav-item" type="button" data-page="audit" id="audit-nav" hidden><span class="nav-icon">⌕</span><span class="nav-text">Журнал действий</span></button>
   <button class="nav-item" type="button" data-page="roles"><span class="nav-icon">♜</span><span class="nav-text">Роли и иерархия</span></button>
  </nav>
  <div class="side-bottom"><div class="owner-mini"><div class="avatar" id="side-avatar">M</div><div class="side-bottom-copy"><div class="owner-name" id="side-owner">Meserab6</div><div class="owner-role">Владелец проекта</div></div></div><button class="nav-item" type="button" data-page="settings" style="width:100%;margin-top:8px"><span class="nav-icon">⚙</span><span class="nav-text">Настройки</span></button></div>
@@ -155,6 +158,15 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
      <label for="confirm-password">Повторите новый пароль</label><input id="confirm-password" type="password" autocomplete="new-password" minlength="12" maxlength="200" required>
      <button class="primary" id="change-password-submit" type="submit">Сохранить новый пароль</button>
     </form><div class="settings-message" id="password-message" role="status" aria-live="polite"></div>
+   </section>
+  </main>
+  <main class="content" id="audit-page" hidden>
+   <div class="page-eyebrow">КОНТРОЛЬ ДОСТУПА</div><h1 class="page-title">Журнал действий</h1>
+   <p class="page-description">История входов и важных операций административной команды. Доступна только руководству.</p>
+   <section class="audit-panel">
+    <div class="audit-toolbar"><div><strong>Последние события</strong><p>Хранятся последние 500 записей.</p></div><button class="staff-action" id="audit-refresh" type="button">Обновить</button></div>
+    <div id="audit-events" class="audit-events"><div class="staff-empty">Загрузка журнала…</div></div>
+    <div id="audit-message" class="staff-message" role="status" aria-live="polite"></div>
    </section>
   </main>
   <main class="content" id="roles-page" hidden>
@@ -225,8 +237,10 @@ function openDashboard(user,permissions={},recoveryMode=false){
  document.getElementById('side-avatar').textContent=(user.username||"?").slice(0,1).toUpperCase();
  document.querySelector(".status").textContent=recoveryMode?"● Режим восстановления — изменения заблокированы":"● Сессия активна";
  document.getElementById('personnel-nav').hidden=!canViewStaff;
+ document.getElementById('audit-nav').hidden=!permissions.viewAudit;
  document.getElementById('staff-create-panel').hidden=!canManage;
  if(canViewStaff) loadStaff();
+ if(permissions.viewAudit) loadAuditLog();
  loadDashboard();
 }
 document.getElementById('login').addEventListener('submit',async e=>{
@@ -242,13 +256,33 @@ document.getElementById('login').addEventListener('submit',async e=>{
 
 const navItems=[...document.querySelectorAll('.nav-item[data-page]')];
 function showPage(name){
- ['home','accounts','personnel','roles','settings'].forEach(page=>{const el=document.getElementById(page+'-page');if(el)el.hidden=name!==page;});
+ ['home','accounts','personnel','audit','roles','settings'].forEach(page=>{const el=document.getElementById(page+'-page');if(el)el.hidden=name!==page;});
  navItems.forEach(item=>{const active=item.dataset.page===name;item.classList.toggle('active',active);if(active)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');});
  if(window.matchMedia('(max-width:760px)').matches)setMenuOpen(false);
 }
-navItems.forEach(item=>item.addEventListener('click',()=>showPage(item.dataset.page)));
+navItems.forEach(item=>item.addEventListener('click',()=>{showPage(item.dataset.page);if(item.dataset.page==='audit')loadAuditLog();}));
 document.getElementById('dashboard-open-staff').addEventListener('click',()=>showPage('personnel'));
 
+
+async function loadAuditLog(){
+ const list=document.getElementById("audit-events"),message=document.getElementById("audit-message");
+ if(!list)return;list.replaceChildren();message.textContent="";
+ try{
+  const data=await staffRequest("/audit-log?limit=100");
+  const labels={login_success:"Успешный вход",login_failed:"Неудачный вход",logout:"Выход из панели",password_changed:"Изменение пароля",staff_created:"Создание сотрудника",staff_role_changed:"Изменение должности",staff_suspended:"Отстранение сотрудника",staff_restored:"Восстановление доступа",staff_deleted:"Удаление сотрудника"};
+  if(!data.events?.length){const empty=document.createElement("div");empty.className="staff-empty";empty.textContent="Событий пока нет.";list.append(empty);return;}
+  for(const event of data.events){
+   const card=document.createElement("article");card.className="audit-event";
+   const time=document.createElement("div");time.className="audit-time";time.textContent=event.at?new Date(event.at).toLocaleString("ru-RU"):"Дата неизвестна";
+   const body=document.createElement("div");const title=document.createElement("div");title.className="audit-event-title";title.textContent=labels[event.action]||event.action;
+   const meta=document.createElement("div");meta.className="audit-event-meta";meta.textContent=(event.actor?.username||"Неизвестно")+" · "+(event.actor?.role||"роль неизвестна")+(event.target?.username?" · сотрудник: "+event.target.username:"");
+   const summary=document.createElement("div");summary.className="audit-event-summary";summary.textContent=event.summary||"";
+   body.append(title,meta,summary);card.append(time,body);list.append(card);
+  }
+  message.textContent="Показано "+data.events.length+" из "+data.total+" событий.";
+ }catch(error){const empty=document.createElement("div");empty.className="staff-empty";empty.textContent=error.message;list.append(empty);message.textContent=error.message;}
+}
+document.getElementById("audit-refresh").addEventListener("click",loadAuditLog);
 
 async function staffRequest(url,options={}){
  const response=await fetch(API+url,{...options,headers:{...authHeaders(),...(options.headers||{})}});
