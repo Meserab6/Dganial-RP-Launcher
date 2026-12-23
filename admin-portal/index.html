@@ -297,7 +297,7 @@ scrim.addEventListener('click',()=>setMenuOpen(false));
 window.addEventListener('resize',()=>{if(!window.matchMedia('(max-width:760px)').matches){sidebar.classList.remove('mobile-open');scrim.classList.remove('show');}});
 (async()=>{
  const token=sessionStorage.getItem(tokenKey);if(!token)return;
- try{const r=await fetch(API+'/auth/me',{headers:authHeaders()});if(r.ok){const d=await r.json();openDashboard(d.user);}else sessionStorage.removeItem(tokenKey);}catch{}
+ try{const r=await fetch(API+'/auth/me',{headers:authHeaders()});if(r.ok){const d=await r.json();openDashboard(d.user,d.permissions);}else sessionStorage.removeItem(tokenKey);}catch{}
 })();
 </script>
 </body></html>
