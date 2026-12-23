@@ -23,3 +23,20 @@ test("rejects stale changes after an account has been removed elsewhere", () => 
   const remote = { staff: [], ownerPassword: null };
   assert.throws(() => mergeStoreState(base, desired, remote));
 });
+
+test("persists deletion of a chat message while keeping concurrent additions", () => {
+  const message = { id: "m1", message: "remove me" };
+  const base = { staff: [], ownerPassword: null, chatMessages: [message], announcements: [], tasks: [], handovers: [], promotionRequests: [], personalNotes: [], complaints: [], punishments: [], appeals: [], auditLog: [] };
+  const desired = { ...base, chatMessages: [] };
+  const remote = { ...base, chatMessages: [message, { id: "m2", message: "keep me" }] };
+  const merged = mergeStoreState(base, desired, remote);
+  assert.deepEqual(merged.chatMessages.map(item => item.id), ["m2"]);
+});
+
+test("rejects deletion if the same chat message changed concurrently", () => {
+  const message = { id: "m1", message: "original" };
+  const base = { staff: [], ownerPassword: null, chatMessages: [message], announcements: [], tasks: [], handovers: [], promotionRequests: [], personalNotes: [], complaints: [], punishments: [], appeals: [], auditLog: [] };
+  const desired = { ...base, chatMessages: [] };
+  const remote = { ...base, chatMessages: [{ id: "m1", message: "edited elsewhere" }] };
+  assert.throws(() => mergeStoreState(base, desired, remote), /удаление отменено/i);
+});
