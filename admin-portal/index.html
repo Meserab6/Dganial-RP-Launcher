@@ -215,7 +215,7 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
     </section>
     <section class="audit-panel">
      <div class="audit-toolbar"><div><strong>Заявка на повышение</strong><p>Заявка поступит руководству на рассмотрение. Одобрение не меняет должность автоматически.</p></div></div>
-     <form id="workspace-promotion-form" class="workspace-form"><select id="workspace-promotion-role" required></select><textarea id="workspace-promotion-reason" rows="3" maxlength="2000" required placeholder="Расскажите о своих результатах и причинах повышения"></textarea><button class="primary-button" type="submit">Отправить заявку</button></form><div id="workspace-promotion-status" class="staff-message" role="status"></div>
+     <p id="workspace-promotion-guidance" class="staff-message">Выберите должность выше текущей, опишите свои результаты и отправьте заявку. Руководство рассмотрит её и оставит ответ здесь.</p><form id="workspace-promotion-form" class="workspace-form"><select id="workspace-promotion-role" required></select><textarea id="workspace-promotion-reason" rows="3" maxlength="2000" required placeholder="Почему вас стоит повысить? Укажите результаты, опыт и вклад в команду"></textarea><button class="primary-button" type="submit">Отправить заявку на повышение</button></form><div id="workspace-promotion-status" class="staff-message" role="status"></div>
      <div id="workspace-promotions" class="audit-events"></div>
     </section>
     <section class="audit-panel">
@@ -394,6 +394,17 @@ async function loadWorkspace(){
   const data=await staffRequest('/workspace');
   const date=value=>value?new Date(value).toLocaleString('ru-RU'):'';
   const card=(title,meta,body)=>{const el=document.createElement('article');el.className='audit-event';const h=document.createElement('div');h.className='audit-event-title';h.textContent=title;const m=document.createElement('div');m.className='audit-event-meta';m.textContent=meta;const b=document.createElement('div');b.className='audit-event-summary';b.textContent=body;el.append(h,m,b);return el;};
+  const addWorkspaceDelete=(el,collection,item,label)=>{
+   if(!data.canDeleteWorkspaceItems)return;
+   const remove=document.createElement('button');remove.type='button';remove.className='staff-action';remove.textContent='Удалить';remove.setAttribute('aria-label','Удалить: '+label);
+   remove.addEventListener('click',async()=>{
+    if(!window.confirm('Удалить эту запись из раздела «'+label+'»? Действие нельзя отменить.'))return;
+    remove.disabled=true;remove.textContent='Удаляем…';
+    try{await staffRequest('/workspace/'+collection+'/'+encodeURIComponent(item.id),{method:'DELETE'});await loadWorkspace();}
+    catch(err){remove.disabled=false;remove.textContent='Удалить';window.alert(err.message);}
+   });
+   const actions=document.createElement('div');actions.className='workspace-inline-actions';actions.append(remove);el.append(actions);
+  };
   const chat=nodes['workspace-chat'];
   if(!data.chatMessages?.length){const empty=document.createElement('div');empty.className='chat-empty';empty.textContent='Пока сообщений нет. Начните общение первым!';chat.append(empty);}
   for(const item of data.chatMessages||[]){
@@ -424,7 +435,7 @@ async function loadWorkspace(){
    content.append(meta,bubble,reactions);row.append(avatar,content);chat.append(row);
   }
   chat.scrollTop=chat.scrollHeight;
-  for(const item of data.announcements||[])nodes['workspace-announcements'].append(card(item.title,item.author+' · '+date(item.createdAt),item.body));
+  for(const item of data.announcements||[]){const el=card(item.title,item.author+' · '+date(item.createdAt),item.body);addWorkspaceDelete(el,'announcements',item,'объявления руководства');nodes['workspace-announcements'].append(el);}
   if(!data.announcements?.length)nodes['workspace-announcements'].textContent='Объявлений пока нет.';
   for(const item of data.tasks||[]){
    const el=card(item.title,(item.assignedToName||'Вся команда')+' · '+item.createdBy+' · '+date(item.createdAt),item.description);
@@ -434,10 +445,10 @@ async function loadWorkspace(){
    select.value=item.status;
    const save=document.createElement('button');save.type='button';save.className='staff-action';save.textContent='Обновить статус';
    save.addEventListener('click',async()=>{save.disabled=true;try{await staffRequest('/workspace/tasks/'+encodeURIComponent(item.id),{method:'PATCH',body:JSON.stringify({status:select.value})});await loadWorkspace();}catch(err){save.disabled=false;window.alert(err.message);}});
-   controls.append(select,save);el.append(controls);nodes['workspace-tasks'].append(el);
+   controls.append(select,save);el.append(controls);addWorkspaceDelete(el,'tasks',item,'задач');nodes['workspace-tasks'].append(el);
   }
   if(!data.tasks?.length)nodes['workspace-tasks'].textContent='Задач пока нет.';
-  for(const item of data.handovers||[])nodes['workspace-handovers'].append(card(item.title,item.author+' · '+(item.role||'сотрудник')+' · '+date(item.createdAt),item.summary));
+  for(const item of data.handovers||[]){const el=card(item.title,item.author+' · '+(item.role||'сотрудник')+' · '+date(item.createdAt),item.summary);addWorkspaceDelete(el,'handovers',item,'передачи смены');nodes['workspace-handovers'].append(el);}
   if(!data.handovers?.length)nodes['workspace-handovers'].textContent='Передач смен пока нет.';
   for(const item of data.promotionRequests||[]){
    const el=card(item.author+' · '+item.requestedRoleName,item.status==='new'?'На рассмотрении':(item.status==='approved'?'Одобрена':'Отклонена')+' · '+date(item.createdAt),item.reason+(item.response?' · Ответ: '+item.response:''));
@@ -447,7 +458,7 @@ async function loadWorkspace(){
     for(const [status,label] of [['approved','Одобрить'],['rejected','Отклонить']]){const button=document.createElement('button');button.type='button';button.className='staff-action';button.textContent=label;button.addEventListener('click',async()=>{button.disabled=true;try{await staffRequest('/workspace/promotions/'+encodeURIComponent(item.id),{method:'PATCH',body:JSON.stringify({status,response:response.value})});await loadWorkspace();}catch(err){button.disabled=false;window.alert(err.message);}});actions.append(button);}
     el.append(response,actions);
    }
-   nodes['workspace-promotions'].append(el);
+   addWorkspaceDelete(el,'promotions',item,'заявки на повышение');nodes['workspace-promotions'].append(el);
   }
   if(!data.promotionRequests?.length)nodes['workspace-promotions'].textContent='Заявок пока нет.';
   for(const item of data.personalNotes||[])nodes['workspace-notes'].append(card(item.title,date(item.createdAt),item.body));
@@ -457,10 +468,17 @@ async function loadWorkspace(){
   const assignee=document.getElementById('workspace-task-assignee');assignee.replaceChildren();
   const all=document.createElement('option');all.value='all';all.textContent='Вся команда';assignee.append(all);
   for(const person of data.staff||[]){const option=document.createElement('option');option.value=person.id;option.textContent=person.username+' · '+person.role;assignee.append(option);}
-  const promotionForm=document.getElementById('workspace-promotion-form'),promotionSelect=document.getElementById('workspace-promotion-role');
+  const promotionForm=document.getElementById('workspace-promotion-form'),promotionSelect=document.getElementById('workspace-promotion-role'),promotionGuidance=document.getElementById('workspace-promotion-guidance');
   promotionSelect.replaceChildren();
+  const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Выберите желаемую должность';placeholder.disabled=true;placeholder.selected=true;promotionSelect.append(placeholder);
   for(const role of data.promotionRoles||[]){const option=document.createElement('option');option.value=role.key;option.textContent=role.name;promotionSelect.append(option);}
-  promotionForm.hidden=!(data.promotionRoles||[]).length;
+  const hasPromotionOptions=(data.promotionRoles||[]).length>0;
+  promotionForm.hidden=!hasPromotionOptions||!!data.hasPendingPromotionRequest;
+  promotionGuidance.textContent=data.hasPendingPromotionRequest
+   ?'Ваша заявка уже отправлена и ожидает решения руководства. Её статус и ответ появятся ниже.'
+   :hasPromotionOptions
+    ?'Ваша текущая должность: '+(currentUser?.roleName||'сотрудник')+'. Выберите более высокую должность, напишите обоснование и нажмите «Отправить заявку на повышение». Руководство увидит заявку в этом же разделе. Одобрение не меняет должность автоматически.'
+    :'Для вашей текущей должности сейчас нет доступной ступени повышения через эту форму.';
  }catch(error){nodes['workspace-chat'].textContent=error.message;}
 }
 const chatForm=document.getElementById('workspace-chat-form');
