@@ -64,7 +64,7 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
  .topbar{padding:0 16px}.content{padding:25px 17px}.page-title{font-size:25px}
  .info-grid{grid-template-columns:1fr}.status{display:none}
 }
-.staff-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0}.staff-form,.staff-list{border:1px solid #382e4b;background:#15121b;border-radius:13px;padding:18px;margin:14px 0}.staff-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}.staff-form input,.staff-form select,.staff-row select{width:100%;padding:11px;border:1px solid #40334f;border-radius:9px;background:#100d18;color:#fff}.staff-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,220px) auto;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid #30263e}.staff-row:last-child{border-bottom:0}.staff-name{font-weight:700;font-size:13px}.staff-sub{font-size:11px;color:#a69bb5;margin-top:4px}.staff-action{border:1px solid #594078;background:#2b2039;color:#eadfff;border-radius:8px;padding:10px 12px;font-size:12px}.staff-message{font-size:12px;color:#d2b8ff;margin-top:12px;min-height:18px}.staff-empty{font-size:12px;color:#a69bb5;padding:16px 0}@media(max-width:760px){.staff-form-grid{grid-template-columns:1fr}.staff-row{grid-template-columns:1fr}.staff-row select{max-width:none}}
+.staff-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0}.staff-form,.staff-list{border:1px solid #382e4b;background:#15121b;border-radius:13px;padding:18px;margin:14px 0}.staff-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}.staff-form input,.staff-form select,.staff-row select{width:100%;padding:11px;border:1px solid #40334f;border-radius:9px;background:#100d18;color:#fff}.staff-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,220px) auto auto;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid #30263e}.staff-row:last-child{border-bottom:0}.staff-name{font-weight:700;font-size:13px}.staff-sub{font-size:11px;color:#a69bb5;margin-top:4px}.staff-action{border:1px solid #594078;background:#2b2039;color:#eadfff;border-radius:8px;padding:10px 12px;font-size:12px}.staff-message{font-size:12px;color:#d2b8ff;margin-top:12px;min-height:18px}.staff-empty{font-size:12px;color:#a69bb5;padding:16px 0}@media(max-width:760px){.staff-form-grid{grid-template-columns:1fr}.staff-row{grid-template-columns:1fr}.staff-row select{max-width:none}}
 .role-intro{border:1px solid #49345f;background:linear-gradient(115deg,#21172e,#121018 72%);border-radius:15px;padding:20px;margin:18px 0}.role-intro strong{display:block;font-size:14px;margin-bottom:7px}.role-intro p{margin:0;color:#b8abc9;max-width:760px}.role-list{display:grid;gap:9px;margin-top:18px}.role-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:13px;align-items:center;padding:13px 15px;border:1px solid #332a40;background:#141119;border-radius:11px}.role-rank{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:#2b2039;color:#d7baff;font-size:12px;font-weight:800}.role-name{font-size:13px;font-weight:700}.role-desc{font-size:11px;color:#998da8;margin-top:4px;line-height:1.45}.role-tier{font-size:10px;color:#c5a5ef;border:1px solid #514064;border-radius:20px;padding:6px 9px;white-space:nowrap}.role-section-title{font-size:12px;letter-spacing:.12em;color:#b9a2d8;margin:24px 0 10px}.role-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.role-card{border:1px solid #382e4b;background:#15121b;border-radius:12px;padding:17px}.role-card h3{font-size:13px;margin:0 0 7px}.role-card p{font-size:11px;color:#a89bb5;margin:0;line-height:1.55}.role-tag{display:inline-block;font-size:10px;color:#d5b9ff;background:#2a2037;border:1px solid #4b3b60;border-radius:20px;padding:5px 8px;margin-bottom:10px}@media(max-width:760px){.role-grid{grid-template-columns:1fr}.role-row{grid-template-columns:36px minmax(0,1fr)}.role-tier{grid-column:2;justify-self:start}}
 </style>
 </head>
@@ -253,19 +253,31 @@ async function loadStaff(){
    const name=document.createElement('div');name.className='staff-name';name.textContent=person.username;
    const sub=document.createElement('div');sub.className='staff-sub';sub.textContent=person.roleName+(person.direction?' · '+person.direction:'');
    details.append(name,sub);
-   const select=document.createElement('select');select.setAttribute('aria-label','Новая должность для '+person.username);
-   const choices=[{id:person.role,name:person.roleName},...assignableStaffRoles.filter(role=>role.id!==person.role)];
-   for(const role of choices){const option=document.createElement('option');option.value=role.id;option.textContent=role.name;select.append(option);}
-   const save=document.createElement('button');save.type='button';save.className='staff-action';save.textContent='Изменить роль';
-   save.addEventListener('click',async()=>{
-    if(select.value===person.role)return;
-    let direction=person.direction||'';
-    if(select.value==='curator'){direction=window.prompt('Укажите фракцию или подразделение:',direction)||'';if(!direction.trim())return;}
-    save.disabled=true;save.textContent='Сохраняем…';
-    try{await staffRequest('/staff/'+encodeURIComponent(person.id)+'/role',{method:'PATCH',body:JSON.stringify({role:select.value,direction})});await loadStaff();}
-    catch(error){message.textContent=error.message;save.disabled=false;save.textContent='Изменить роль';}
-   });
-   row.append(details,select,save);list.append(row);
+   if(person.canManage){
+    const select=document.createElement('select');select.setAttribute('aria-label','Новая должность для '+person.username);
+    const choices=[{id:person.role,name:person.roleName},...(person.assignableRoles||[])];
+    for(const role of choices){const option=document.createElement('option');option.value=role.id;option.textContent=role.name;select.append(option);}
+    const save=document.createElement('button');save.type='button';save.className='staff-action';save.textContent='Изменить роль';
+    save.addEventListener('click',async()=>{
+     if(select.value===person.role)return;
+     let direction=person.direction||'';
+     if(select.value==='curator'){direction=window.prompt('Укажите фракцию или подразделение:',direction)||'';if(!direction.trim())return;}
+     save.disabled=true;save.textContent='Сохраняем…';
+     try{await staffRequest('/staff/'+encodeURIComponent(person.id)+'/role',{method:'PATCH',body:JSON.stringify({role:select.value,direction})});await loadStaff();}
+     catch(error){message.textContent=error.message;save.disabled=false;save.textContent='Изменить роль';}
+    });
+    const remove=document.createElement('button');remove.type='button';remove.className='staff-action';remove.textContent='Удалить';
+    remove.addEventListener('click',async()=>{
+     if(!window.confirm('Удалить сотрудника '+person.username+'? Это действие нельзя отменить.'))return;
+     remove.disabled=true;remove.textContent='Удаляем…';
+     try{await staffRequest('/staff/'+encodeURIComponent(person.id),{method:'DELETE'});await loadStaff();}
+     catch(error){message.textContent=error.message;remove.disabled=false;remove.textContent='Удалить';}
+    });
+    row.append(details,select,save,remove);
+   }else{
+    row.append(details);
+   }
+   list.append(row);
   }
   message.textContent='';
  }catch(error){list.textContent=error.message;message.textContent=error.message;}
