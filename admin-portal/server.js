@@ -443,7 +443,9 @@ async function initializeStore() {
       }
       if (existsSync(ownerPasswordFile)) legacyOwnerPassword = JSON.parse(readFileSync(ownerPasswordFile, "utf8"));
       storeState = { staff: legacyStaff, ownerPassword: legacyOwnerPassword };
-      if (legacyStaff.length || legacyOwnerPassword) await persistGitHubState();
+      // Initialize a fresh encrypted store when no GitHub file or legacy data exists.
+      // Keep the configured encryption key and owner password unchanged.
+      await persistGitHubState(storeState, storeBaseline);
     }
     storeBaseline = cloneStoreState(storeState);
     console.log("Encrypted GitHub staff storage is ready.");
