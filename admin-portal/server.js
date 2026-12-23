@@ -222,7 +222,7 @@ function publicStaff(user) {
 function canCreateRole(actor, role) { return canAssignRole(actor, role); }
 async function authenticated(req, res, next) {
   try {
-    const token = (req.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+    const token = (req.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const session = sessions.get(token);
     if (!token || !session || session.expiresAt <= Date.now()) {
       if (token) sessions.delete(token);
