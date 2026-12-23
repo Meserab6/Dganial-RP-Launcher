@@ -103,7 +103,7 @@ test("owner portal serves pages and enforces the authentication flow", async (t)
     });
 
     await t.test("repeated failed logins trigger a temporary lockout", async () => {
-      for (let attempt = 0; attempt < 4; attempt += 1) {
+      for (let attempt = 0; attempt < 5; attempt += 1) {
         const response = await fetch(`${origin}/api/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
