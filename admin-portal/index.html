@@ -261,7 +261,7 @@ function openDashboard(user,permissions={},recoveryMode=false){
  document.querySelector(".status").textContent=recoveryMode?"● Режим восстановления — изменения заблокированы":"● Сессия активна";
  document.getElementById('personnel-nav').hidden=!canViewStaff;
  document.getElementById('audit-nav').hidden=!permissions.viewAudit;
- document.getElementById('moderation-nav').hidden=!permissions.manageStaff;
+ document.getElementById('moderation-nav').hidden=!!recoveryMode;
  document.getElementById('staff-create-panel').hidden=!canManage;
  if(canViewStaff) loadStaff();
  if(permissions.viewAudit) loadAuditLog();
