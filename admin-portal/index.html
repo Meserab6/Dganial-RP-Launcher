@@ -71,7 +71,24 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
 @media(max-width:900px){.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-columns{grid-template-columns:1fr}}
 @media(max-width:520px){.dashboard-stats{grid-template-columns:1fr 1fr;gap:9px}.dashboard-stats .info-card{padding:14px;min-height:105px}.dashboard-stats .info-value{font-size:21px}.dashboard-welcome{display:block}.dashboard-live{display:inline-flex;margin-top:18px}.dashboard-panel{padding:15px}.dashboard-recent-time{font-size:9px}}
 
-.audit-panel{background:var(--panel,rgba(255,255,255,.035));border:1px solid var(--line,rgba(255,255,255,.09));border-radius:16px;padding:18px;margin-top:18px}.audit-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.audit-toolbar p{margin:5px 0 0;color:var(--muted);font-size:12px}.audit-events{display:grid;gap:9px}.audit-event{display:grid;grid-template-columns:minmax(135px,175px) minmax(0,1fr);gap:12px;padding:13px;border:1px solid var(--line,rgba(255,255,255,.08));border-radius:12px;background:rgba(255,255,255,.02)}.audit-time{font-size:11px;color:var(--muted);line-height:1.5}.audit-event-title{font-size:13px;font-weight:650}.audit-event-meta{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5}.audit-event-summary{font-size:12px;margin-top:5px;overflow-wrap:anywhere}@media(max-width:520px){.audit-panel{padding:12px}.audit-event{grid-template-columns:1fr;gap:5px}.audit-time{font-size:10px}}
+.audit-panel{background:var(--panel,rgba(255,255,255,.035));border:1px solid var(--line,rgba(255,255,255,.09));border-radius:16px;padding:18px;margin-top:18px}.audit-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.audit-toolbar p{margin:5px 0 0;color:var(--muted);font-size:12px}.audit-events{display:grid;gap:9px}.audit-event{display:grid;grid-template-columns:minmax(135px,175px) minmax(0,1fr);gap:12px;padding:13px;border:1px solid var(--line,rgba(255,255,255,.08));border-radius:12px;background:rgba(255,255,255,.02)}.audit-time{font-size:11px;color:var(--muted);line-height:1.5}.audit-event-title{font-size:13px;font-weight:650}.audit-event-meta{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5}.audit-event-summary{font-size:12px;margin-top:5px;overflow-wrap:anywhere}
+.moderation-panel{border:1px solid var(--line,rgba(255,255,255,.09));border-radius:16px;padding:18px;margin-top:16px}
+.moderation-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.moderation-panel label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}
+.moderation-panel input,.moderation-panel select,.moderation-panel textarea{width:100%;min-width:0;background:rgba(255,255,255,.045);color:var(--text);border:1px solid var(--line,rgba(255,255,255,.12));border-radius:10px;padding:11px;font:inherit;font-size:13px}
+.moderation-panel textarea{min-height:84px;resize:vertical}
+.moderation-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.moderation-toolbar p{margin:5px 0 0;color:var(--muted);font-size:12px}
+.moderation-list{display:grid;gap:12px}
+.moderation-case{border:1px solid var(--line,rgba(255,255,255,.1));border-radius:13px;padding:14px;background:rgba(255,255,255,.02);min-width:0}
+.moderation-case-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.moderation-case-title{font-weight:700;font-size:14px}
+.moderation-case-meta,.moderation-case-history{font-size:11px;color:var(--muted);line-height:1.55;margin-top:5px}
+.moderation-case-body{font-size:13px;line-height:1.55;margin-top:10px;overflow-wrap:anywhere;white-space:pre-wrap}
+.moderation-case-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:13px;padding-top:12px;border-top:1px solid var(--line,rgba(255,255,255,.08))}
+.moderation-case-controls .wide{grid-column:1/-1}
+.moderation-case-controls button{justify-self:start}
+@media(max-width:520px){.audit-panel,.moderation-panel{padding:12px}.audit-event{grid-template-columns:1fr;gap:5px}.audit-time{font-size:10px}.moderation-form-grid,.moderation-case-controls{grid-template-columns:1fr}.moderation-case-controls .wide{grid-column:auto}}@media(max-width:520px){.audit-panel{padding:12px}.audit-event{grid-template-columns:1fr;gap:5px}.audit-time{font-size:10px}}
 </style>
 </head>
 <body>
@@ -94,6 +111,8 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
   <button class="nav-item" type="button" data-page="accounts"><span class="nav-icon">♙</span><span class="nav-text">Аккаунты</span></button>
   <div class="nav-label">УПРАВЛЕНИЕ ПЕРСОНАЛОМ</div>
   <button class="nav-item" type="button" data-page="personnel" id="personnel-nav" hidden><span class="nav-icon">♟</span><span class="nav-text">Персонал</span></button>
+  <div class="nav-label">ОБРАЩЕНИЯ И КОНТРОЛЬ</div>
+  <button class="nav-item" type="button" data-page="moderation" id="moderation-nav"><span class="nav-icon">⚑</span><span class="nav-text">Жалобы и модерация</span></button>
   <div class="nav-label">БЕЗОПАСНОСТЬ</div>
   <button class="nav-item" type="button" data-page="audit" id="audit-nav" hidden><span class="nav-icon">⌕</span><span class="nav-text">Журнал действий</span></button>
   <button class="nav-item" type="button" data-page="roles"><span class="nav-icon">♜</span><span class="nav-text">Роли и иерархия</span></button>
@@ -158,6 +177,30 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
      <label for="confirm-password">Повторите новый пароль</label><input id="confirm-password" type="password" autocomplete="new-password" minlength="12" maxlength="200" required>
      <button class="primary" id="change-password-submit" type="submit">Сохранить новый пароль</button>
     </form><div class="settings-message" id="password-message" role="status" aria-live="polite"></div>
+   </section>
+  </main>
+  <main class="content" id="moderation-page" hidden>
+   <div class="page-eyebrow">ОБРАЩЕНИЯ И КОНТРОЛЬ</div><h1 class="page-title">Жалобы и модерация</h1>
+   <p class="page-description">Регистрируйте жалобы игроков и апелляции. Руководство рассматривает обращения и фиксирует меры модерации.</p>
+   <section class="moderation-panel">
+    <h2 style="font-size:15px;margin:0 0 6px">Новое обращение</h2>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 14px">Жалобы и апелляции доступны сотрудникам. Предупреждения и блокировки может регистрировать только руководство.</p>
+    <form id="moderation-create-form">
+     <div class="moderation-form-grid">
+      <div><label for="moderation-type">Тип записи</label><select id="moderation-type" required><option value="complaint">Жалоба игрока</option><option value="appeal">Апелляция</option></select></div>
+      <div><label for="moderation-player">Ник игрока</label><input id="moderation-player" maxlength="40" required placeholder="Player_Name"></div>
+      <div class="wide"><label for="moderation-reason">Описание / причина</label><textarea id="moderation-reason" maxlength="1000" required placeholder="Опишите ситуацию, нарушение или причину апелляции…"></textarea></div>
+      <div class="wide"><label for="moderation-evidence">Доказательства или ссылка (необязательно)</label><input id="moderation-evidence" maxlength="1000" placeholder="Ссылка на видео, скриншот или материалы"></div>
+      <div class="wide"><label for="moderation-appeal-to">Номер обращения для апелляции (необязательно)</label><input id="moderation-appeal-to" maxlength="40" placeholder="ID исходного обращения"></div>
+     </div>
+     <button class="primary" type="submit" style="max-width:240px;margin-top:12px">Зарегистрировать</button>
+     <div class="staff-message" id="moderation-create-message" role="status" aria-live="polite"></div>
+    </form>
+   </section>
+   <section class="moderation-panel">
+    <div class="moderation-toolbar"><div><strong>Список обращений</strong><p id="moderation-list-note">Загрузка…</p></div><button class="staff-action" id="moderation-refresh" type="button">Обновить</button></div>
+    <div id="moderation-cases" class="moderation-list"><div class="staff-empty">Загрузка обращений…</div></div>
+    <div class="staff-message" id="moderation-message" role="status" aria-live="polite"></div>
    </section>
   </main>
   <main class="content" id="audit-page" hidden>
@@ -239,7 +282,9 @@ function openDashboard(user,permissions={},recoveryMode=false){
  document.getElementById('personnel-nav').hidden=!canViewStaff;
  document.getElementById('audit-nav').hidden=!permissions.viewAudit;
  document.getElementById('staff-create-panel').hidden=!canManage;
+ document.getElementById("moderation-nav").hidden=false;
  if(canViewStaff) loadStaff();
+ loadModerationCases();
  if(permissions.viewAudit) loadAuditLog();
  loadDashboard();
 }
@@ -256,11 +301,11 @@ document.getElementById('login').addEventListener('submit',async e=>{
 
 const navItems=[...document.querySelectorAll('.nav-item[data-page]')];
 function showPage(name){
- ['home','accounts','personnel','audit','roles','settings'].forEach(page=>{const el=document.getElementById(page+'-page');if(el)el.hidden=name!==page;});
+ ['home','accounts','personnel','moderation','audit','roles','settings'].forEach(page=>{const el=document.getElementById(page+'-page');if(el)el.hidden=name!==page;});
  navItems.forEach(item=>{const active=item.dataset.page===name;item.classList.toggle('active',active);if(active)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');});
  if(window.matchMedia('(max-width:760px)').matches)setMenuOpen(false);
 }
-navItems.forEach(item=>item.addEventListener('click',()=>{showPage(item.dataset.page);if(item.dataset.page==='audit')loadAuditLog();}));
+navItems.forEach(item=>item.addEventListener('click',()=>{showPage(item.dataset.page);if(item.dataset.page==='audit')loadAuditLog();if(item.dataset.page==='moderation')loadModerationCases();}));
 document.getElementById('dashboard-open-staff').addEventListener('click',()=>showPage('personnel'));
 
 
@@ -283,6 +328,53 @@ async function loadAuditLog(){
  }catch(error){const empty=document.createElement("div");empty.className="staff-empty";empty.textContent=error.message;list.append(empty);message.textContent=error.message;}
 }
 document.getElementById("audit-refresh").addEventListener("click",loadAuditLog);
+
+async function loadModerationCases(){
+ const list=document.getElementById("moderation-cases"),note=document.getElementById("moderation-list-note"),message=document.getElementById("moderation-message");
+ if(!list)return;list.replaceChildren();message.textContent="";
+ try{
+  const data=await staffRequest("/moderation/cases");
+  note.textContent=data.canModerate?"Все обращения команды · "+data.total+" записей":"Ваши обращения · "+data.total+" записей";
+  if(!data.cases?.length){const empty=document.createElement("div");empty.className="staff-empty";empty.textContent="Обращений пока нет.";list.append(empty);return;}
+  const typeNames={complaint:"Жалоба игрока",appeal:"Апелляция",warning:"Предупреждение",ban:"Блокировка"};
+  const statusNames={new:"Новое",in_review:"На рассмотрении",resolved:"Решено",rejected:"Отклонено"};
+  for(const entry of data.cases){
+   const card=document.createElement("article");card.className="moderation-case";
+   const head=document.createElement("div");head.className="moderation-case-head";
+   const title=document.createElement("div");title.className="moderation-case-title";title.textContent=(typeNames[entry.type]||entry.type)+" · "+entry.playerName;
+   const status=document.createElement("span");status.className="role-tier";status.textContent=statusNames[entry.status]||entry.status;
+   head.append(title,status);
+   const meta=document.createElement("div");meta.className="moderation-case-meta";
+   meta.textContent="ID: "+entry.id+" · "+(entry.createdBy?.username||"неизвестно")+" · "+(entry.createdAt?new Date(entry.createdAt).toLocaleString("ru-RU"):"дата неизвестна")+(entry.assignedTo?" · ответственный: "+entry.assignedTo:"");
+   const body=document.createElement("div");body.className="moderation-case-body";body.textContent=entry.reason||"";
+   card.append(head,meta,body);
+   if(entry.evidence){const evidence=document.createElement("div");evidence.className="moderation-case-meta";evidence.textContent="Доказательства: "+entry.evidence;card.append(evidence);}
+   if(entry.appealTo){const appeal=document.createElement("div");appeal.className="moderation-case-meta";appeal.textContent="Апелляция к обращению: "+entry.appealTo;card.append(appeal);}
+   if(entry.resolution){const resolution=document.createElement("div");resolution.className="moderation-case-body";resolution.textContent="Итог: "+entry.resolution;card.append(resolution);}
+   if(Array.isArray(entry.history)&&entry.history.length){const history=document.createElement("div");history.className="moderation-case-history";history.textContent="История: "+entry.history.map(item=>(item.by||"система")+" — "+(item.details||item.action)).join(" · ");card.append(history);}
+   if(data.canModerate){
+    const controls=document.createElement("div");controls.className="moderation-case-controls";
+    const statusWrap=document.createElement("div"),statusLabel=document.createElement("label"),statusSelect=document.createElement("select");
+    statusLabel.textContent="Статус";for(const [value,label] of Object.entries(statusNames)){const option=document.createElement("option");option.value=value;option.textContent=label;statusSelect.append(option);}statusSelect.value=entry.status;statusWrap.append(statusLabel,statusSelect);
+    const assignedWrap=document.createElement("div"),assignedLabel=document.createElement("label"),assigned=document.createElement("input");assignedLabel.textContent="Ответственный";assigned.value=entry.assignedTo||"";assigned.maxLength=40;assigned.placeholder="Ник сотрудника";assignedWrap.append(assignedLabel,assigned);
+    const resolutionWrap=document.createElement("div"),resolutionLabel=document.createElement("label"),resolutionInput=document.createElement("textarea");resolutionWrap.className="wide";resolutionLabel.textContent="Решение / итог";resolutionInput.value=entry.resolution||"";resolutionInput.maxLength=1000;resolutionInput.placeholder="Заполните при закрытии обращения";resolutionWrap.append(resolutionLabel,resolutionInput);
+    const save=document.createElement("button");save.type="button";save.className="staff-action";save.textContent="Сохранить рассмотрение";
+    save.addEventListener("click",async()=>{save.disabled=true;save.textContent="Сохраняем…";try{await staffRequest("/moderation/cases/"+encodeURIComponent(entry.id),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:statusSelect.value,assignedTo:assigned.value,resolution:resolutionInput.value})});await loadModerationCases();}catch(error){message.textContent=error.message;save.disabled=false;save.textContent="Сохранить рассмотрение";}});
+    controls.append(statusWrap,assignedWrap,resolutionWrap,save);card.append(controls);
+   }
+   list.append(card);
+  }
+ }catch(error){const empty=document.createElement("div");empty.className="staff-empty";empty.textContent=error.message;list.append(empty);message.textContent=error.message;}
+}
+document.getElementById("moderation-refresh").addEventListener("click",loadModerationCases);
+document.getElementById("moderation-create-form").addEventListener("submit",async event=>{
+ event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),message=document.getElementById("moderation-create-message");
+ const payload={type:document.getElementById("moderation-type").value,playerName:document.getElementById("moderation-player").value.trim(),reason:document.getElementById("moderation-reason").value.trim(),evidence:document.getElementById("moderation-evidence").value.trim(),appealTo:document.getElementById("moderation-appeal-to").value.trim()};
+ button.disabled=true;button.textContent="Регистрируем…";message.textContent="";
+ try{const data=await staffRequest("/moderation/cases",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});message.textContent="Обращение зарегистрировано · ID: "+data.case.id;form.reset();await loadModerationCases();}
+ catch(error){message.textContent=error.message;}
+ finally{button.disabled=false;button.textContent="Зарегистрировать";}
+});
 
 async function staffRequest(url,options={}){
  const response=await fetch(API+url,{...options,headers:{...authHeaders(),...(options.headers||{})}});
