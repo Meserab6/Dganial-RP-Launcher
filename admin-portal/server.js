@@ -223,7 +223,7 @@ function canCreateRole(actor, role) { return canAssignRole(actor, role); }
 async function authenticated(req, res, next) {
   try {
     if (useGitHubStore) await refreshGitHubState();
-    const token = (req.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+    const token = (req.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const session = sessions.get(token);
     if (!token || !session || session.expiresAt <= Date.now()) {
       if (token) sessions.delete(token);
