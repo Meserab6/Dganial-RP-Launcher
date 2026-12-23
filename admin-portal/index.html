@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090909"><title>Админ-панель Dganial RP</title>
+<meta name="theme-color" content="#090909"><title>Красная администрация — Dganial RP</title>
 <style>
 :root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#090909;color:#f5f5f5}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 20%,#3b090d 0,transparent 42%),#090909}
@@ -15,22 +15,23 @@ input{width:100%;padding:14px 13px;border:1px solid #393235;border-radius:9px;ba
 input:focus{border-color:#b8323e;box-shadow:0 0 0 3px #a3263028}
 button{width:100%;margin-top:23px;padding:14px;border:0;border-radius:9px;background:#9f202b;color:white;font-weight:700;font-size:14px;cursor:pointer}
 button:disabled{opacity:.55;cursor:not-allowed}
-.notice{margin-top:18px;padding:11px;border:1px solid #3b3032;border-radius:8px;color:#898184;font-size:11px;line-height:1.5}
+.notice{margin-top:18px;padding:11px;border:1px solid #3b3032;border-radius:8px;color:#aaa;font-size:12px;line-height:1.5}
 #error{display:none;margin-top:14px;color:#ff8790;font-size:12px}
 footer{text-align:center;margin-top:25px;color:#5e5759;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.role{display:inline-block;margin-top:12px;padding:7px 10px;border:1px solid #8e2933;border-radius:7px;color:#ff8790;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
 </style></head>
 <body><main class="panel">
 <div class="mark">К</div><div class="kicker">DGANIAL RP · КРАСНАЯ АДМИНИСТРАЦИЯ</div>
-<h1>Админ-панель Dganial RP</h1>
-<p>Закрытая административная система проекта Dganial RP. Вход только для уполномоченных сотрудников.</p>
+<h1>Вход владельца</h1>
+<p>Закрытая административная система проекта Dganial RP. Доступ владельца проекта.</p>
 <form id="login" autocomplete="on">
 <label for="username">Логин</label><input id="username" name="username" autocomplete="username" required>
 <label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="current-password" required>
 <button id="submit" type="submit">Войти в систему</button>
 <div id="error" role="alert"></div>
 </form>
-<div class="notice">Регистрация отключена. Учётные записи создаются руководством вручную.</div>
-<section id="dashboard" hidden><div class="notice" id="welcome"></div><button id="logout" type="button">Выйти</button></section><footer>Только для служебного использования</footer>
+<div class="notice" id="registration-note">Регистрация отключена. Учётная запись владельца создаётся и настраивается отдельно.</div>
+<section id="dashboard" hidden><div class="notice" id="welcome"></div><div class="role">Владелец проекта</div><button id="logout" type="button">Выйти</button></section><footer>Только для служебного использования</footer>
 </main>
 <script>
 const API='/api',tokenKey='dganial_admin_token';
@@ -39,9 +40,9 @@ const showError=(message)=>{errorBox.style.display='block';errorBox.textContent=
 const authHeaders=()=>({Authorization:'Bearer '+sessionStorage.getItem(tokenKey),'Content-Type':'application/json'});
 function openDashboard(user){
  document.getElementById('login').hidden=true;
- document.querySelector('.notice').hidden=true;
+ document.getElementById('registration-note').hidden=true;
  document.getElementById('dashboard').hidden=false;
- document.getElementById('welcome').textContent='Вы вошли как '+user.username+' · Главный администратор';
+ document.getElementById('welcome').textContent='Вы вошли как '+user.username;
 }
 document.getElementById('login').addEventListener('submit',async e=>{
  e.preventDefault();btn.disabled=true;btn.textContent='Проверяем данные…';errorBox.style.display='none';
