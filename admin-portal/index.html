@@ -84,6 +84,32 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
 @media(max-width:520px){.dashboard-stats{grid-template-columns:1fr 1fr;gap:9px}.dashboard-stats .info-card{padding:14px;min-height:105px}.dashboard-stats .info-value{font-size:21px}.dashboard-welcome{display:block}.dashboard-live{display:inline-flex;margin-top:18px}.dashboard-panel{padding:15px}.dashboard-recent-time{font-size:9px}}
 
 .audit-panel{background:var(--panel,rgba(255,255,255,.035));border:1px solid var(--line,rgba(255,255,255,.09));border-radius:16px;padding:18px;margin-top:18px}.audit-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.audit-toolbar p{margin:5px 0 0;color:var(--muted);font-size:12px}.audit-events{display:grid;gap:9px}.audit-event{display:grid;grid-template-columns:minmax(135px,175px) minmax(0,1fr);gap:12px;padding:13px;border:1px solid var(--line,rgba(255,255,255,.08));border-radius:12px;background:rgba(255,255,255,.02)}.audit-time{font-size:11px;color:var(--muted);line-height:1.5}.audit-event-title{font-size:13px;font-weight:650}.audit-event-meta{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5}.audit-event-summary{font-size:12px;margin-top:5px;overflow-wrap:anywhere}@media(max-width:520px){.audit-panel{padding:12px}.audit-event{grid-template-columns:1fr;gap:5px}.audit-time{font-size:10px}}
+
+/* Messenger-style team chat */
+#chat-page{height:calc(100dvh - 78px);min-height:520px;display:flex;flex-direction:column;max-width:none;padding:22px 28px 18px}
+#chat-page[hidden]{display:none!important}
+.chat-shell{width:100%;max-width:1120px;margin:0 auto;min-height:0;flex:1;display:flex;flex-direction:column;border:1px solid #382e4b;border-radius:16px;background:linear-gradient(180deg,#15121b,#100d16);overflow:hidden}
+.chat-head{display:flex;align-items:center;gap:12px;padding:15px 18px;border-bottom:1px solid #30263e;background:#17121f}
+.chat-head-avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#8b5cc2,#43265f);border:2px solid #b58aff;color:white;font-size:15px;font-weight:800;flex:0 0 42px}
+.chat-head-title{font-size:14px;font-weight:750}.chat-head-sub{font-size:11px;color:#a69bb5;margin-top:4px}.chat-head-actions{margin-left:auto}
+.chat-feed{flex:1;min-height:0;overflow-y:auto;padding:20px clamp(12px,3vw,28px);display:flex;flex-direction:column;gap:15px;overscroll-behavior:contain}
+.chat-empty{margin:auto;text-align:center;color:#a69bb5;font-size:13px;padding:30px}
+.chat-message{display:flex;align-items:flex-end;gap:9px;max-width:min(82%,720px)}.chat-message.mine{align-self:flex-end;flex-direction:row-reverse}
+.chat-avatar{width:34px;height:34px;border-radius:50%;flex:0 0 34px;display:grid;place-items:center;background:#332347;border:1px solid #7950b8;color:#e8d8ff;font-size:12px;font-weight:800}
+.chat-message.mine .chat-avatar{background:#54377a}
+.chat-message-content{min-width:0}.chat-meta{display:flex;align-items:center;gap:8px;margin:0 0 5px 3px;font-size:10px;color:#a69bb5;flex-wrap:wrap}
+.chat-message.mine .chat-meta{justify-content:flex-end;margin-right:3px}.chat-author{color:#d9c4f4;font-weight:700;font-size:11px}
+.chat-bubble{padding:10px 13px;border:1px solid #3a2d4d;border-radius:14px 14px 14px 4px;background:#211a2b;color:#f5f0fa;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-message.mine .chat-bubble{background:#49316a;border-color:#694b8d;border-radius:14px 14px 4px 14px}
+.chat-reactions{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 0 2px}.chat-message.mine .chat-reactions{justify-content:flex-end;margin-right:2px}
+.chat-reaction{border:1px solid #49345f;border-radius:18px;background:#17121f;color:#e9ddf7;padding:4px 8px;font-size:11px;line-height:1.3}.chat-reaction.active{border-color:#b58aff;background:#392650}
+.chat-compose-wrap{padding:12px 14px max(12px,env(safe-area-inset-bottom));border-top:1px solid #30263e;background:#15121b}
+.chat-compose{display:flex;align-items:flex-end;gap:9px;max-width:1000px;margin:0 auto}
+.chat-compose textarea{flex:1;min-height:44px;max-height:120px;resize:vertical;padding:12px 14px;border:1px solid #49345f;border-radius:22px;background:#0d0a12;color:#fff;font:inherit;font-size:13px;line-height:1.4;outline:none}
+.chat-compose textarea:focus{border-color:#a77bdd;box-shadow:0 0 0 3px #8b5cc222}
+.chat-send{width:46px;height:44px;flex:0 0 46px;border:0;border-radius:50%;background:#7950b8;color:#fff;font-size:19px;font-weight:800}.chat-send:disabled{opacity:.5}
+.chat-compose-hint{max-width:1000px;margin:6px auto 0;padding-left:13px;color:#81758e;font-size:10px}
+@media(max-width:760px){#chat-page{height:calc(100dvh - 78px);min-height:460px;padding:12px 10px 10px}.chat-shell{border-radius:13px}.chat-head{padding:12px}.chat-feed{padding:14px 9px;gap:12px}.chat-message{max-width:92%}.chat-avatar{width:30px;height:30px;flex-basis:30px}.chat-bubble{font-size:12px;padding:9px 11px}.chat-compose-wrap{padding:10px 9px max(10px,env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
@@ -200,17 +226,14 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
 
 
   <main class="content" id="chat-page" hidden>
-   <div class="page-eyebrow">ОБЩЕНИЕ КОМАНДЫ</div><h1 class="page-title">Чат команды</h1>
-   <p class="page-description">Общий чат сотрудников Dganial RP. Сообщения доступны всей команде.</p>
-   <div class="workspace-grid" style="grid-template-columns:minmax(0,1fr);max-width:980px">
-    <section class="audit-panel">
-     <div class="audit-toolbar"><div><strong>Общий чат команды</strong><p>Сообщения видны всем сотрудникам.</p></div><button class="staff-action" id="workspace-refresh" type="button">Обновить</button></div>
-     <div id="workspace-chat" class="audit-events"></div>
-     <form id="workspace-chat-form" class="workspace-form"><textarea id="workspace-chat-message" rows="2" maxlength="1000" required placeholder="Напишите сообщение команде…"></textarea><button class="primary-button" type="submit">Отправить</button></form><div id="workspace-chat-status" class="staff-message" role="status"></div>
-    </section>
-   </div>
-  </main>
-  <main class="content" id="settings-page" hidden>
+   <div class="page-eyebrow">ОБЩЕНИЕ КОМАНДЫ</div><h1 class="page-title" style="margin-bottom:5px">Чат команды</h1>
+   <p class="page-description" style="margin-bottom:14px">Общий чат сотрудников Dganial RP.</p>
+   <section class="chat-shell" aria-label="Общий чат команды">
+    <header class="chat-head"><div class="chat-head-avatar">D</div><div><div class="chat-head-title">Команда Dganial RP</div><div class="chat-head-sub">Общий чат · сообщения видны всем сотрудникам</div></div><button class="staff-action chat-head-actions" id="workspace-refresh" type="button" aria-label="Обновить чат">↻</button></header>
+    <div id="workspace-chat" class="chat-feed" aria-live="polite"><div class="chat-empty">Загружаем сообщения…</div></div>
+    <div class="chat-compose-wrap"><form id="workspace-chat-form" class="chat-compose"><textarea id="workspace-chat-message" rows="1" maxlength="1000" required placeholder="Написать сообщение…" aria-label="Текст сообщения"></textarea><button class="chat-send" type="submit" aria-label="Отправить сообщение">➤</button></form><div class="chat-compose-hint">Enter — отправить · Shift + Enter — новая строка</div><div id="workspace-chat-status" class="staff-message" role="status" aria-live="polite"></div></div>
+   </section>
+  </main>  <main class="content" id="settings-page" hidden>
    <div class="page-eyebrow">ЛИЧНЫЙ ПРОФИЛЬ</div><h1 class="page-title">Настройки</h1><p class="page-description">Управление безопасностью вашей учётной записи.</p>
    <section class="settings-card"><h2 style="font-size:16px;margin:0 0 7px">Изменить пароль</h2><p style="font-size:12px;margin:0 0 14px">Для подтверждения укажите текущий пароль. Новый пароль должен содержать не менее 12 символов.</p>
     <form id="change-password-form">
@@ -370,8 +393,30 @@ async function loadWorkspace(){
   const data=await staffRequest('/workspace');
   const date=value=>value?new Date(value).toLocaleString('ru-RU'):'';
   const card=(title,meta,body)=>{const el=document.createElement('article');el.className='audit-event';const h=document.createElement('div');h.className='audit-event-title';h.textContent=title;const m=document.createElement('div');m.className='audit-event-meta';m.textContent=meta;const b=document.createElement('div');b.className='audit-event-summary';b.textContent=body;el.append(h,m,b);return el;};
-  for(const item of data.chatMessages||[])nodes['workspace-chat'].append(card(item.author+' · '+(item.role||'сотрудник'),date(item.createdAt),item.message));
-  if(!data.chatMessages?.length)nodes['workspace-chat'].textContent='Сообщений пока нет.';
+  const chat=nodes['workspace-chat'];
+  if(!data.chatMessages?.length){const empty=document.createElement('div');empty.className='chat-empty';empty.textContent='Пока сообщений нет. Начните общение первым!';chat.append(empty);}
+  for(const item of data.chatMessages||[]){
+   const mine=item.authorId===currentUser?.id||(currentUser?.role==='owner'&&item.authorId==='owner');
+   const row=document.createElement('article');row.className='chat-message'+(mine?' mine':'');
+   const avatar=document.createElement('div');avatar.className='chat-avatar';avatar.textContent=(item.author||'?').slice(0,1).toLocaleUpperCase('ru-RU');avatar.setAttribute('aria-label','Аватар '+(item.author||'сотрудник'));
+   const content=document.createElement('div');content.className='chat-message-content';
+   const meta=document.createElement('div');meta.className='chat-meta';
+   const author=document.createElement('span');author.className='chat-author';author.textContent=item.author||'Сотрудник';
+   const role=document.createElement('span');role.textContent=item.role||'сотрудник';
+   const time=document.createElement('time');time.textContent=date(item.createdAt);time.dateTime=item.createdAt||'';
+   meta.append(author,role,time);
+   const bubble=document.createElement('div');bubble.className='chat-bubble';bubble.textContent=item.message||'';
+   const reactions=document.createElement('div');reactions.className='chat-reactions';
+   for(const emoji of ['👍','❤️','😂','😮','😢','🔥']){
+    const users=Array.isArray(item.reactions?.[emoji])?item.reactions[emoji]:[];
+    const reaction=document.createElement('button');reaction.type='button';reaction.className='chat-reaction'+(users.includes(currentUser?.id)?' active':'');
+    reaction.textContent=emoji+(users.length?' '+users.length:'');reaction.setAttribute('aria-label','Реакция '+emoji+', '+users.length);
+    reaction.addEventListener('click',async()=>{reaction.disabled=true;try{await staffRequest('/workspace/chat/'+encodeURIComponent(item.id)+'/reactions',{method:'POST',body:JSON.stringify({emoji})});await loadWorkspace();}catch(err){reaction.disabled=false;document.getElementById('workspace-chat-status').textContent=err.message;}});
+    reactions.append(reaction);
+   }
+   content.append(meta,bubble,reactions);row.append(avatar,content);chat.append(row);
+  }
+  chat.scrollTop=chat.scrollHeight;
   for(const item of data.announcements||[])nodes['workspace-announcements'].append(card(item.title,item.author+' · '+date(item.createdAt),item.body));
   if(!data.announcements?.length)nodes['workspace-announcements'].textContent='Объявлений пока нет.';
   for(const item of data.tasks||[]){
@@ -411,7 +456,9 @@ async function loadWorkspace(){
   promotionForm.hidden=!(data.promotionRoles||[]).length;
  }catch(error){nodes['workspace-chat'].textContent=error.message;}
 }
-document.getElementById('workspace-chat-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button'),status=document.getElementById('workspace-chat-status');button.disabled=true;try{await staffRequest('/workspace/chat',{method:'POST',body:JSON.stringify({message:document.getElementById('workspace-chat-message').value})});form.reset();status.textContent='Сообщение отправлено.';await loadWorkspace();}catch(error){status.textContent=error.message;}finally{button.disabled=false;}});
+const chatForm=document.getElementById('workspace-chat-form');
+chatForm.addEventListener('submit',async event=>{event.preventDefault();const button=chatForm.querySelector('button'),field=document.getElementById('workspace-chat-message'),status=document.getElementById('workspace-chat-status');if(!field.value.trim())return;button.disabled=true;try{await staffRequest('/workspace/chat',{method:'POST',body:JSON.stringify({message:field.value})});field.value='';status.textContent='';await loadWorkspace();field.focus();}catch(error){status.textContent=error.message;}finally{button.disabled=false;}});
+document.getElementById('workspace-chat-message').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();chatForm.requestSubmit();}});
 document.getElementById('workspace-announcement-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button'),status=document.getElementById('workspace-announcement-status');button.disabled=true;try{await staffRequest('/workspace/announcements',{method:'POST',body:JSON.stringify({title:document.getElementById('workspace-announcement-title').value,body:document.getElementById('workspace-announcement-body').value})});form.reset();status.textContent='Объявление опубликовано.';await loadWorkspace();}catch(error){status.textContent=error.message;}finally{button.disabled=false;}});
 document.getElementById('workspace-task-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button'),status=document.getElementById('workspace-task-status');button.disabled=true;try{await staffRequest('/workspace/tasks',{method:'POST',body:JSON.stringify({title:document.getElementById('workspace-task-title').value,description:document.getElementById('workspace-task-description').value,assignedTo:document.getElementById('workspace-task-assignee').value})});form.reset();status.textContent='Задача создана.';await loadWorkspace();}catch(error){status.textContent=error.message;}finally{button.disabled=false;}});
 document.getElementById('workspace-handover-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button'),status=document.getElementById('workspace-handover-status');button.disabled=true;try{await staffRequest('/workspace/handovers',{method:'POST',body:JSON.stringify({title:document.getElementById('workspace-handover-title').value,summary:document.getElementById('workspace-handover-summary').value})});form.reset();status.textContent='Передача смены сохранена.';await loadWorkspace();}catch(error){status.textContent=error.message;}finally{button.disabled=false;}});
