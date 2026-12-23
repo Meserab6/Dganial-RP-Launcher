@@ -57,7 +57,7 @@ function canAssignRole(actor, role) {
     (actor.role === "owner" || roleRank(actor.role) > roleRank(role));
 }
 function canManageTarget(actor, target) {
-  if (!MANAGERS.has(actor.role) || !target || target.role === "owner" || target.id === actor.id) return false;
+  if (!MANAGERS.has(actor.role) || !target || target.role === "owner" || target.id === actor.id || roleRank(target.role) < 0) return false;
   return actor.role === "owner" || roleRank(actor.role) > roleRank(target.role);
 }
 
