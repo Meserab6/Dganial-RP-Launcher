@@ -158,7 +158,7 @@ test("owner portal serves pages and enforces the authentication flow", async (t)
 
 
 test("owner gets a read-only recovery session when encrypted GitHub storage is missing", async (t) => {
-  const child = spawn(process.execPath, ["--import", "./test-github-storage-missing.js", "server.js"], {
+  const child = spawn(process.execPath, ["--import", "./github-missing-fetch-fixture.js", "server.js"], {
     cwd,
     env: {
       ...process.env,
