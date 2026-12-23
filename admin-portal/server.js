@@ -222,7 +222,6 @@ function publicStaff(user) {
 function canCreateRole(actor, role) { return canAssignRole(actor, role); }
 async function authenticated(req, res, next) {
   try {
-    if (useGitHubStore) await refreshGitHubState();
     const token = (req.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const session = sessions.get(token);
     if (!token || !session || session.expiresAt <= Date.now()) {
@@ -231,6 +230,14 @@ async function authenticated(req, res, next) {
     }
     req.token = token;
     req.session = session;
+    if (session.recoveryMode) {
+      if (req.path !== "/api/auth/me" || req.method !== "GET") {
+        return jsonError(res, 503, "Включён безопасный режим восстановления. Изменения заблокированы до восстановления базы персонала.");
+      }
+      req.user = { id:"owner", username:USERNAME, role:"owner", roleName:ROLES.owner, direction:"" };
+      return next();
+    }
+    if (useGitHubStore) await refreshGitHubState();
     if (session.owner) {
       req.user = { id:"owner", username:USERNAME, role:"owner", roleName:ROLES.owner, direction:"" };
     } else {
@@ -266,23 +273,41 @@ app.use(express.json({limit:"10kb"}));
 app.get("/api/health",(_req,res)=>res.json({ok:true,service:"dganial-administration"}));
 
 app.post("/api/auth/login",async (req,res)=>{
-  try {
-  if (useGitHubStore) await refreshGitHubState();
   const username=String(req.body?.username||"").trim();
   const password=String(req.body?.password||"");
   const key=username.toLowerCase()||"unknown";
   const record=attempts.get(key)||{count:0,until:0};
   if(record.until>Date.now()) return jsonError(res,429,"Слишком много попыток. Попробуйте через 15 минут.");
 
-  const ownerOverride=readOwnerPassword();
-  const ownerValid=ownerOverride ? verifyPassword(password,ownerOverride) : safeEqual(scryptSync(password.slice(0,200),passwordSalt,64),passwordHash);
-  if(safeEqual(username,USERNAME)&&ownerValid){
-    attempts.delete(key);
-    const token=randomBytes(32).toString("base64url");
-    sessions.set(token,{expiresAt:Date.now()+SESSION_TTL,owner:true});
-    return res.json({ok:true,token,user:{username:USERNAME,role:"owner",roleName:ROLES.owner},permissions:{manageStaff:true}});
+  let databaseAvailable=true;
+  if (useGitHubStore) {
+    try { await refreshGitHubState(); }
+    catch (error) {
+      databaseAvailable=false;
+      console.error("Staff database unavailable during login; recovery-only owner login may be used:", error);
+    }
   }
 
+  if(safeEqual(username,USERNAME)){
+    let ownerValid=false;
+    if(databaseAvailable){
+      const ownerOverride=readOwnerPassword();
+      ownerValid=ownerOverride ? verifyPassword(password,ownerOverride) : safeEqual(scryptSync(password.slice(0,200),passwordSalt,64),passwordHash);
+    }else{
+      ownerValid=safeEqual(scryptSync(password.slice(0,200),passwordSalt,64),passwordHash);
+    }
+    if(ownerValid){
+      attempts.delete(key);
+      const token=randomBytes(32).toString("base64url");
+      sessions.set(token,{expiresAt:Date.now()+SESSION_TTL,owner:true,recoveryMode:!databaseAvailable});
+      return res.json({ok:true,token,user:{username:USERNAME,role:"owner",roleName:ROLES.owner},
+        permissions:databaseAvailable?{manageStaff:true}:{manageStaff:false,viewStaff:false},
+        recoveryMode:!databaseAvailable,
+        message:databaseAvailable?"Вход выполнен.":"База персонала недоступна. Включён безопасный режим восстановления; изменения заблокированы."});
+    }
+  }
+
+  if(!databaseAvailable) return jsonError(res,503,"База персонала недоступна. В аварийном режиме разрешён только вход владельца.");
   const staff=readStaff();
   const user=staff.find(item=>item.username.toLowerCase()===username.toLowerCase());
   let valid=false;
@@ -300,13 +325,11 @@ app.post("/api/auth/login",async (req,res)=>{
   const token=randomBytes(32).toString("base64url");
   sessions.set(token,{expiresAt:Date.now()+SESSION_TTL,userId:user.id});
   res.json({ok:true,token,user:{username:user.username,role:user.role,roleName:ROLES[user.role],direction:user.direction||""},permissions:{viewStaff:canViewStaff({role:user.role}),manageStaff:MANAGERS.has(user.role)}});
-  } catch (error) {
-    console.error("Could not refresh staff database before login:", error);
-    return jsonError(res, 503, "База персонала временно недоступна. Повторите вход позже.");
-  }
 });
-
-app.get("/api/auth/me",authenticated,(req,res)=>res.json({authenticated:true,user:req.user,permissions:{viewStaff:canViewStaff(req.user),manageStaff:MANAGERS.has(req.user.role)}}));
+app.get("/api/auth/me",authenticated,(req,res)=>res.json({authenticated:true,user:req.user,
+  permissions:req.session.recoveryMode?{viewStaff:false,manageStaff:false}:{viewStaff:canViewStaff(req.user),manageStaff:MANAGERS.has(req.user.role)},
+  recoveryMode:!!req.session.recoveryMode,
+  message:req.session.recoveryMode?"База персонала недоступна. Безопасный режим: все изменения заблокированы.":undefined}));
 app.post("/api/auth/logout",(req,res)=>{
   const token=(req.get("authorization")||"").replace(/^Bearer\s+/i,"");
   if(token)sessions.delete(token);

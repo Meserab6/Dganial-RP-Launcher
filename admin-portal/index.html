@@ -172,7 +172,7 @@ const errorBox=document.getElementById('error'),btn=document.getElementById('sub
 const showError=(message)=>{errorBox.style.display='block';errorBox.textContent=message;};
 const authHeaders=()=>({Authorization:'Bearer '+sessionStorage.getItem(tokenKey),'Content-Type':'application/json'});
 let currentUser=null,assignableStaffRoles=[];
-function openDashboard(user,permissions={}){
+function openDashboard(user,permissions={},recoveryMode=false){
  currentUser=user;
  document.getElementById('login-view').hidden=true;
  document.getElementById('app-view').hidden=false;
@@ -182,7 +182,7 @@ function openDashboard(user,permissions={}){
  const canManage=!!permissions.manageStaff;
  const canViewStaff=!!permissions.viewStaff||canManage;
  document.getElementById('side-avatar').textContent=(user.username||"?").slice(0,1).toUpperCase();
- document.querySelector(".status").textContent="● Сессия активна";
+ document.querySelector(".status").textContent=recoveryMode?"● Режим восстановления — изменения заблокированы":"● Сессия активна";
  document.getElementById('personnel-nav').hidden=!canViewStaff;
  document.getElementById('staff-create-panel').hidden=!canManage;
  if(canViewStaff) loadStaff();
@@ -193,7 +193,7 @@ document.getElementById('login').addEventListener('submit',async e=>{
   const r=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('username').value,password:document.getElementById('password').value})});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Не удалось войти');
   if(!d.token)throw new Error('Сервер не вернул токен сессии');
-  sessionStorage.setItem(tokenKey,d.token);openDashboard(d.user,d.permissions);
+  sessionStorage.setItem(tokenKey,d.token);openDashboard(d.user,d.permissions,!!d.recoveryMode);
  }catch(e){showError(e.message||'Ошибка соединения с сервером');}
  finally{btn.disabled=false;btn.textContent='Войти в систему';}
 });
@@ -313,7 +313,7 @@ scrim.addEventListener('click',()=>setMenuOpen(false));
 window.addEventListener('resize',()=>{if(!window.matchMedia('(max-width:760px)').matches){sidebar.classList.remove('mobile-open');scrim.classList.remove('show');}});
 (async()=>{
  const token=sessionStorage.getItem(tokenKey);if(!token)return;
- try{const r=await fetch(API+'/auth/me',{headers:authHeaders()});if(r.ok){const d=await r.json();openDashboard(d.user,d.permissions);}else sessionStorage.removeItem(tokenKey);}catch{}
+ try{const r=await fetch(API+'/auth/me',{headers:authHeaders()});if(r.ok){const d=await r.json();openDashboard(d.user,d.permissions,!!d.recoveryMode);}else sessionStorage.removeItem(tokenKey);}catch{}
 })();
 </script>
 </body></html>
