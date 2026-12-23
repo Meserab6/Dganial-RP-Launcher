@@ -226,7 +226,44 @@ test("owner initializes a fresh encrypted GitHub staff store when the file is mi
       });
       assert.equal(created.status, 201);
       const listing = await fetch(`${freshOrigin}/api/staff`, { headers: headers(data.token) });
-      assert.equal((await listing.json()).staff.length, 1);
+      const listed = await listing.json();
+      assert.equal(listed.staff.length, 1);
+      const staffMember = listed.staff[0];
+      assert.equal(staffMember.status, "active");
+      assert.equal(staffMember.roleHistory.length, 1);
+
+      const changedRole = await fetch(`${freshOrigin}/api/staff/${staffMember.id}/role`, {
+        method: "PATCH", headers: headers(data.token),
+        body: JSON.stringify({ role: "admin_1" }),
+      });
+      assert.equal(changedRole.status, 200);
+      assert.equal((await changedRole.json()).staff.role, "admin_1");
+      const afterRoleChange = await fetch(`${freshOrigin}/api/staff`, { headers: headers(data.token) });
+      assert.equal((await afterRoleChange.json()).staff[0].roleHistory.length, 2);
+
+      const suspended = await fetch(`${freshOrigin}/api/staff/${staffMember.id}/status`, {
+        method: "PATCH", headers: headers(data.token),
+        body: JSON.stringify({ status: "suspended", reason: "Тестовая проверка" }),
+      });
+      assert.equal(suspended.status, 200);
+      assert.equal((await suspended.json()).staff.status, "suspended");
+      const suspendedLogin = await fetch(`${freshOrigin}/api/auth/login`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: "NewStaff", password: "a-secure-password-123" }),
+      });
+      assert.equal(suspendedLogin.status, 403);
+
+      const restored = await fetch(`${freshOrigin}/api/staff/${staffMember.id}/status`, {
+        method: "PATCH", headers: headers(data.token),
+        body: JSON.stringify({ status: "active" }),
+      });
+      assert.equal(restored.status, 200);
+      assert.equal((await restored.json()).staff.status, "active");
+      const activeLogin = await fetch(`${freshOrigin}/api/auth/login`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: "NewStaff", password: "a-secure-password-123" }),
+      });
+      assert.equal(activeLogin.status, 200);
     });
 
     await t.test("unknown staff login is rejected normally instead of entering recovery mode", async () => {
