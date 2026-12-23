@@ -436,6 +436,9 @@ test("complaints, punishments and appeals are protected and persisted in moderat
     assert.equal(ownerWorkspaceData.handovers.length, 1);
     assert.equal(ownerWorkspaceData.personalNotes.length, 0, "personal notes must not be visible to management");
     assert.equal(ownerWorkspaceData.promotionRequests.length, 1);
+    const staffCannotReviewPromotion = await request("/api/workspace/promotions/" + promotionId, staffToken,
+      { status: "approved", response: "Попытка сотрудника рассмотреть заявку" }, "PATCH");
+    assert.equal(staffCannotReviewPromotion.status, 403);
     const approvedPromotion = await request("/api/workspace/promotions/" + promotionId, owner,
       { status: "approved", response: "Одобрено. Должность изменяется отдельно в разделе персонала." }, "PATCH");
     assert.equal(approvedPromotion.status, 200);
