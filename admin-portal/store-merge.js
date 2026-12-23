@@ -46,6 +46,7 @@ export function mergeStoreState(base, desired, remote) {
   const appendedAudit = desiredAudit.filter(event => !baseAudit.some(previous => previous.id === event.id) && !remoteAuditIds.has(event.id));
   merged.auditLog = [...remoteAudit, ...appendedAudit].slice(-500);
 
+  merged.moderationCases = Array.isArray(merged.moderationCases) ? merged.moderationCases : [];
   const baseCases = base.moderationCases || [];
   const desiredCases = desired.moderationCases || baseCases;
   const remoteCases = remote.moderationCases || [];
