@@ -141,6 +141,31 @@ test("owner portal serves pages and enforces the authentication flow", async (t)
       const auditData = await audit.json();
       assert.ok(auditData.events.some(event => event.action === "login_success"));
       assert.ok(auditData.events.some(event => event.action === "login_failed"));
+
+      const complaint = await fetch(`${origin}/api/moderation/cases`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${newLoginData.token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "complaint", playerName: "Test_Player", reason: "Проверка жалобы для теста" }),
+      });
+      assert.equal(complaint.status, 201);
+      const complaintData = await complaint.json();
+      const caseList = await fetch(`${origin}/api/moderation/cases`, {
+        headers: { Authorization: `Bearer ${newLoginData.token}` },
+      });
+      assert.equal((await caseList.json()).total, 1);
+      const reviewed = await fetch(`${origin}/api/moderation/cases/${complaintData.case.id}`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${newLoginData.token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "resolved", resolution: "Проверено, решение вынесено." }),
+      });
+      assert.equal(reviewed.status, 200);
+      assert.equal((await reviewed.json()).case.status, "resolved");
+      const warning = await fetch(`${origin}/api/moderation/cases`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${newLoginData.token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "warning", playerName: "Test_Player", reason: "Тестовое предупреждение" }),
+      });
+      assert.equal(warning.status, 201);
       const newLogout = await fetch(`${origin}/api/auth/logout`, {
         method: "POST",
         headers: { Authorization: `Bearer ${newLoginData.token}` },
