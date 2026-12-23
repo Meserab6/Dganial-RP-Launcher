@@ -113,7 +113,7 @@ input:focus{border-color:#b8323e;box-shadow:0 0 0 3px #a3263028}
 </section>
 </div>
 <script>
-const API=(window.DGANIAL_API_BASE||'https://dganial-admin-api.onrender.com').replace(/\/+$/,'')+'/api',tokenKey='dganial_admin_token';
+const API='/api',tokenKey='dganial_admin_token';
 const errorBox=document.getElementById('error'),btn=document.getElementById('submit');
 const showError=(message)=>{errorBox.style.display='block';errorBox.textContent=message;};
 const authHeaders=()=>({Authorization:'Bearer '+sessionStorage.getItem(tokenKey),'Content-Type':'application/json'});
