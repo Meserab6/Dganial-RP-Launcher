@@ -1,4 +1,6 @@
 import express from "express";
+import pg from "pg";
+const { Pool } = pg;
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import path from "node:path";
@@ -13,6 +15,10 @@ if (PASSWORD.length < 14) throw new Error("Set ADMIN_PASSWORD in Layero environm
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataFile = process.env.STAFF_DATA_FILE || path.join(__dirname, "data", "staff.json");
 const ownerPasswordFile = path.join(path.dirname(dataFile), "owner-password.json");
+const persistentDatabaseUrl = process.env.LAYERO_DATABASE_URL || "";
+const pool = persistentDatabaseUrl ? new Pool({ connectionString: persistentDatabaseUrl, max: 5 }) : null;
+let staffCache = null;
+let ownerPasswordCache = null;
 const passwordSalt = randomBytes(16);
 const passwordHash = scryptSync(PASSWORD, passwordSalt, 64);
 const sessions = new Map();
@@ -33,6 +39,7 @@ const ALL_STAFF_ROLES = Object.keys(ROLES).filter(role => role !== "owner");
 const MANAGERS = new Set(["owner","deputy_owner","deputy_head_admin","head_admin","curator","senior_curator"]);
 
 function readStaff() {
+  if (pool) return staffCache || [];
   try {
     if (!existsSync(dataFile)) return [];
     const value = JSON.parse(readFileSync(dataFile, "utf8"));
@@ -42,7 +49,12 @@ function readStaff() {
     throw new Error("База персонала недоступна. Обратитесь к владельцу проекта.");
   }
 }
-function writeStaff(staff) {
+async function writeStaff(staff) {
+  if (pool) {
+    await pool.query("INSERT INTO dganial_admin_state (state_key, state_value, updated_at) VALUES ('staff', $1::jsonb, now()) ON CONFLICT (state_key) DO UPDATE SET state_value = EXCLUDED.state_value, updated_at = now()", [JSON.stringify(staff)]);
+    staffCache = staff;
+    return;
+  }
   mkdirSync(path.dirname(dataFile), { recursive: true });
   const temp = dataFile + ".tmp";
   writeFileSync(temp, JSON.stringify(staff, null, 2), { mode: 0o600 });
@@ -54,6 +66,7 @@ function safeEqual(a, b) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 function readOwnerPassword() {
+  if (pool) return ownerPasswordCache;
   try {
     if (!existsSync(ownerPasswordFile)) return null;
     const value = JSON.parse(readFileSync(ownerPasswordFile, "utf8"));
@@ -64,7 +77,12 @@ function readOwnerPassword() {
     throw new Error("Настройки пароля владельца недоступны. Обратитесь к администратору сервера.");
   }
 }
-function writeOwnerPassword(record) {
+async function writeOwnerPassword(record) {
+  if (pool) {
+    await pool.query("INSERT INTO dganial_admin_state (state_key, state_value, updated_at) VALUES ('owner_password', $1::jsonb, now()) ON CONFLICT (state_key) DO UPDATE SET state_value = EXCLUDED.state_value, updated_at = now()", [JSON.stringify(record)]);
+    ownerPasswordCache = record;
+    return;
+  }
   mkdirSync(path.dirname(ownerPasswordFile), { recursive: true });
   const temp = ownerPasswordFile + ".tmp";
   writeFileSync(temp, JSON.stringify(record), { mode: 0o600 });
@@ -164,7 +182,7 @@ app.post("/api/auth/logout",(req,res)=>{
   res.json({ok:true});
 });
 
-app.post("/api/auth/change-password",authenticated,(req,res)=>{
+app.post("/api/auth/change-password",authenticated,async (req,res)=>{
   const currentPassword=String(req.body?.currentPassword||"");
   const newPassword=String(req.body?.newPassword||"");
   if(!currentPassword||currentPassword.length>200) return jsonError(res,400,"Укажите текущий пароль.");
@@ -176,7 +194,7 @@ app.post("/api/auth/change-password",authenticated,(req,res)=>{
     const valid=override ? verifyPassword(currentPassword,override) : safeEqual(scryptSync(currentPassword.slice(0,200),passwordSalt,64),passwordHash);
     if(!valid) return jsonError(res,401,"Текущий пароль указан неверно.");
     const salt=randomBytes(16);
-    writeOwnerPassword({salt:salt.toString("hex"),passwordHash:scryptSync(newPassword,salt,64).toString("hex")});
+    await writeOwnerPassword({salt:salt.toString("hex"),passwordHash:scryptSync(newPassword,salt,64).toString("hex")});
   }else{
     const staff=readStaff();
     const index=staff.findIndex(item=>item.id===req.user.id);
@@ -186,7 +204,7 @@ app.post("/api/auth/change-password",authenticated,(req,res)=>{
     const salt=randomBytes(16);
     user.salt=salt.toString("hex");
     user.passwordHash=scryptSync(newPassword,salt,64).toString("hex");
-    writeStaff(staff);
+    await writeStaff(staff);
   }
 
   for(const [token,session] of sessions){
@@ -208,7 +226,7 @@ app.get("/api/staff",authenticated,requireStaffManager,(req,res)=>{
   res.json({staff:visible.map(publicStaff),assignableRoles:Object.entries(ROLES).filter(([role])=>canCreateRole(req.user,role)).map(([id,name])=>({id,name}))});
 });
 
-app.post("/api/staff",authenticated,requireStaffManager,(req,res)=>{
+app.post("/api/staff",authenticated,requireStaffManager,async (req,res)=>{
   const username=String(req.body?.username||"").trim();
   const password=String(req.body?.password||"");
   const role=String(req.body?.role||"");
@@ -222,11 +240,11 @@ app.post("/api/staff",authenticated,requireStaffManager,(req,res)=>{
   if(username.toLowerCase()===USERNAME.toLowerCase()||staff.some(item=>item.username.toLowerCase()===username.toLowerCase())) return jsonError(res,409,"Такой логин уже существует.");
   const salt=randomBytes(16);
   const user={id:randomBytes(16).toString("hex"),username,role,direction:role==="curator"?direction:"",salt:salt.toString("hex"),passwordHash:scryptSync(password,salt,64).toString("hex"),createdAt:new Date().toISOString()};
-  staff.push(user);writeStaff(staff);
+  staff.push(user);await writeStaff(staff);
   res.status(201).json({ok:true,staff:publicStaff(user)});
 });
 
-app.patch("/api/staff/:id/role",authenticated,requireStaffManager,(req,res)=>{
+app.patch("/api/staff/:id/role",authenticated,requireStaffManager,async (req,res)=>{
   const role=String(req.body?.role||"");
   let direction=String(req.body?.direction||"").trim().slice(0,100);
   if(!canCreateRole(req.user,role)) return jsonError(res,403,"Вы не можете назначить эту должность.");
@@ -242,10 +260,50 @@ app.patch("/api/staff/:id/role",authenticated,requireStaffManager,(req,res)=>{
   if(role==="curator"&&!direction) return jsonError(res,400,"Для куратора укажите направление.");
   if((req.user.role==="curator"||req.user.role==="senior_curator")&&direction!==req.user.direction) return jsonError(res,403,"Нельзя назначить другое направление.");
   target.role=role;target.direction=role==="curator"?direction:"";
-  writeStaff(staff);
+  await writeStaff(staff);
   res.json({ok:true,staff:publicStaff(target)});
 });
 
 app.get("/",(_req,res)=>res.sendFile(path.join(__dirname,"index.html")));
 app.get("/index.html",(_req,res)=>res.sendFile(path.join(__dirname,"index.html")));
-app.listen(PORT,"0.0.0.0",()=>console.log("Dganial Administration listening on port "+PORT));
+async function initializePersistentStore() {
+  if (!pool) {
+    if (!process.env.STAFF_DATA_FILE) {
+      throw new Error("Persistent staff storage is not configured. Connect a Layero PostgreSQL database before starting production.");
+    }
+    return;
+  }
+  await pool.query("CREATE TABLE IF NOT EXISTS dganial_admin_state (state_key text PRIMARY KEY, state_value jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())");
+  const result = await pool.query("SELECT state_key, state_value FROM dganial_admin_state WHERE state_key IN ('staff', 'owner_password')");
+  const stored = new Map(result.rows.map(row => [row.state_key, row.state_value]));
+  if (stored.has("staff")) {
+    if (!Array.isArray(stored.get("staff"))) throw new Error("Persistent staff data has an invalid format.");
+    staffCache = stored.get("staff");
+  } else {
+    let legacyStaff = [];
+    if (existsSync(dataFile)) {
+      const parsed = JSON.parse(readFileSync(dataFile, "utf8"));
+      if (!Array.isArray(parsed)) throw new Error("Legacy staff file has an invalid format.");
+      legacyStaff = parsed;
+    }
+    await pool.query("INSERT INTO dganial_admin_state (state_key, state_value) VALUES ('staff', $1::jsonb) ON CONFLICT (state_key) DO NOTHING", [JSON.stringify(legacyStaff)]);
+    staffCache = legacyStaff;
+  }
+  if (stored.has("owner_password")) {
+    ownerPasswordCache = stored.get("owner_password");
+  } else if (existsSync(ownerPasswordFile)) {
+    const legacyOwnerPassword = JSON.parse(readFileSync(ownerPasswordFile, "utf8"));
+    await pool.query("INSERT INTO dganial_admin_state (state_key, state_value) VALUES ('owner_password', $1::jsonb) ON CONFLICT (state_key) DO NOTHING", [JSON.stringify(legacyOwnerPassword)]);
+    ownerPasswordCache = legacyOwnerPassword;
+  } else {
+    ownerPasswordCache = null;
+  }
+  console.log("Persistent PostgreSQL staff storage is ready.");
+}
+initializePersistentStore()
+  .then(() => app.listen(PORT, "0.0.0.0", () => console.log("Dganial Administration listening on port " + PORT)))
+  .catch(error => {
+    console.error("Could not initialize persistent storage:", error);
+    process.exitCode = 1;
+    if (pool) pool.end().catch(() => {});
+  });
