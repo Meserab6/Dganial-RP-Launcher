@@ -59,9 +59,13 @@ function canAssignRole(actor, role) {
   return MANAGERS.has(actor.role) && role !== "owner" && roleRank(role) >= 0 &&
     (actor.role === "owner" || roleRank(actor.role) > roleRank(role));
 }
+function canViewStaff(actor) { return actor.role === "owner" || roleRank(actor.role) >= 0; }
 function canManageTarget(actor, target) {
-  if (!MANAGERS.has(actor.role) || !target || target.role === "owner" || target.id === actor.id || roleRank(target.role) < 0) return false;
-  return actor.role === "owner" || roleRank(actor.role) > roleRank(target.role);
+  if (!canViewStaff(actor) || !target || target.role === "owner" || target.id === actor.id || roleRank(target.role) < 0) return false;
+  return roleRank(actor.role) > roleRank(target.role);
+}
+function canChangeRole(actor, target) {
+  return MANAGERS.has(actor.role) && canManageTarget(actor, target);
 }
 
 function readStaff() {
@@ -222,8 +226,12 @@ function authenticated(req, res, next) {
   }
   next();
 }
+function requireStaffViewer(req, res, next) {
+  if (!canViewStaff(req.user)) return jsonError(res, 403, "У вашей должности нет доступа к списку персонала.");
+  next();
+}
 function requireStaffManager(req, res, next) {
-  if (!MANAGERS.has(req.user.role)) return jsonError(res, 403, "Недостаточно прав для управления персоналом.");
+  if (!MANAGERS.has(req.user.role)) return jsonError(res, 403, "Недостаточно прав для создания сотрудников и изменения должностей.");
   next();
 }
 
@@ -271,10 +279,10 @@ app.post("/api/auth/login",(req,res)=>{
   attempts.delete(key);
   const token=randomBytes(32).toString("base64url");
   sessions.set(token,{expiresAt:Date.now()+SESSION_TTL,userId:user.id});
-  res.json({ok:true,token,user:{username:user.username,role:user.role,roleName:ROLES[user.role],direction:user.direction||""},permissions:{manageStaff:MANAGERS.has(user.role)}});
+  res.json({ok:true,token,user:{username:user.username,role:user.role,roleName:ROLES[user.role],direction:user.direction||""},permissions:{viewStaff:canViewStaff({role:user.role}),manageStaff:MANAGERS.has(user.role)}});
 });
 
-app.get("/api/auth/me",authenticated,(req,res)=>res.json({authenticated:true,user:req.user,permissions:{manageStaff:MANAGERS.has(req.user.role)}}));
+app.get("/api/auth/me",authenticated,(req,res)=>res.json({authenticated:true,user:req.user,permissions:{viewStaff:canViewStaff(req.user),manageStaff:MANAGERS.has(req.user.role)}}));
 app.post("/api/auth/logout",(req,res)=>{
   const token=(req.get("authorization")||"").replace(/^Bearer\s+/i,"");
   if(token)sessions.delete(token);
@@ -313,12 +321,13 @@ app.post("/api/auth/change-password",authenticated,async (req,res)=>{
   res.json({ok:true,message:"Пароль успешно изменён."});
 });
 
-app.get("/api/staff",authenticated,requireStaffManager,(req,res)=>{
+app.get("/api/staff",authenticated,requireStaffViewer,(req,res)=>{
   const staff=readStaff();
   const visible=staff.filter(user=>user.role!=="owner");
   res.json({
-    staff:visible.map(user=>({...publicStaff(user),canManage:canManageTarget(req.user,user),
-      assignableRoles:canManageTarget(req.user,user)?Object.entries(ROLES)
+    staff:visible.map(user=>({...publicStaff(user),canDelete:canManageTarget(req.user,user),
+      canChangeRole:canChangeRole(req.user,user),
+      assignableRoles:canChangeRole(req.user,user)?Object.entries(ROLES)
         .filter(([role])=>canAssignRole(req.user,role)).map(([id,name])=>({id,name})):[]})),
     assignableRoles:Object.entries(ROLES).filter(([role])=>canAssignRole(req.user,role)).map(([id,name])=>({id,name}))
   });
