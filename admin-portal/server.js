@@ -217,7 +217,10 @@ function verifyPassword(password, record) {
 }
 function jsonError(res, status, error) { return res.status(status).json({ error }); }
 function publicStaff(user) {
-  return { id:user.id, username:user.username, role:user.role, roleName:ROLES[user.role], direction:user.direction || "", createdAt:user.createdAt };
+  return { id:user.id, username:user.username, role:user.role, roleName:ROLES[user.role], direction:user.direction || "",
+    createdAt:user.createdAt, status:user.status === "suspended" ? "suspended" : "active",
+    roleHistory:Array.isArray(user.roleHistory) ? user.roleHistory : [],
+    statusReason:user.statusReason || "", updatedAt:user.updatedAt || user.createdAt };
 }
 function canCreateRole(actor, role) { return canAssignRole(actor, role); }
 async function authenticated(req, res, next) {
@@ -242,7 +245,7 @@ async function authenticated(req, res, next) {
       req.user = { id:"owner", username:USERNAME, role:"owner", roleName:ROLES.owner, direction:"" };
     } else {
       const user = readStaff().find(item => item.id === session.userId);
-      if (!user) { sessions.delete(token); return jsonError(res, 401, "Учётная запись больше не активна."); }
+      if (!user || user.status === "suspended") { sessions.delete(token); return jsonError(res, 401, user ? "Доступ сотрудника временно приостановлен." : "Учётная запись больше не активна."); }
       req.user = { id:user.id, username:user.username, role:user.role, roleName:ROLES[user.role], direction:user.direction || "" };
     }
     next();
@@ -310,6 +313,7 @@ app.post("/api/auth/login",async (req,res)=>{
   if(!databaseAvailable) return jsonError(res,503,"База персонала недоступна. В аварийном режиме разрешён только вход владельца.");
   const staff=readStaff();
   const user=staff.find(item=>item.username.toLowerCase()===username.toLowerCase());
+  if(user?.status==="suspended") return jsonError(res,403,"Доступ к панели временно приостановлен. Обратитесь к руководству.");
   let valid=false;
   if(user){
     const supplied=scryptSync(password.slice(0,200),Buffer.from(user.salt,"hex"),64);
@@ -414,7 +418,8 @@ app.post("/api/staff",authenticated,requireStaffManager,async (req,res)=>{
   const staff=readStaff();
   if(username.toLowerCase()===USERNAME.toLowerCase()||staff.some(item=>item.username.toLowerCase()===username.toLowerCase())) return jsonError(res,409,"Такой логин уже существует.");
   const salt=randomBytes(16);
-  const user={id:randomBytes(16).toString("hex"),username,role,direction:role==="curator"?direction:"",salt:salt.toString("hex"),passwordHash:scryptSync(password,salt,64).toString("hex"),createdAt:new Date().toISOString()};
+  const createdAt=new Date().toISOString();
+  const user={id:randomBytes(16).toString("hex"),username,role,direction:role==="curator"?direction:"",salt:salt.toString("hex"),passwordHash:scryptSync(password,salt,64).toString("hex"),createdAt,status:"active",roleHistory:[{role,roleName:ROLES[role],direction:role==="curator"?direction:"",changedAt:createdAt,changedBy:req.user.username,reason:"Принят в команду"}]};
   staff.push(user);await writeStaff(staff);
   res.status(201).json({ok:true,staff:publicStaff(user)});
 });
@@ -431,8 +436,30 @@ app.patch("/api/staff/:id/role",authenticated,requireStaffManager,async (req,res
   if(!canAssignRole(req.user,role)) return jsonError(res,403,"Нельзя назначить равную или более высокую должность.");
   if(role==="curator"&&!direction) direction=target.direction||req.user.direction||"";
   if(role==="curator"&&!direction) return jsonError(res,400,"Для куратора укажите направление.");
-  target.role=role;target.direction=role==="curator"?direction:"";
+  const changedAt=new Date().toISOString();
+  target.roleHistory=Array.isArray(target.roleHistory)?target.roleHistory:[{role:target.role,roleName:ROLES[target.role],direction:target.direction||"",changedAt:target.createdAt||changedAt,changedBy:"Система",reason:"Начальная должность"}];
+  target.roleHistory.push({role,roleName:ROLES[role],direction:role==="curator"?direction:"",changedAt,changedBy:req.user.username,reason:"Изменение должности"});
+  target.role=role;target.direction=role==="curator"?direction:"";target.updatedAt=changedAt;
   await writeStaff(staff);
+  res.json({ok:true,staff:publicStaff(target)});
+});
+
+app.patch("/api/staff/:id/status",authenticated,requireStaffViewer,async (req,res)=>{
+  const status=String(req.body?.status||"");
+  const reason=String(req.body?.reason||"").trim().slice(0,300);
+  if(!["active","suspended"].includes(status)) return jsonError(res,400,"Недопустимый статус сотрудника.");
+  const staff=readStaff();
+  const target=staff.find(item=>item.id===req.params.id);
+  if(!target) return jsonError(res,404,"Сотрудник не найден.");
+  if(!canManageTarget(req.user,target)) return jsonError(res,403,"Вы можете менять статус только сотрудников с должностью ниже вашей.");
+  if(status==="suspended"&&!reason) return jsonError(res,400,"Укажите причину отстранения.");
+  if((target.status||"active")===status && (status!=="suspended" || target.statusReason===reason)) return res.json({ok:true,staff:publicStaff(target)});
+  const changedAt=new Date().toISOString();
+  target.status=status;target.statusReason=status==="suspended"?reason:"";target.updatedAt=changedAt;
+  target.statusHistory=Array.isArray(target.statusHistory)?target.statusHistory:[];
+  target.statusHistory.push({status,reason:target.statusReason,changedAt,changedBy:req.user.username});
+  await writeStaff(staff);
+  if(status==="suspended") for(const [token,session] of sessions) if(session.userId===target.id) sessions.delete(token);
   res.json({ok:true,staff:publicStaff(target)});
 });
 
