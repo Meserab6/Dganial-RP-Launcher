@@ -589,6 +589,7 @@ app.patch("/api/workspace/promotions/:id", authenticated, async (req, res) => {
   if (!["approved", "rejected"].includes(status)) return jsonError(res, 400, "Недопустимое решение.");
   const data = readWorkspace(), item = data.promotionRequests.find(entry => entry.id === req.params.id);
   if (!item) return jsonError(res, 404, "Заявка не найдена.");
+  if (item.authorId === req.user.id) return jsonError(res, 403, "Нельзя самостоятельно рассматривать собственную заявку.");
   if (item.status !== "new") return jsonError(res, 409, "Заявка уже рассмотрена.");
   item.status = status; item.response = response; item.handledBy = req.user.username; item.updatedAt = new Date().toISOString();
   await writeWorkspace(data);
