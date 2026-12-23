@@ -14,6 +14,7 @@ if (PASSWORD.length < 14) throw new Error("Set ADMIN_PASSWORD in Layero environm
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataFile = process.env.STAFF_DATA_FILE || path.join(__dirname, "data", "staff.json");
 const auditLogFile = path.join(path.dirname(dataFile), "audit-log.json");
+const moderationFile = path.join(path.dirname(dataFile), "moderation-cases.json");
 const ownerPasswordFile = path.join(path.dirname(dataFile), "owner-password.json");
 const githubToken = process.env.GITHUB_TOKEN || "";
 const githubRepository = process.env.GITHUB_REPOSITORY || "Meserab6/Dganial-RP-Launcher";
@@ -26,9 +27,10 @@ if (encryptionKeyText) {
   encryptionKey = Buffer.from(encryptionKeyText, "hex");
 }
 const useGitHubStore = Boolean(githubToken && encryptionKey);
-let storeState = { staff: [], ownerPassword: null, auditLog: [] };
-let storeBaseline = { staff: [], ownerPassword: null, auditLog: [] };
+let storeState = { staff: [], ownerPassword: null, auditLog: [], moderationCases: [] };
+let storeBaseline = { staff: [], ownerPassword: null, auditLog: [], moderationCases: [] };
 let localAuditLog = [];
+let localModerationCases = [];
 let writeQueue = Promise.resolve();
 const staffReadBaselines = new WeakMap();
 let githubFileSha = null;
@@ -122,7 +124,8 @@ function decryptStore(envelopeText) {
   const plaintext = Buffer.concat([decipher.update(Buffer.from(envelope.ciphertext, "base64")), decipher.final()]).toString("utf8");
   const state = JSON.parse(plaintext);
   if (state && !Array.isArray(state.auditLog)) state.auditLog = [];
-  if (!state || !Array.isArray(state.staff) || (state.ownerPassword !== null &&
+  if (state && !Array.isArray(state.moderationCases)) state.moderationCases = [];
+  if (!state || !Array.isArray(state.staff) || !Array.isArray(state.moderationCases) || (state.ownerPassword !== null &&
       (!state.ownerPassword || !/^[a-f0-9]{32}$/.test(state.ownerPassword.salt || "") ||
        !/^[a-f0-9]{128}$/.test(state.ownerPassword.passwordHash || "")))) throw new Error("Decrypted staff store has an invalid format.");
   return state;
@@ -157,7 +160,7 @@ async function persistGitHubState(desiredState = storeState, baseState = storeBa
   const run = async () => {
     for (let attempt = 0; attempt < 4; attempt++) {
       const currentText = await fetchGitHubFile();
-      const remote = currentText ? decryptStore(currentText) : { staff: [], ownerPassword: null };
+      const remote = currentText ? decryptStore(currentText) : { staff: [], ownerPassword: null, auditLog: [], moderationCases: [] };
       const merged = mergeStoreState(base, desired, remote);
       const encoded = Buffer.from(encryptStore(merged), "utf8").toString("base64");
       const body = { message: "Safely merge encrypted administration data", content: encoded, branch: githubBranch,
@@ -186,6 +189,27 @@ async function writeStaff(staff) {
   const temp = dataFile + ".tmp";
   writeFileSync(temp, JSON.stringify(staff, null, 2), { mode: 0o600 });
   renameSync(temp, dataFile);
+}
+function readModerationCases() {
+  if (useGitHubStore) return cloneStoreState(storeState.moderationCases || []);
+  try {
+    if (!existsSync(moderationFile)) return [];
+    const value = JSON.parse(readFileSync(moderationFile, "utf8"));
+    return Array.isArray(value) ? value : [];
+  } catch (error) {
+    console.error("Could not read moderation cases:", error.message);
+    throw new Error("База жалоб и модерации недоступна. Обратитесь к владельцу проекта.");
+  }
+}
+async function writeModerationCases(cases) {
+  if (useGitHubStore) {
+    await persistGitHubState({ ...cloneStoreState(storeState), moderationCases: cases }, storeBaseline);
+    return;
+  }
+  mkdirSync(path.dirname(moderationFile), { recursive: true });
+  const temp = moderationFile + ".tmp";
+  writeFileSync(temp, JSON.stringify(cases, null, 2), { mode: 0o600 });
+  renameSync(temp, moderationFile);
 }
 function auditActor(user) {
   return { id: user?.id || null, username: String(user?.username || "unknown").slice(0, 24), role: user?.role || "unknown" };
@@ -430,6 +454,54 @@ app.get("/api/audit-log",authenticated,(req,res)=>{
   const limit=Math.min(100,Math.max(1,Number.parseInt(req.query.limit,10)||50));
   const entries=(useGitHubStore?storeState.auditLog:localAuditLog)||[];
   res.json({events:entries.slice().reverse().slice(0,limit),total:entries.length});
+});
+
+app.get("/api/moderation/cases",authenticated,(req,res)=>{
+  const all=readModerationCases();
+  const canModerate=MANAGERS.has(req.user.role);
+  const visible=canModerate?all:all.filter(item=>item.createdBy?.id===req.user.id);
+  res.json({cases:visible.slice().sort((a,b)=>Date.parse(b.createdAt||0)-Date.parse(a.createdAt||0)),total:visible.length,canModerate});
+});
+
+app.post("/api/moderation/cases",authenticated,async (req,res)=>{
+  const type=String(req.body?.type||"complaint");
+  const playerName=String(req.body?.playerName||"").trim().slice(0,40);
+  const reason=String(req.body?.reason||"").trim().slice(0,1000);
+  const evidence=String(req.body?.evidence||"").trim().slice(0,1000);
+  const appealTo=String(req.body?.appealTo||"").trim().slice(0,40);
+  if(!["complaint","appeal","warning","ban"].includes(type)) return jsonError(res,400,"Неизвестный тип обращения.");
+  if(["warning","ban"].includes(type)&&!MANAGERS.has(req.user.role)) return jsonError(res,403,"Выдавать предупреждения и блокировки может только руководство.");
+  if(playerName.length<2) return jsonError(res,400,"Укажите ник игрока (не менее 2 символов).");
+  if(reason.length<5) return jsonError(res,400,"Опишите причину подробнее (не менее 5 символов).");
+  const now=new Date().toISOString();
+  const entry={id:randomBytes(12).toString("hex"),type,playerName,reason,evidence,appealTo,
+    status:"new",createdAt:now,updatedAt:now,createdBy:auditActor(req.user),assignedTo:null,resolution:"",
+    history:[{at:now,by:req.user.username,action:"created",details:"Обращение зарегистрировано"}]};
+  const cases=readModerationCases();cases.push(entry);await writeModerationCases(cases);
+  await recordAudit({action:"moderation_case_created",actor:req.user,target:{username:playerName},summary:"Создано обращение: "+type});
+  res.status(201).json({ok:true,case:entry});
+});
+
+app.patch("/api/moderation/cases/:id",authenticated,async (req,res)=>{
+  if(!MANAGERS.has(req.user.role)) return jsonError(res,403,"Рассматривать обращения и применять меры может только руководство.");
+  const cases=readModerationCases(),entry=cases.find(item=>item.id===req.params.id);
+  if(!entry) return jsonError(res,404,"Обращение не найдено.");
+  const status=String(req.body?.status||entry.status);
+  const resolution=String(req.body?.resolution??entry.resolution??"").trim().slice(0,1000);
+  const assignedTo=String(req.body?.assignedTo??entry.assignedTo??"").trim().slice(0,40);
+  if(!["new","in_review","resolved","rejected"].includes(status)) return jsonError(res,400,"Недопустимый статус обращения.");
+  if(["resolved","rejected"].includes(status)&&resolution.length<3) return jsonError(res,400,"Укажите итог рассмотрения.");
+  const changes=[];
+  if(status!==entry.status) changes.push("Статус: "+status);
+  if(resolution!==entry.resolution) changes.push("Изменён итог рассмотрения");
+  if(assignedTo!==(entry.assignedTo||"")) changes.push(assignedTo?"Назначен ответственный: "+assignedTo:"Ответственный снят");
+  if(!changes.length) return res.json({ok:true,case:entry});
+  entry.status=status;entry.resolution=resolution;entry.assignedTo=assignedTo||null;entry.updatedAt=new Date().toISOString();
+  entry.history=Array.isArray(entry.history)?entry.history:[];
+  entry.history.push({at:entry.updatedAt,by:req.user.username,action:"updated",details:changes.join("; ")});
+  await writeModerationCases(cases);
+  await recordAudit({action:"moderation_case_updated",actor:req.user,target:{username:entry.playerName},summary:"Обновлено обращение: "+entry.type+" · "+status});
+  res.json({ok:true,case:entry});
 });
 
 app.get("/api/staff",authenticated,requireStaffViewer,(req,res)=>{
