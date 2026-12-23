@@ -12,6 +12,7 @@ if (PASSWORD.length < 14) throw new Error("Set ADMIN_PASSWORD in Layero environm
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataFile = process.env.STAFF_DATA_FILE || path.join(__dirname, "data", "staff.json");
+const ownerPasswordFile = path.join(path.dirname(dataFile), "owner-password.json");
 const passwordSalt = randomBytes(16);
 const passwordHash = scryptSync(PASSWORD, passwordSalt, 64);
 const sessions = new Map();
@@ -52,6 +53,27 @@ function safeEqual(a, b) {
   const right = Buffer.from(b);
   return left.length === right.length && timingSafeEqual(left, right);
 }
+function readOwnerPassword() {
+  try {
+    if (!existsSync(ownerPasswordFile)) return null;
+    const value = JSON.parse(readFileSync(ownerPasswordFile, "utf8"));
+    if (!value || !/^[a-f0-9]{32}$/.test(value.salt) || !/^[a-f0-9]{128}$/.test(value.passwordHash)) throw new Error("Invalid owner password record");
+    return value;
+  } catch (error) {
+    console.error("Could not read owner password:", error.message);
+    throw new Error("Настройки пароля владельца недоступны. Обратитесь к администратору сервера.");
+  }
+}
+function writeOwnerPassword(record) {
+  mkdirSync(path.dirname(ownerPasswordFile), { recursive: true });
+  const temp = ownerPasswordFile + ".tmp";
+  writeFileSync(temp, JSON.stringify(record), { mode: 0o600 });
+  renameSync(temp, ownerPasswordFile);
+}
+function verifyPassword(password, record) {
+  const supplied = scryptSync(password.slice(0, 200), Buffer.from(record.salt, "hex"), 64);
+  return safeEqual(supplied, Buffer.from(record.passwordHash, "hex"));
+}
 function jsonError(res, status, error) { return res.status(status).json({ error }); }
 function publicStaff(user) {
   return { id:user.id, username:user.username, role:user.role, roleName:ROLES[user.role], direction:user.direction || "", createdAt:user.createdAt };
@@ -72,6 +94,8 @@ function authenticated(req, res, next) {
     if (token) sessions.delete(token);
     return jsonError(res, 401, "Сессия истекла. Войдите снова.");
   }
+  req.token = token;
+  req.session = session;
   if (session.owner) {
     req.user = { id:"owner", username:USERNAME, role:"owner", roleName:ROLES.owner, direction:"" };
   } else {
@@ -105,8 +129,9 @@ app.post("/api/auth/login",(req,res)=>{
   const record=attempts.get(key)||{count:0,until:0};
   if(record.until>Date.now()) return jsonError(res,429,"Слишком много попыток. Попробуйте через 15 минут.");
 
-  const ownerHash=scryptSync(password.slice(0,200),passwordSalt,64);
-  if(safeEqual(username,USERNAME)&&timingSafeEqual(ownerHash,passwordHash)){
+  const ownerOverride=readOwnerPassword();
+  const ownerValid=ownerOverride ? verifyPassword(password,ownerOverride) : safeEqual(scryptSync(password.slice(0,200),passwordSalt,64),passwordHash);
+  if(safeEqual(username,USERNAME)&&ownerValid){
     attempts.delete(key);
     const token=randomBytes(32).toString("base64url");
     sessions.set(token,{expiresAt:Date.now()+SESSION_TTL,owner:true});
@@ -137,6 +162,38 @@ app.post("/api/auth/logout",(req,res)=>{
   const token=(req.get("authorization")||"").replace(/^Bearer\s+/i,"");
   if(token)sessions.delete(token);
   res.json({ok:true});
+});
+
+app.post("/api/auth/change-password",authenticated,(req,res)=>{
+  const currentPassword=String(req.body?.currentPassword||"");
+  const newPassword=String(req.body?.newPassword||"");
+  if(!currentPassword||currentPassword.length>200) return jsonError(res,400,"Укажите текущий пароль.");
+  if(newPassword.length<12||newPassword.length>200) return jsonError(res,400,"Новый пароль должен содержать от 12 до 200 символов.");
+  if(currentPassword===newPassword) return jsonError(res,400,"Новый пароль должен отличаться от текущего.");
+
+  if(req.user.role==="owner"){
+    const override=readOwnerPassword();
+    const valid=override ? verifyPassword(currentPassword,override) : safeEqual(scryptSync(currentPassword.slice(0,200),passwordSalt,64),passwordHash);
+    if(!valid) return jsonError(res,401,"Текущий пароль указан неверно.");
+    const salt=randomBytes(16);
+    writeOwnerPassword({salt:salt.toString("hex"),passwordHash:scryptSync(newPassword,salt,64).toString("hex")});
+  }else{
+    const staff=readStaff();
+    const index=staff.findIndex(item=>item.id===req.user.id);
+    if(index<0) return jsonError(res,401,"Учётная запись больше не активна.");
+    const user=staff[index];
+    if(!verifyPassword(currentPassword,user)) return jsonError(res,401,"Текущий пароль указан неверно.");
+    const salt=randomBytes(16);
+    user.salt=salt.toString("hex");
+    user.passwordHash=scryptSync(newPassword,salt,64).toString("hex");
+    writeStaff(staff);
+  }
+
+  for(const [token,session] of sessions){
+    const sameAccount=req.user.role==="owner" ? !!session.owner : session.userId===req.user.id;
+    if(sameAccount&&token!==req.token) sessions.delete(token);
+  }
+  res.json({ok:true,message:"Пароль успешно изменён."});
 });
 
 app.get("/api/staff",authenticated,requireStaffManager,(req,res)=>{
