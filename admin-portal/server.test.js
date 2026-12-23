@@ -91,6 +91,19 @@ test("owner portal serves pages and enforces the authentication flow", async (t)
       assert.equal(me.status, 200);
       assert.equal((await me.json()).authenticated, true);
 
+      const dashboard = await fetch(`${origin}/api/dashboard`, {
+        headers: { Authorization: `Bearer ${data.token}` },
+      });
+      assert.equal(dashboard.status, 200);
+      const dashboardData = await dashboard.json();
+      assert.equal(dashboardData.canViewStaff, true);
+      assert.deepEqual(dashboardData.stats, {
+        totalStaff: 0,
+        activeStaffSessions: 0,
+        roleCount: 0,
+      });
+      assert.deepEqual(dashboardData.recentStaff, []);
+
       const rejectedChange = await fetch(`${origin}/api/auth/change-password`, {
         method: "POST",
         headers: { Authorization: `Bearer ${data.token}`, "Content-Type": "application/json" },
