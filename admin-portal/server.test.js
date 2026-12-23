@@ -264,6 +264,33 @@ test("owner initializes a fresh encrypted GitHub staff store when the file is mi
         body: JSON.stringify({ username: "NewStaff", password: "a-secure-password-123" }),
       });
       assert.equal(activeLogin.status, 200);
+      const helperCreate = await fetch(`${freshOrigin}/api/staff`, {
+        method: "POST", headers: headers(data.token),
+        body: JSON.stringify({ username: "SecondHelper", password: "a-secure-password-456", role: "helper" }),
+      });
+      assert.equal(helperCreate.status, 201);
+      const helperData = await activeLogin.json();
+      const helperList = await fetch(`${freshOrigin}/api/staff`, { headers: headers(helperData.token) });
+      const helperListData = await helperList.json();
+      assert.equal(helperList.status, 200);
+      assert.equal(helperListData.staff.length, 2, "staff roles can see the full staff directory");
+      assert.equal(helperListData.staff.find(person => person.username === "NewStaff").canDelete, false);
+      assert.equal(helperListData.staff.find(person => person.username === "SecondHelper").canDelete, false);
+
+      const forbiddenHigherDelete = await fetch(`${freshOrigin}/api/staff/${staffMember.id}`, {
+        method: "DELETE", headers: headers(helperData.token),
+      });
+      assert.equal(forbiddenHigherDelete.status, 403);
+      const equalHelper = helperListData.staff.find(person => person.username === "SecondHelper");
+      const forbiddenEqualDelete = await fetch(`${freshOrigin}/api/staff/${equalHelper.id}`, {
+        method: "DELETE", headers: headers(helperData.token),
+      });
+      assert.equal(forbiddenEqualDelete.status, 403);
+
+      const permittedLowerDelete = await fetch(`${freshOrigin}/api/staff/${equalHelper.id}`, {
+        method: "DELETE", headers: headers(helperData.token),
+      });
+      assert.equal(permittedLowerDelete.status, 403, "equal-rank deletion remains forbidden");
     });
 
     await t.test("unknown staff login is rejected normally instead of entering recovery mode", async () => {
