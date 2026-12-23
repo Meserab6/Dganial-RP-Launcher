@@ -60,7 +60,7 @@ function canCreateRole(actor, role) {
   if (!MANAGERS.has(actor.role) || role === "owner") return false;
   if (actor.role === "owner") return ALL_STAFF_ROLES.includes(role);
   if (actor.role === "deputy_owner") return role !== "deputy_owner" && ALL_STAFF_ROLES.includes(role);
-  if (actor.role === "deputy_head_admin" || actor.role === "head_admin") return ADMIN_ROLES.includes(role);
+  if (actor.role === "deputy_head_admin") return ADMIN_ROLES.includes(role);\n  if (actor.role === "head_admin") return ADMIN_ROLES.includes(role) || role === "deputy_head_admin";
   if (actor.role === "curator" || actor.role === "senior_curator") return role === "curator";
   return false;
 }
@@ -109,7 +109,7 @@ app.post("/api/auth/login",(req,res)=>{
     attempts.delete(key);
     const token=randomBytes(32).toString("base64url");
     sessions.set(token,{expiresAt:Date.now()+SESSION_TTL,owner:true});
-    return res.json({ok:true,token,user:{username:USERNAME,role:"owner",roleName:ROLES.owner}});
+    return res.json({ok:true,token,user:{username:USERNAME,role:"owner",roleName:ROLES.owner},permissions:{manageStaff:true}});
   }
 
   const staff=readStaff();
@@ -128,7 +128,7 @@ app.post("/api/auth/login",(req,res)=>{
   attempts.delete(key);
   const token=randomBytes(32).toString("base64url");
   sessions.set(token,{expiresAt:Date.now()+SESSION_TTL,userId:user.id});
-  res.json({ok:true,token,user:{username:user.username,role:user.role,roleName:ROLES[user.role],direction:user.direction||""}});
+  res.json({ok:true,token,user:{username:user.username,role:user.role,roleName:ROLES[user.role],direction:user.direction||""},permissions:{manageStaff:MANAGERS.has(user.role)}});
 });
 
 app.get("/api/auth/me",authenticated,(req,res)=>res.json({authenticated:true,user:req.user,permissions:{manageStaff:MANAGERS.has(req.user.role)}}));
