@@ -505,7 +505,8 @@ app.get("/api/workspace", authenticated, (req, res) => {
     personalNotes: data.personalNotes.filter(item => item.authorId === req.user.id).slice().reverse(),
     staff,
     promotionRoles: req.user.role === "owner" ? [] : Object.entries(ROLES).filter(([key]) => key !== "owner" && roleRank(key) > roleRank(req.user.role)).map(([key, name]) => ({ key, name })),
-    isManager
+    isManager,
+    canDeleteAnyChatMessage: roleRank(req.user.role) >= roleRank("deputy_head_admin")
   });
 });
 app.post("/api/workspace/chat", authenticated, async (req, res) => {
@@ -517,6 +518,19 @@ app.post("/api/workspace/chat", authenticated, async (req, res) => {
   data.chatMessages = data.chatMessages.slice(-500);
   await writeWorkspace(data);
   res.status(201).json({ ok: true, message: item });
+});
+app.delete("/api/workspace/chat/:id", authenticated, async (req, res) => {
+  const data = readWorkspace();
+  const index = data.chatMessages.findIndex(message => message.id === req.params.id);
+  if (index < 0) return jsonError(res, 404, "Сообщение не найдено.");
+  const item = data.chatMessages[index];
+  const isAuthor = item.authorId === req.user.id;
+  const canDeleteOthers = roleRank(req.user.role) >= roleRank("deputy_head_admin");
+  if (!isAuthor && !canDeleteOthers) return jsonError(res, 403, "Удалять чужие сообщения может только заместитель главного администратора и выше.");
+  data.chatMessages.splice(index, 1);
+  await writeWorkspace(data);
+  await recordAudit({ action: "chat_message_deleted", actor: req.user, summary: (isAuthor ? "Удалено своё сообщение" : "Удалено чужое сообщение") + " в командном чате" });
+  res.json({ ok: true });
 });
 app.post("/api/workspace/chat/:id/reactions", authenticated, async (req, res) => {
   const emoji = String(req.body?.emoji || "");
