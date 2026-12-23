@@ -52,12 +52,12 @@ test("owner portal serves pages and enforces the authentication flow", async (t)
       assert.equal(health.status, 200);
       assert.deepEqual(await health.json(), {
         ok: true,
-        service: "dganial-red-administration",
+        service: "dganial-administration",
       });
 
       const page = await fetch(origin);
       assert.equal(page.status, 200);
-      assert.match(await page.text(), /Вход владельца/);
+      assert.match(await page.text(), /Вход в систему/);
     });
 
     await t.test("private endpoint rejects requests without a session", async () => {
