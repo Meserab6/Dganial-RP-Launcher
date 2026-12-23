@@ -175,7 +175,7 @@ app.patch("/api/staff/:id/role",authenticated,requireStaffManager,(req,res)=>{
   const index=staff.findIndex(item=>item.id===req.params.id);
   if(index<0) return jsonError(res,404,"Сотрудник не найден.");
   const target=staff[index];
-  if(target.role==="deputy_owner"||target.role==="owner") return jsonError(res,403,"Эту учётную запись может изменять только владелец вручную.");
+  if(target.role==="owner"||(target.role==="deputy_owner"&&req.user.role!=="owner")) return jsonError(res,403,"Эту учётную запись может изменять только владелец.");
   if(req.user.role==="deputy_head_admin"&&!ADMIN_ROLES.includes(target.role)) return jsonError(res,403,"Вы не можете изменять эту должность.");
   if(req.user.role==="head_admin"&&!(ADMIN_ROLES.includes(target.role)||target.role==="deputy_head_admin")) return jsonError(res,403,"Вы не можете изменять эту должность.");
   if((req.user.role==="curator"||req.user.role==="senior_curator")&&(target.role!=="curator"||target.direction!==req.user.direction)) return jsonError(res,403,"Нет доступа к этому сотруднику.");
