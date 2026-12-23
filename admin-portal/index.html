@@ -286,7 +286,6 @@ async function loadMyPunishments(){
  catch(e){list.textContent=e.message;}
 }
 document.getElementById('appeal-form').addEventListener('submit',async e=>{e.preventDefault();const message=document.getElementById('appeal-message'),button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;try{await staffRequest('/appeals',{method:'POST',body:JSON.stringify({punishmentId:document.getElementById('appeal-punishment').value,reason:document.getElementById('appeal-reason').value})});e.currentTarget.reset();message.textContent='Апелляция отправлена.';await loadMyPunishments();}catch(err){message.textContent=err.message;}finally{button.disabled=false;}});
-e.currentTarget.reset();message.textContent='Жалоба отправлена руководству.';}catch(err){message.textContent=err.message;}finally{button.disabled=false;}});
 async function loadModeration(){
  const management=document.getElementById('moderation-management');if(management.hidden)return;
  const complaints=document.getElementById('moderation-complaints'),punishments=document.getElementById('moderation-punishments'),appeals=document.getElementById('moderation-appeals');[complaints,punishments,appeals].forEach(node=>node.replaceChildren());
