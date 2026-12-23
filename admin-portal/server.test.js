@@ -33,6 +33,7 @@ test("owner portal serves pages and enforces the authentication flow", async (t)
     env: {
       ...process.env,
       PORT: String(port),
+      STAFF_DATA_FILE: `${process.env.TMPDIR || "/tmp"}/dganial-admin-${port}/staff.json`,
       ADMIN_USERNAME: "Meserab6",
       ADMIN_PASSWORD: ownerPassword,
     },
@@ -90,6 +91,20 @@ test("owner portal serves pages and enforces the authentication flow", async (t)
       assert.equal(me.status, 200);
       assert.equal((await me.json()).authenticated, true);
 
+      const rejectedChange = await fetch(`${origin}/api/auth/change-password`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${data.token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword: "wrong-current-password", newPassword: "new-owner-password-12345" }),
+      });
+      assert.equal(rejectedChange.status, 401);
+
+      const changed = await fetch(`${origin}/api/auth/change-password`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${data.token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword: ownerPassword, newPassword: "new-owner-password-12345" }),
+      });
+      assert.equal(changed.status, 200);
+
       const logout = await fetch(`${origin}/api/auth/logout`, {
         method: "POST",
         headers: { Authorization: `Bearer ${data.token}` },
@@ -100,6 +115,19 @@ test("owner portal serves pages and enforces the authentication flow", async (t)
         headers: { Authorization: `Bearer ${data.token}` },
       });
       assert.equal(afterLogout.status, 401);
+
+      const newLogin = await fetch(`${origin}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: "Meserab6", password: "new-owner-password-12345" }),
+      });
+      assert.equal(newLogin.status, 200);
+      const newLoginData = await newLogin.json();
+      const newLogout = await fetch(`${origin}/api/auth/logout`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${newLoginData.token}` },
+      });
+      assert.equal(newLogout.status, 200);
     });
 
     await t.test("repeated failed logins trigger a temporary lockout", async () => {

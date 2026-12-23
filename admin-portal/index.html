@@ -52,7 +52,7 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
 .info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-top:18px}
 .info-card{border:1px solid #332a40;background:#141112;border-radius:13px;padding:19px;min-height:112px}
 .info-label{font-size:11px;color:#a69bb5}.info-value{font-size:16px;font-weight:700;margin-top:12px}.info-note{font-size:10px;color:#9385a5;margin-top:5px}
-.logout{border:1px solid #594078;background:#21182b;color:#d2b8ff;border-radius:9px;padding:10px 13px;font-size:12px;font-weight:700}
+.logout{border:1px solid #594078;background:#21182b;color:#d2b8ff;border-radius:9px;padding:10px 13px;font-size:12px;font-weight:700}.settings-card{max-width:620px;border:1px solid #382e4b;background:#15121b;border-radius:14px;padding:22px}.settings-card label{margin-top:16px}.settings-card input{margin-top:7px}.settings-message{font-size:12px;color:#d2b8ff;margin-top:14px;min-height:18px}
 .mobile-scrim{display:none}.account-toolbar{display:flex;gap:12px;align-items:center;margin:22px 0 16px}.account-search{max-width:520px;flex:1}.account-search input{width:100%;padding:13px 15px;border:1px solid #40334f;border-radius:10px;background:#120f10;color:#fff}.account-count{font-size:11px;color:#a69bb5;border:1px solid #40334f;padding:10px 13px;border-radius:9px;white-space:nowrap}.account-empty{border:1px dashed #49345f;background:#130f10;border-radius:14px;padding:34px 22px;text-align:center;margin-top:16px}.account-empty-mark{width:48px;height:48px;border-radius:14px;margin:0 auto 15px;display:grid;place-items:center;background:#2b2039;color:#c9a7ff;font-size:23px}.account-empty h2{font-size:17px;margin:0 0 8px}.account-empty p{max-width:470px;margin:0 auto;color:#a69bb5}.account-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}.account-hint{border:1px solid #332a40;background:#141112;border-radius:12px;padding:17px}.account-hint strong{font-size:12px;display:block;margin-bottom:6px}.account-hint span{font-size:11px;color:#a69bb5;line-height:1.5}@media(max-width:760px){.account-toolbar{align-items:stretch;flex-direction:column}.account-columns{grid-template-columns:1fr}}
 @media(max-width:760px){
  .sidebar{position:fixed;inset:0 auto 0 0;height:100dvh;width:264px;flex-basis:264px;transform:translateX(-100%);transition:transform .25s ease;width:264px}
@@ -90,7 +90,7 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
   <button class="nav-item" type="button" data-page="personnel" id="personnel-nav" hidden><span class="nav-icon">♟</span><span class="nav-text">Персонал</span></button>
   <button class="nav-item" type="button" data-page="roles"><span class="nav-icon">♜</span><span class="nav-text">Роли и иерархия</span></button>
  </nav>
- <div class="side-bottom"><div class="owner-mini"><div class="avatar">M</div><div class="side-bottom-copy"><div class="owner-name" id="side-owner">Meserab6</div><div class="owner-role">Владелец проекта</div></div></div></div>
+ <div class="side-bottom"><div class="owner-mini"><div class="avatar" id="side-avatar">M</div><div class="side-bottom-copy"><div class="owner-name" id="side-owner">Meserab6</div><div class="owner-role">Владелец проекта</div></div></div><button class="nav-item" type="button" data-page="settings" style="width:100%;margin-top:8px"><span class="nav-icon">⚙</span><span class="nav-text">Настройки</span></button></div>
 </aside>
 <div class="mobile-scrim" id="scrim"></div>
 <section class="workspace">
@@ -134,7 +134,18 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
   <section class="staff-list"><div id="staff-list"><div class="staff-empty">Загрузка списка персонала…</div></div></section>
   <div class="staff-message" id="staff-list-message" role="status"></div>
  </main>
-<main class="content" id="roles-page" hidden>
+<main class="content" id="settings-page" hidden>
+   <div class="page-eyebrow">ЛИЧНЫЙ ПРОФИЛЬ</div><h1 class="page-title">Настройки</h1><p class="page-description">Управление безопасностью вашей учётной записи.</p>
+   <section class="settings-card"><h2 style="font-size:16px;margin:0 0 7px">Изменить пароль</h2><p style="font-size:12px;margin:0 0 14px">Для подтверждения укажите текущий пароль. Новый пароль должен содержать не менее 12 символов.</p>
+    <form id="change-password-form">
+     <label for="current-password">Текущий пароль</label><input id="current-password" type="password" autocomplete="current-password" minlength="1" maxlength="200" required>
+     <label for="new-password">Новый пароль</label><input id="new-password" type="password" autocomplete="new-password" minlength="12" maxlength="200" required>
+     <label for="confirm-password">Повторите новый пароль</label><input id="confirm-password" type="password" autocomplete="new-password" minlength="12" maxlength="200" required>
+     <button class="primary" id="change-password-submit" type="submit">Сохранить новый пароль</button>
+    </form><div class="settings-message" id="password-message" role="status" aria-live="polite"></div>
+   </section>
+  </main>
+  <main class="content" id="roles-page" hidden>
 <div class="page-eyebrow">СТРУКТУРА ПЕРСОНАЛА</div><h1 class="page-title">Роли и иерархия</h1><p class="page-description">Должности команды Dganial RP и порядок служебного подчинения.</p>
 <section class="role-intro"><strong>Как устроена система</strong><p>В проекте действуют отдельные направления: игровая администрация, кураторский состав, техническая команда и высшее руководство. Кураторские назначения указываются отдельно от основной должности сотрудника. Права каждой роли будут настраиваться отдельно.</p></section>
 <div class="role-section-title">ИГРОВАЯ АДМИНИСТРАЦИЯ · ОТ МЛАДШЕЙ К СТАРШЕЙ</div><div class="role-list">
@@ -169,6 +180,8 @@ function openDashboard(user,permissions={}){
  document.querySelector('.owner-role').textContent=user.roleName||'Сотрудник';
  document.getElementById('welcome-title').textContent='Добро пожаловать, '+user.username;
  const canManage=!!permissions.manageStaff;
+ document.getElementById('side-avatar').textContent=(user.username||"?").slice(0,1).toUpperCase();
+ document.querySelector(".status").textContent="● Сессия активна";
  document.getElementById('personnel-nav').hidden=!canManage;
  document.getElementById('staff-create-panel').hidden=!canManage;
  if(canManage) loadStaff();
@@ -186,7 +199,7 @@ document.getElementById('login').addEventListener('submit',async e=>{
 
 const navItems=[...document.querySelectorAll('.nav-item[data-page]')];
 function showPage(name){
- ['home','accounts','personnel','roles'].forEach(page=>{const el=document.getElementById(page+'-page');if(el)el.hidden=name!==page;});
+ ['home','accounts','personnel','roles','settings'].forEach(page=>{const el=document.getElementById(page+'-page');if(el)el.hidden=name!==page;});
  navItems.forEach(item=>{const active=item.dataset.page===name;item.classList.toggle('active',active);if(active)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');});
  if(window.matchMedia('(max-width:760px)').matches)setMenuOpen(false);
 }
@@ -199,6 +212,24 @@ async function staffRequest(url,options={}){
  if(!response.ok)throw new Error(data.error||'Ошибка запроса');
  return data;
 }
+
+document.getElementById('change-password-form').addEventListener('submit',async event=>{
+ event.preventDefault();
+ const form=event.currentTarget,button=document.getElementById('change-password-submit'),message=document.getElementById('password-message');
+ const currentPassword=document.getElementById('current-password').value;
+ const newPassword=document.getElementById('new-password').value;
+ const confirmPassword=document.getElementById('confirm-password').value;
+ message.textContent='';
+ if(newPassword!==confirmPassword){message.textContent='Новые пароли не совпадают.';return;}
+ if(newPassword.length<12){message.textContent='Новый пароль должен содержать не менее 12 символов.';return;}
+ button.disabled=true;button.textContent='Сохраняем…';
+ try{
+  const result=await staffRequest('/auth/change-password',{method:'POST',body:JSON.stringify({currentPassword,newPassword})});
+  form.reset();message.textContent=result.message||'Пароль успешно изменён.';
+ }catch(error){message.textContent=error.message||'Не удалось изменить пароль.';}
+ finally{button.disabled=false;button.textContent='Сохранить новый пароль';}
+});
+
 function toggleCuratorDirection(){
  const curator=document.getElementById('staff-role').value==='curator';
  document.getElementById('staff-direction-wrap').hidden=!curator;
