@@ -53,7 +53,7 @@ input:focus{border-color:#b8323e;box-shadow:0 0 0 3px #a3263028}
 .info-card{border:1px solid #38292c;background:#141112;border-radius:13px;padding:19px;min-height:112px}
 .info-label{font-size:11px;color:#a58f93}.info-value{font-size:16px;font-weight:700;margin-top:12px}.info-note{font-size:10px;color:#8e7c80;margin-top:5px}
 .logout{border:1px solid #623039;background:#211316;color:#f0b5bb;border-radius:9px;padding:10px 13px;font-size:12px;font-weight:700}
-.mobile-scrim{display:none}
+.mobile-scrim{display:none}.account-toolbar{display:flex;gap:12px;align-items:center;margin:22px 0 16px}.account-search{max-width:520px;flex:1}.account-search input{width:100%;padding:13px 15px;border:1px solid #493136;border-radius:10px;background:#120f10;color:#fff}.account-count{font-size:11px;color:#a99498;border:1px solid #493136;padding:10px 13px;border-radius:9px;white-space:nowrap}.account-empty{border:1px dashed #56363b;background:#130f10;border-radius:14px;padding:34px 22px;text-align:center;margin-top:16px}.account-empty-mark{width:48px;height:48px;border-radius:14px;margin:0 auto 15px;display:grid;place-items:center;background:#35171b;color:#ef7881;font-size:23px}.account-empty h2{font-size:17px;margin:0 0 8px}.account-empty p{max-width:470px;margin:0 auto;color:#a99498}.account-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}.account-hint{border:1px solid #38292c;background:#141112;border-radius:12px;padding:17px}.account-hint strong{font-size:12px;display:block;margin-bottom:6px}.account-hint span{font-size:11px;color:#9e8c90;line-height:1.5}@media(max-width:760px){.account-toolbar{align-items:stretch;flex-direction:column}.account-columns{grid-template-columns:1fr}}
 @media(max-width:760px){
  .sidebar{position:fixed;inset:0 auto 0 0;height:100dvh;width:264px;flex-basis:264px;transform:translateX(-100%);transition:transform .25s ease;width:264px}
  .sidebar.mobile-open{transform:translateX(0)}
@@ -82,7 +82,8 @@ input:focus{border-color:#b8323e;box-shadow:0 0 0 3px #a3263028}
  <div class="brand"><div class="brand-mark">К</div><div class="brand-copy"><div class="brand-name">КРАСНАЯ</div><div class="brand-sub">АДМИНИСТРАЦИЯ</div></div></div>
  <nav class="nav" aria-label="Основная навигация">
   <div class="nav-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
-  <button class="nav-item active" type="button" aria-current="page"><span class="nav-icon">⌂</span><span class="nav-text">Главная</span></button>
+  <button class="nav-item active" type="button" data-page="home" aria-current="page"><span class="nav-icon">⌂</span><span class="nav-text">Главная</span></button>
+  <button class="nav-item" type="button" data-page="accounts"><span class="nav-icon">♙</span><span class="nav-text">Аккаунты</span></button>
   <div class="nav-label">РАЗДЕЛЫ</div>
   <div class="notice" style="margin:5px 2px;padding:12px;font-size:11px">Новые разделы добавим здесь по нашему плану.</div>
  </nav>
@@ -91,7 +92,7 @@ input:focus{border-color:#b8323e;box-shadow:0 0 0 3px #a3263028}
 <div class="mobile-scrim" id="scrim"></div>
 <section class="workspace">
  <header class="topbar"><button class="menu-toggle" id="menu-toggle" type="button" aria-label="Открыть или закрыть меню" aria-expanded="true">☰</button><div><div class="top-title">Панель управления</div><div class="top-subtitle">Dganial RP · Красная администрация</div></div><div class="top-spacer"></div><div class="status">● Сессия владельца активна</div><button class="logout" id="logout" type="button">Выйти</button></header>
- <main class="content">
+ <main class="content" id="home-page">
   <div class="page-eyebrow">ПАНЕЛЬ ВЛАДЕЛЬЦА</div><h1 class="page-title">Главная</h1><p class="page-description">Центр управления проектом Dganial RP.</p>
   <section class="welcome-card"><h2 id="welcome-title">Добро пожаловать, Meserab6</h2><p>Это главная страница административной панели. Здесь будет сводка проекта, а все инструменты управления разместим в разделах слева.</p></section>
   <div class="info-grid">
@@ -99,6 +100,15 @@ input:focus{border-color:#b8323e;box-shadow:0 0 0 3px #a3263028}
    <article class="info-card"><div class="info-label">ПРОЕКТ</div><div class="info-value">Dganial RP</div><div class="info-note">Красная администрация</div></article>
    <article class="info-card"><div class="info-label">СОСТОЯНИЕ ПАНЕЛИ</div><div class="info-value">Авторизация активна</div><div class="info-note">Защищённая сессия владельца</div></article>
   </div>
+ </main>
+
+ <main class="content" id="accounts-page" hidden>
+  <div class="page-eyebrow">УПРАВЛЕНИЕ ИГРОКАМИ</div>
+  <h1 class="page-title">Аккаунты</h1>
+  <p class="page-description">Единый реестр учётных записей Dganial RP и связанных с ними игровых персонажей.</p>
+  <div class="account-toolbar"><div class="account-search"><input id="account-search" type="search" placeholder="Поиск по логину, имени персонажа или ID" disabled aria-label="Поиск по аккаунтам"></div><div class="account-count">Игроков: 0</div></div>
+  <section class="account-empty"><div class="account-empty-mark">♙</div><h2>База игроков ещё не подключена</h2><p>Раздел создан. После подключения серверной базы здесь появятся реальные аккаунты. Поиск будет находить игрока и по логину лаунчера, и по имени игрового персонажа.</p></section>
+  <div class="account-columns"><div class="account-hint"><strong>Аккаунт лаунчера</strong><span>Логин, уникальный ID, дата регистрации, последний вход и статус учётной записи.</span></div><div class="account-hint"><strong>Игровые персонажи</strong><span>Имя персонажа, игровой ID, сервер и связь с основным аккаунтом. Один аккаунт сможет содержать несколько персонажей.</span></div></div>
  </main>
 </section>
 </div>
@@ -123,6 +133,16 @@ document.getElementById('login').addEventListener('submit',async e=>{
  }catch(e){showError(e.message||'Ошибка соединения с сервером');}
  finally{btn.disabled=false;btn.textContent='Войти в систему';}
 });
+
+const navItems=[...document.querySelectorAll('.nav-item[data-page]')];
+function showPage(name){
+ document.getElementById('home-page').hidden=name!=='home';
+ document.getElementById('accounts-page').hidden=name!=='accounts';
+ navItems.forEach(item=>{const active=item.dataset.page===name;item.classList.toggle('active',active);if(active)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');});
+ if(window.matchMedia('(max-width:760px)').matches)setMenuOpen(false);
+}
+navItems.forEach(item=>item.addEventListener('click',()=>showPage(item.dataset.page)));
+
 document.getElementById('logout').addEventListener('click',async()=>{
  try{await fetch(API+'/auth/logout',{method:'POST',headers:authHeaders()});}catch{}
  sessionStorage.removeItem(tokenKey);location.reload();
