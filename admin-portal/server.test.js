@@ -321,3 +321,79 @@ test("owner initializes a fresh encrypted GitHub staff store when the file is mi
     if (child.exitCode === null) child.kill("SIGKILL");
   }
 });
+
+
+test("complaints, punishments and appeals are protected and persisted in moderation storage", async (t) => {
+  const testPort = port + 2;
+  const testOrigin = `http://127.0.0.1:${testPort}`;
+  const child = spawn(process.execPath, ["server.js"], {
+    cwd,
+    env: { ...process.env, PORT: String(testPort),
+      STAFF_DATA_FILE: `${process.env.TMPDIR || "/tmp"}/dganial-moderation-${testPort}/staff.json`,
+      ADMIN_USERNAME: "Meserab6", ADMIN_PASSWORD: ownerPassword },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let stderr = "";
+  child.stderr.setEncoding("utf8");
+  child.stderr.on("data", chunk => { stderr += chunk; });
+  const headers = token => ({ Authorization: `Bearer ${token}`, "Content-Type": "application/json" });
+  const request = async (path, token, body, method = "GET") => fetch(testOrigin + path, {
+    method, headers: headers(token), ...(body === undefined ? {} : { body: JSON.stringify(body) })
+  });
+  try {
+    const deadline = Date.now() + 10_000;
+    while (Date.now() < deadline) {
+      if (child.exitCode !== null) throw new Error(`Server exited early.\n${stderr}`);
+      try { if ((await fetch(testOrigin + "/api/health")).ok) break; } catch {}
+      await delay(100);
+    }
+    const login = await fetch(testOrigin + "/api/auth/login", { method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: "Meserab6", password: ownerPassword }) });
+    assert.equal(login.status, 200);
+    const owner = (await login.json()).token;
+    const createdStaff = await request("/api/staff", owner,
+      { username: "AppealTester", password: "a-secure-password-123", role: "helper" }, "POST");
+    assert.equal(createdStaff.status, 201);
+    const staffLogin = await fetch(testOrigin + "/api/auth/login", { method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: "AppealTester", password: "a-secure-password-123" }) });
+    assert.equal(staffLogin.status, 200);
+    const staffToken = (await staffLogin.json()).token;
+
+    const complaint = await request("/api/complaints", staffToken,
+      { category: "Нарушение правил", target: "Player_1", description: "Проверка жалобы" }, "POST");
+    assert.equal(complaint.status, 201);
+    const complaintId = (await complaint.json()).complaint.id;
+    assert.equal((await request("/api/moderation", staffToken)).status, 403);
+
+    const punishment = await request("/api/moderation/punishments", owner,
+      { target: "AppealTester", type: "warning", reason: "Тестовое предупреждение" }, "POST");
+    assert.equal(punishment.status, 201);
+    const punishmentId = (await punishment.json()).punishment.id;
+    const myPunishments = await request("/api/my-punishments", staffToken);
+    assert.equal(myPunishments.status, 200);
+    assert.equal((await myPunishments.json()).punishments.length, 1);
+
+    const appeal = await request("/api/appeals", staffToken,
+      { punishmentId, reason: "Прошу пересмотреть" }, "POST");
+    assert.equal(appeal.status, 201);
+    const appealId = (await appeal.json()).appeal.id;
+    const updateComplaint = await request(`/api/moderation/complaints/${complaintId}`, owner,
+      { status: "resolved", response: "Проверено" }, "PATCH");
+    assert.equal(updateComplaint.status, 200);
+    const updateAppeal = await request(`/api/moderation/appeals/${appealId}`, owner,
+      { status: "approved", response: "Решение принято" }, "PATCH");
+    assert.equal(updateAppeal.status, 200);
+    const moderation = await request("/api/moderation", owner);
+    assert.equal(moderation.status, 200);
+    const data = await moderation.json();
+    assert.equal(data.complaints[0].status, "resolved");
+    assert.equal(data.appeals[0].status, "approved");
+    assert.equal(data.punishments.length, 1);
+  } finally {
+    child.kill("SIGTERM");
+    await Promise.race([new Promise(resolve => child.once("exit", resolve)), delay(2_000)]);
+    if (child.exitCode === null) child.kill("SIGKILL");
+  }
+});

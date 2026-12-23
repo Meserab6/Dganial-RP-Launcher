@@ -39,6 +39,16 @@ export function mergeStoreState(base, desired, remote) {
     if (sameValue(remote.ownerPassword, base.ownerPassword)) merged.ownerPassword = cloneStoreState(desired.ownerPassword);
     else if (!sameValue(remote.ownerPassword, desired.ownerPassword)) throw new Error("Конфликт изменения пароля владельца.");
   }
+  for (const key of ["complaints", "punishments", "appeals"]) {
+    const baseItems = base[key] || [], desiredItems = desired[key] || baseItems, remoteItems = remote[key] || [];
+    const mergedItems = remoteItems.slice();
+    for (const item of desiredItems) {
+      const before = baseItems.find(old => old.id === item.id), index = mergedItems.findIndex(old => old.id === item.id);
+      if (!before) { if (index < 0) mergedItems.push(cloneStoreState(item)); else if (!sameValue(mergedItems[index], item)) throw new Error("Совпал идентификатор записи модерации."); }
+      else if (!sameValue(before, item)) { if (index >= 0 && sameValue(mergedItems[index], before)) mergedItems[index] = cloneStoreState(item); else if (index >= 0 && !sameValue(mergedItems[index], item)) throw new Error("Запись модерации была изменена в другой сессии."); }
+    }
+    merged[key] = mergedItems;
+  }
   const baseAudit = base.auditLog || [];
   const desiredAudit = desired.auditLog || baseAudit;
   const remoteAudit = remote.auditLog || [];
