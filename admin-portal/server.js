@@ -518,6 +518,21 @@ app.post("/api/workspace/chat", authenticated, async (req, res) => {
   await writeWorkspace(data);
   res.status(201).json({ ok: true, message: item });
 });
+app.post("/api/workspace/chat/:id/reactions", authenticated, async (req, res) => {
+  const emoji = String(req.body?.emoji || "");
+  const allowed = ["👍", "❤️", "😂", "😮", "😢", "🔥"];
+  if (!allowed.includes(emoji)) return jsonError(res, 400, "Недопустимая реакция.");
+  const data = readWorkspace();
+  const item = data.chatMessages.find(message => message.id === req.params.id);
+  if (!item) return jsonError(res, 404, "Сообщение не найдено.");
+  if (!item.reactions || typeof item.reactions !== "object" || Array.isArray(item.reactions)) item.reactions = {};
+  if (!Array.isArray(item.reactions[emoji])) item.reactions[emoji] = [];
+  const users = item.reactions[emoji], index = users.indexOf(req.user.id);
+  if (index >= 0) users.splice(index, 1); else users.push(req.user.id);
+  if (!users.length) delete item.reactions[emoji];
+  await writeWorkspace(data);
+  res.json({ ok: true, reactions: item.reactions });
+});
 app.post("/api/workspace/announcements", authenticated, async (req, res) => {
   if (!canUseWorkspaceManagement(req.user)) return jsonError(res, 403, "Объявления может публиковать только руководство.");
   const title = String(req.body?.title || "").trim().slice(0, 120);
