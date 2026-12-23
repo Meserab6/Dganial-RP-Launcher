@@ -15,7 +15,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataFile = process.env.STAFF_DATA_FILE || path.join(__dirname, "data", "staff.json");
 const auditLogFile = path.join(path.dirname(dataFile), "audit-log.json");
 const moderationFile = path.join(path.dirname(dataFile), "moderation-data.json");
+const workspaceFile = path.join(path.dirname(dataFile), "workspace-data.json");
 let localModeration = { complaints: [], punishments: [], appeals: [] };
+let localWorkspace = { chatMessages: [], announcements: [], tasks: [], handovers: [], promotionRequests: [], personalNotes: [] };
 const ownerPasswordFile = path.join(path.dirname(dataFile), "owner-password.json");
 const githubToken = process.env.GITHUB_TOKEN || "";
 const githubRepository = process.env.GITHUB_REPOSITORY || "Meserab6/Dganial-RP-Launcher";
@@ -28,8 +30,8 @@ if (encryptionKeyText) {
   encryptionKey = Buffer.from(encryptionKeyText, "hex");
 }
 const useGitHubStore = Boolean(githubToken && encryptionKey);
-let storeState = { staff: [], ownerPassword: null, auditLog: [], complaints: [], punishments: [], appeals: [] };
-let storeBaseline = { staff: [], ownerPassword: null, auditLog: [], complaints: [], punishments: [], appeals: [] };
+let storeState = { staff: [], ownerPassword: null, auditLog: [], complaints: [], punishments: [], appeals: [], chatMessages: [], announcements: [], tasks: [], handovers: [], promotionRequests: [], personalNotes: [] };
+let storeBaseline = { staff: [], ownerPassword: null, auditLog: [], complaints: [], punishments: [], appeals: [], chatMessages: [], announcements: [], tasks: [], handovers: [], promotionRequests: [], personalNotes: [] };
 let localAuditLog = [];
 let writeQueue = Promise.resolve();
 const staffReadBaselines = new WeakMap();
@@ -124,7 +126,7 @@ function decryptStore(envelopeText) {
   const plaintext = Buffer.concat([decipher.update(Buffer.from(envelope.ciphertext, "base64")), decipher.final()]).toString("utf8");
   const state = JSON.parse(plaintext);
   if (state && !Array.isArray(state.auditLog)) state.auditLog = [];
-  if (state) for (const key of ["complaints", "punishments", "appeals"]) if (!Array.isArray(state[key])) state[key] = [];
+  if (state) for (const key of ["complaints", "punishments", "appeals", "chatMessages", "announcements", "tasks", "handovers", "promotionRequests", "personalNotes"]) if (!Array.isArray(state[key])) state[key] = [];
   if (!state || !Array.isArray(state.staff) || (state.ownerPassword !== null &&
       (!state.ownerPassword || !/^[a-f0-9]{32}$/.test(state.ownerPassword.salt || "") ||
        !/^[a-f0-9]{128}$/.test(state.ownerPassword.passwordHash || "")))) throw new Error("Decrypted staff store has an invalid format.");
@@ -160,7 +162,7 @@ async function persistGitHubState(desiredState = storeState, baseState = storeBa
   const run = async () => {
     for (let attempt = 0; attempt < 4; attempt++) {
       const currentText = await fetchGitHubFile();
-      const remote = currentText ? decryptStore(currentText) : { staff: [], ownerPassword: null, auditLog: [], complaints: [], punishments: [], appeals: [] };
+      const remote = currentText ? decryptStore(currentText) : { staff: [], ownerPassword: null, auditLog: [], complaints: [], punishments: [], appeals: [], chatMessages: [], announcements: [], tasks: [], handovers: [], promotionRequests: [], personalNotes: [] };
       const merged = mergeStoreState(base, desired, remote);
       const encoded = Buffer.from(encryptStore(merged), "utf8").toString("base64");
       const body = { message: "Safely merge encrypted administration data", content: encoded, branch: githubBranch,
@@ -454,6 +456,155 @@ async function writeModeration(next) {
     renameSync(temp, moderationFile); localModeration = safe;
   }
 }
+
+function readWorkspace() {
+  if (useGitHubStore) {
+    for (const key of ["chatMessages", "announcements", "tasks", "handovers", "promotionRequests", "personalNotes"]) {
+      if (!Array.isArray(storeState[key])) storeState[key] = [];
+    }
+    return Object.fromEntries(["chatMessages", "announcements", "tasks", "handovers", "promotionRequests", "personalNotes"].map(key => [key, storeState[key]]));
+  }
+  try {
+    if (existsSync(workspaceFile)) localWorkspace = { ...localWorkspace, ...JSON.parse(readFileSync(workspaceFile, "utf8")) };
+  } catch (error) {
+    console.error("Could not read internal workspace:", error.message);
+    throw new Error("Внутренние инструменты временно недоступны.");
+  }
+  for (const key of ["chatMessages", "announcements", "tasks", "handovers", "promotionRequests", "personalNotes"]) {
+    if (!Array.isArray(localWorkspace[key])) localWorkspace[key] = [];
+  }
+  return localWorkspace;
+}
+async function writeWorkspace(next) {
+  const keys = ["chatMessages", "announcements", "tasks", "handovers", "promotionRequests", "personalNotes"];
+  const safe = Object.fromEntries(keys.map(key => [key, Array.isArray(next[key]) ? next[key] : []]));
+  if (useGitHubStore) {
+    const desired = cloneStoreState(storeState);
+    Object.assign(desired, safe);
+    await persistGitHubState(desired, storeBaseline);
+  } else {
+    mkdirSync(path.dirname(workspaceFile), { recursive: true });
+    const temp = workspaceFile + ".tmp";
+    writeFileSync(temp, JSON.stringify(safe, null, 2), { mode: 0o600 });
+    renameSync(temp, workspaceFile);
+    localWorkspace = safe;
+  }
+}
+function canUseWorkspaceManagement(user) { return MANAGERS.has(user.role); }
+app.get("/api/workspace", authenticated, (req, res) => {
+  const data = readWorkspace();
+  const isManager = canUseWorkspaceManagement(req.user);
+  const staff = isManager ? readStaff().filter(person => person.status !== "suspended").map(person => ({ id: person.id, username: person.username, role: ROLES[person.role] || person.role })) : [];
+  res.json({
+    chatMessages: data.chatMessages.slice(-100),
+    announcements: data.announcements.slice().reverse().slice(0, 50),
+    tasks: data.tasks.filter(item => isManager || item.assignedTo === "all" || item.assignedTo === req.user.id || item.createdById === req.user.id).slice().reverse(),
+    handovers: data.handovers.slice().reverse().slice(0, 40),
+    promotionRequests: data.promotionRequests.filter(item => isManager || item.authorId === req.user.id).slice().reverse(),
+    personalNotes: data.personalNotes.filter(item => item.authorId === req.user.id).slice().reverse(),
+    staff,
+    isManager
+  });
+});
+app.post("/api/workspace/chat", authenticated, async (req, res) => {
+  const message = String(req.body?.message || "").trim();
+  if (!message || message.length > 1000) return jsonError(res, 400, "Сообщение должно содержать от 1 до 1000 символов.");
+  const data = readWorkspace();
+  const item = { id: randomBytes(12).toString("hex"), authorId: req.user.id, author: req.user.username, role: req.user.roleName, message, createdAt: new Date().toISOString() };
+  data.chatMessages.push(item);
+  data.chatMessages = data.chatMessages.slice(-500);
+  await writeWorkspace(data);
+  res.status(201).json({ ok: true, message: item });
+});
+app.post("/api/workspace/announcements", authenticated, async (req, res) => {
+  if (!canUseWorkspaceManagement(req.user)) return jsonError(res, 403, "Объявления может публиковать только руководство.");
+  const title = String(req.body?.title || "").trim().slice(0, 120);
+  const body = String(req.body?.body || "").trim().slice(0, 3000);
+  if (!title || !body) return jsonError(res, 400, "Укажите заголовок и текст объявления.");
+  const data = readWorkspace();
+  const item = { id: randomBytes(12).toString("hex"), title, body, authorId: req.user.id, author: req.user.username, createdAt: new Date().toISOString() };
+  data.announcements.push(item);
+  data.announcements = data.announcements.slice(-200);
+  await writeWorkspace(data);
+  await recordAudit({ action: "announcement_created", actor: req.user, summary: "Опубликовано объявление: " + title });
+  res.status(201).json({ ok: true, announcement: item });
+});
+app.post("/api/workspace/tasks", authenticated, async (req, res) => {
+  if (!canUseWorkspaceManagement(req.user)) return jsonError(res, 403, "Создавать задачи может только руководство.");
+  const title = String(req.body?.title || "").trim().slice(0, 120);
+  const description = String(req.body?.description || "").trim().slice(0, 2000);
+  const assignedTo = String(req.body?.assignedTo || "all").trim().slice(0, 64);
+  if (!title || !description) return jsonError(res, 400, "Укажите название и описание задачи.");
+  if (assignedTo !== "all" && !readStaff().some(person => person.id === assignedTo && person.status !== "suspended")) return jsonError(res, 400, "Выбранный сотрудник не найден или отстранён.");
+  const data = readWorkspace();
+  const item = { id: randomBytes(12).toString("hex"), title, description, assignedTo, assignedToName: assignedTo === "all" ? "Вся команда" : (readStaff().find(person => person.id === assignedTo)?.username || ""), createdById: req.user.id, createdBy: req.user.username, status: "open", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+  data.tasks.push(item);
+  await writeWorkspace(data);
+  await recordAudit({ action: "task_created", actor: req.user, summary: "Создана задача: " + title });
+  res.status(201).json({ ok: true, task: item });
+});
+app.patch("/api/workspace/tasks/:id", authenticated, async (req, res) => {
+  const status = String(req.body?.status || "");
+  if (!["open", "in_progress", "done"].includes(status)) return jsonError(res, 400, "Недопустимый статус задачи.");
+  const data = readWorkspace(), item = data.tasks.find(task => task.id === req.params.id);
+  if (!item) return jsonError(res, 404, "Задача не найдена.");
+  if (!canUseWorkspaceManagement(req.user) && item.assignedTo !== "all" && item.assignedTo !== req.user.id) return jsonError(res, 403, "Эта задача назначена другому сотруднику.");
+  item.status = status;
+  item.updatedAt = new Date().toISOString();
+  item.updatedBy = req.user.username;
+  await writeWorkspace(data);
+  await recordAudit({ action: "task_updated", actor: req.user, summary: "Изменён статус задачи: " + item.title });
+  res.json({ ok: true, task: item });
+});
+app.post("/api/workspace/handovers", authenticated, async (req, res) => {
+  const summary = String(req.body?.summary || "").trim().slice(0, 3000);
+  const title = String(req.body?.title || "Передача смены").trim().slice(0, 120);
+  if (!summary) return jsonError(res, 400, "Опишите, что нужно передать следующей смене.");
+  const data = readWorkspace();
+  const item = { id: randomBytes(12).toString("hex"), title, summary, authorId: req.user.id, author: req.user.username, role: req.user.roleName, createdAt: new Date().toISOString() };
+  data.handovers.push(item);
+  data.handovers = data.handovers.slice(-200);
+  await writeWorkspace(data);
+  res.status(201).json({ ok: true, handover: item });
+});
+app.post("/api/workspace/promotions", authenticated, async (req, res) => {
+  if (req.user.role === "owner") return jsonError(res, 403, "Владелец не подаёт заявки на повышение.");
+  const requestedRole = String(req.body?.requestedRole || "").trim();
+  const reason = String(req.body?.reason || "").trim().slice(0, 2000);
+  if (!Object.hasOwn(ROLES, requestedRole) || requestedRole === "owner" || roleRank(requestedRole) <= roleRank(req.user.role)) return jsonError(res, 400, "Выберите должность выше текущей.");
+  if (!reason) return jsonError(res, 400, "Укажите причину заявки.");
+  const data = readWorkspace();
+  if (data.promotionRequests.some(item => item.authorId === req.user.id && item.status === "new")) return jsonError(res, 409, "У вас уже есть заявка на рассмотрении.");
+  const item = { id: randomBytes(12).toString("hex"), authorId: req.user.id, author: req.user.username, currentRole: req.user.roleName, requestedRole, requestedRoleName: ROLES[requestedRole], reason, status: "new", response: "", createdAt: new Date().toISOString() };
+  data.promotionRequests.push(item);
+  await writeWorkspace(data);
+  await recordAudit({ action: "promotion_requested", actor: req.user, summary: "Заявка на повышение до " + ROLES[requestedRole] });
+  res.status(201).json({ ok: true, request: item });
+});
+app.patch("/api/workspace/promotions/:id", authenticated, async (req, res) => {
+  if (!canUseWorkspaceManagement(req.user)) return jsonError(res, 403, "Рассматривать заявки может только руководство.");
+  const status = String(req.body?.status || "");
+  const response = String(req.body?.response || "").trim().slice(0, 1000);
+  if (!["approved", "rejected"].includes(status)) return jsonError(res, 400, "Недопустимое решение.");
+  const data = readWorkspace(), item = data.promotionRequests.find(entry => entry.id === req.params.id);
+  if (!item) return jsonError(res, 404, "Заявка не найдена.");
+  if (item.status !== "new") return jsonError(res, 409, "Заявка уже рассмотрена.");
+  item.status = status; item.response = response; item.handledBy = req.user.username; item.updatedAt = new Date().toISOString();
+  await writeWorkspace(data);
+  await recordAudit({ action: "promotion_reviewed", actor: req.user, summary: "Рассмотрена заявка на повышение сотрудника " + item.author });
+  res.json({ ok: true, request: item, roleChanged: false });
+});
+app.post("/api/workspace/notes", authenticated, async (req, res) => {
+  const title = String(req.body?.title || "").trim().slice(0, 120);
+  const body = String(req.body?.body || "").trim().slice(0, 2000);
+  if (!title || !body) return jsonError(res, 400, "Заполните заголовок и текст заметки.");
+  const data = readWorkspace();
+  const item = { id: randomBytes(12).toString("hex"), authorId: req.user.id, title, body, createdAt: new Date().toISOString() };
+  data.personalNotes.push(item);
+  data.personalNotes = data.personalNotes.filter(note => note.authorId === req.user.id).slice(-100).concat(data.personalNotes.filter(note => note.authorId !== req.user.id));
+  await writeWorkspace(data);
+  res.status(201).json({ ok: true, note: item });
+});
 app.post("/api/complaints", authenticated, (_req, res) => {
   return jsonError(res, 403, "Жалобы подают обычные игроки через публичную форму. Сотрудники не могут создавать жалобы из панели.");
 });
