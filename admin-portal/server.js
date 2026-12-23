@@ -492,6 +492,7 @@ async function writeWorkspace(next) {
   }
 }
 function canUseWorkspaceManagement(user) { return MANAGERS.has(user.role); }
+function canDeleteWorkspaceItems(user) { return roleRank(user.role) >= roleRank("deputy_head_admin"); }
 app.get("/api/workspace", authenticated, (req, res) => {
   const data = readWorkspace();
   const isManager = canUseWorkspaceManagement(req.user);
@@ -506,7 +507,9 @@ app.get("/api/workspace", authenticated, (req, res) => {
     staff,
     promotionRoles: req.user.role === "owner" ? [] : Object.entries(ROLES).filter(([key]) => key !== "owner" && roleRank(key) > roleRank(req.user.role)).map(([key, name]) => ({ key, name })),
     isManager,
-    canDeleteAnyChatMessage: roleRank(req.user.role) >= roleRank("deputy_head_admin")
+    canDeleteAnyChatMessage: roleRank(req.user.role) >= roleRank("deputy_head_admin"),
+    canDeleteWorkspaceItems: canDeleteWorkspaceItems(req.user),
+    hasPendingPromotionRequest: data.promotionRequests.some(item => item.authorId === req.user.id && item.status === "new")
   });
 });
 app.post("/api/workspace/chat", authenticated, async (req, res) => {
@@ -626,6 +629,21 @@ app.patch("/api/workspace/promotions/:id", authenticated, async (req, res) => {
   await recordAudit({ action: "promotion_reviewed", actor: req.user, summary: "Рассмотрена заявка на повышение сотрудника " + item.author });
   res.json({ ok: true, request: item, roleChanged: false });
 });
+
+async function deleteWorkspaceEntry(req, res, collection, label, auditAction) {
+  if (!canDeleteWorkspaceItems(req.user)) return jsonError(res, 403, "Удалять записи внутренней системы может только заместитель главного администратора и выше.");
+  const data = readWorkspace();
+  const index = data[collection].findIndex(item => item.id === req.params.id);
+  if (index < 0) return jsonError(res, 404, "Запись не найдена или уже удалена.");
+  const [item] = data[collection].splice(index, 1);
+  await writeWorkspace(data);
+  await recordAudit({ action: auditAction, actor: req.user, summary: "Удалена запись («" + String(item.title || item.requestedRoleName || label).slice(0, 100) + "») из раздела " + label });
+  res.json({ ok: true });
+}
+app.delete("/api/workspace/announcements/:id", authenticated, (req, res) => deleteWorkspaceEntry(req, res, "announcements", "объявления руководства", "announcement_deleted"));
+app.delete("/api/workspace/tasks/:id", authenticated, (req, res) => deleteWorkspaceEntry(req, res, "tasks", "задач", "task_deleted"));
+app.delete("/api/workspace/handovers/:id", authenticated, (req, res) => deleteWorkspaceEntry(req, res, "handovers", "передачи смены", "handover_deleted"));
+app.delete("/api/workspace/promotions/:id", authenticated, (req, res) => deleteWorkspaceEntry(req, res, "promotionRequests", "заявок на повышение", "promotion_request_deleted"));
 app.post("/api/workspace/notes", authenticated, async (req, res) => {
   const title = String(req.body?.title || "").trim().slice(0, 120);
   const body = String(req.body?.body || "").trim().slice(0, 2000);
