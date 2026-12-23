@@ -14,6 +14,8 @@ if (PASSWORD.length < 14) throw new Error("Set ADMIN_PASSWORD in Layero environm
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataFile = process.env.STAFF_DATA_FILE || path.join(__dirname, "data", "staff.json");
 const auditLogFile = path.join(path.dirname(dataFile), "audit-log.json");
+const moderationFile = path.join(path.dirname(dataFile), "moderation-data.json");
+let localModeration = { complaints: [], punishments: [], appeals: [] };
 const ownerPasswordFile = path.join(path.dirname(dataFile), "owner-password.json");
 const githubToken = process.env.GITHUB_TOKEN || "";
 const githubRepository = process.env.GITHUB_REPOSITORY || "Meserab6/Dganial-RP-Launcher";
@@ -26,8 +28,8 @@ if (encryptionKeyText) {
   encryptionKey = Buffer.from(encryptionKeyText, "hex");
 }
 const useGitHubStore = Boolean(githubToken && encryptionKey);
-let storeState = { staff: [], ownerPassword: null, auditLog: [] };
-let storeBaseline = { staff: [], ownerPassword: null, auditLog: [] };
+let storeState = { staff: [], ownerPassword: null, auditLog: [], complaints: [], punishments: [], appeals: [] };
+let storeBaseline = { staff: [], ownerPassword: null, auditLog: [], complaints: [], punishments: [], appeals: [] };
 let localAuditLog = [];
 let writeQueue = Promise.resolve();
 const staffReadBaselines = new WeakMap();
@@ -122,6 +124,7 @@ function decryptStore(envelopeText) {
   const plaintext = Buffer.concat([decipher.update(Buffer.from(envelope.ciphertext, "base64")), decipher.final()]).toString("utf8");
   const state = JSON.parse(plaintext);
   if (state && !Array.isArray(state.auditLog)) state.auditLog = [];
+  if (state) for (const key of ["complaints", "punishments", "appeals"]) if (!Array.isArray(state[key])) state[key] = [];
   if (!state || !Array.isArray(state.staff) || (state.ownerPassword !== null &&
       (!state.ownerPassword || !/^[a-f0-9]{32}$/.test(state.ownerPassword.salt || "") ||
        !/^[a-f0-9]{128}$/.test(state.ownerPassword.passwordHash || "")))) throw new Error("Decrypted staff store has an invalid format.");
@@ -157,7 +160,7 @@ async function persistGitHubState(desiredState = storeState, baseState = storeBa
   const run = async () => {
     for (let attempt = 0; attempt < 4; attempt++) {
       const currentText = await fetchGitHubFile();
-      const remote = currentText ? decryptStore(currentText) : { staff: [], ownerPassword: null };
+      const remote = currentText ? decryptStore(currentText) : { staff: [], ownerPassword: null, auditLog: [], complaints: [], punishments: [], appeals: [] };
       const merged = mergeStoreState(base, desired, remote);
       const encoded = Buffer.from(encryptStore(merged), "utf8").toString("base64");
       const body = { message: "Safely merge encrypted administration data", content: encoded, branch: githubBranch,
@@ -432,6 +435,92 @@ app.get("/api/audit-log",authenticated,(req,res)=>{
   res.json({events:entries.slice().reverse().slice(0,limit),total:entries.length});
 });
 
+
+function readModeration() {
+  if (useGitHubStore) return { complaints: storeState.complaints || [], punishments: storeState.punishments || [], appeals: storeState.appeals || [] };
+  try { if (existsSync(moderationFile)) localModeration = JSON.parse(readFileSync(moderationFile, "utf8")); }
+  catch (error) { console.error("Could not read moderation data:", error.message); throw new Error("Данные модерации недоступны."); }
+  for (const key of ["complaints", "punishments", "appeals"]) if (!Array.isArray(localModeration[key])) localModeration[key] = [];
+  return localModeration;
+}
+async function writeModeration(next) {
+  const safe = { complaints: next.complaints || [], punishments: next.punishments || [], appeals: next.appeals || [] };
+  if (useGitHubStore) {
+    const desired = cloneStoreState(storeState); Object.assign(desired, safe);
+    await persistGitHubState(desired, storeBaseline);
+  } else {
+    mkdirSync(path.dirname(moderationFile), { recursive: true });
+    const temp = moderationFile + ".tmp"; writeFileSync(temp, JSON.stringify(safe, null, 2), { mode: 0o600 });
+    renameSync(temp, moderationFile); localModeration = safe;
+  }
+}
+app.post("/api/complaints", authenticated, async (req, res) => {
+  const category = String(req.body?.category || "").trim().slice(0, 40);
+  const target = String(req.body?.target || "").trim().slice(0, 40);
+  const description = String(req.body?.description || "").trim().slice(0, 2000);
+  const evidence = String(req.body?.evidence || "").trim().slice(0, 500);
+  if (!["Нарушение правил", "Оскорбление", "Читы/эксплойты", "Нарушение регламента", "Другое"].includes(category)) return jsonError(res, 400, "Выберите категорию жалобы.");
+  if (!target || !description) return jsonError(res, 400, "Укажите нарушителя и подробно опишите ситуацию.");
+  const data = readModeration();
+  const complaint = { id: randomBytes(12).toString("hex"), createdAt: new Date().toISOString(), reporter: req.user.username, reporterId: req.user.id, category, target, description, evidence, status: "new", response: "", handledBy: "" };
+  data.complaints.push(complaint); await writeModeration(data);
+  await recordAudit({ action: "complaint_created", actor: req.user, summary: "Подана жалоба на " + target });
+  res.status(201).json({ ok: true, complaint });
+});
+app.get("/api/my-punishments", authenticated, (req, res) => {
+  const data = readModeration();
+  res.json({ punishments: data.punishments.filter(item => item.targetId === req.user.id || item.target.toLowerCase() === req.user.username.toLowerCase()).slice().reverse() });
+});
+app.post("/api/appeals", authenticated, async (req, res) => {
+  const punishmentId = String(req.body?.punishmentId || "").trim().slice(0, 64);
+  const reason = String(req.body?.reason || "").trim().slice(0, 2000);
+  if (!punishmentId || !reason) return jsonError(res, 400, "Укажите наказание и причину апелляции.");
+  const data = readModeration(), punishment = data.punishments.find(item => item.id === punishmentId);
+  if (!punishment) return jsonError(res, 404, "Наказание не найдено.");
+  if (punishment.targetId !== req.user.id && punishment.target.toLowerCase() !== req.user.username.toLowerCase()) return jsonError(res, 403, "Можно обжаловать только собственное наказание.");
+  if (data.appeals.some(item => item.punishmentId === punishmentId && item.status === "new")) return jsonError(res, 409, "По этому наказанию уже есть открытая апелляция.");
+  const appeal = { id: randomBytes(12).toString("hex"), punishmentId, createdAt: new Date().toISOString(), author: req.user.username, authorId: req.user.id, reason, status: "new", response: "", handledBy: "" };
+  data.appeals.push(appeal); await writeModeration(data);
+  await recordAudit({ action: "appeal_created", actor: req.user, summary: "Подана апелляция на наказание" });
+  res.status(201).json({ ok: true, appeal });
+});
+app.get("/api/moderation", authenticated, (req, res) => {
+  if (!MANAGERS.has(req.user.role)) return jsonError(res, 403, "Раздел модерации доступен только руководству.");
+  const data = readModeration();
+  res.json({ complaints: data.complaints.slice().reverse(), punishments: data.punishments.slice().reverse(), appeals: data.appeals.slice().reverse() });
+});
+app.patch("/api/moderation/complaints/:id", authenticated, async (req, res) => {
+  if (!MANAGERS.has(req.user.role)) return jsonError(res, 403, "Недостаточно прав для обработки жалоб.");
+  const status = String(req.body?.status || ""), response = String(req.body?.response || "").trim().slice(0, 1000);
+  if (!["in_review", "resolved", "rejected"].includes(status)) return jsonError(res, 400, "Недопустимый статус жалобы.");
+  const data = readModeration(), item = data.complaints.find(entry => entry.id === req.params.id);
+  if (!item) return jsonError(res, 404, "Жалоба не найдена.");
+  item.status = status; item.response = response; item.handledBy = req.user.username; item.updatedAt = new Date().toISOString();
+  await writeModeration(data); await recordAudit({ action: "complaint_updated", actor: req.user, summary: "Обработана жалоба " + item.id });
+  res.json({ ok: true, complaint: item });
+});
+app.post("/api/moderation/punishments", authenticated, async (req, res) => {
+  if (!MANAGERS.has(req.user.role)) return jsonError(res, 403, "Недостаточно прав для выдачи наказаний.");
+  const target = String(req.body?.target || "").trim().slice(0, 40), reason = String(req.body?.reason || "").trim().slice(0, 1000);
+  const type = String(req.body?.type || ""), duration = String(req.body?.duration || "").trim().slice(0, 40);
+  if (!target || !reason || !["warning", "ban"].includes(type)) return jsonError(res, 400, "Укажите игрока, тип наказания и причину.");
+  const staff = readStaff(), matched = staff.find(user => user.username.toLowerCase() === target.toLowerCase());
+  const data = readModeration();
+  const punishment = { id: randomBytes(12).toString("hex"), target, targetId: matched?.id || null, type, reason, duration: type === "ban" ? (duration || "Не указано") : "", createdAt: new Date().toISOString(), author: req.user.username, status: "active" };
+  data.punishments.push(punishment); await writeModeration(data);
+  await recordAudit({ action: "punishment_created", actor: req.user, summary: (type === "ban" ? "Запись о бане: " : "Выдано предупреждение: ") + target });
+  res.status(201).json({ ok: true, punishment, enforcement: "record_only" });
+});
+app.patch("/api/moderation/appeals/:id", authenticated, async (req, res) => {
+  if (!MANAGERS.has(req.user.role)) return jsonError(res, 403, "Недостаточно прав для рассмотрения апелляций.");
+  const status = String(req.body?.status || ""), response = String(req.body?.response || "").trim().slice(0, 1000);
+  if (!["approved", "rejected"].includes(status)) return jsonError(res, 400, "Недопустимый статус апелляции.");
+  const data = readModeration(), item = data.appeals.find(entry => entry.id === req.params.id);
+  if (!item) return jsonError(res, 404, "Апелляция не найдена.");
+  item.status = status; item.response = response; item.handledBy = req.user.username; item.updatedAt = new Date().toISOString();
+  await writeModeration(data); await recordAudit({ action: "appeal_updated", actor: req.user, summary: "Рассмотрена апелляция " + item.id });
+  res.json({ ok: true, appeal: item });
+});
 app.get("/api/staff",authenticated,requireStaffViewer,(req,res)=>{
   const staff=readStaff();
   const visible=staff.filter(user=>user.role!=="owner");
@@ -534,7 +623,7 @@ async function initializeStore() {
         legacyStaff = parsed;
       }
       if (existsSync(ownerPasswordFile)) legacyOwnerPassword = JSON.parse(readFileSync(ownerPasswordFile, "utf8"));
-      storeState = { staff: legacyStaff, ownerPassword: legacyOwnerPassword, auditLog: [] };
+      storeState = { staff: legacyStaff, ownerPassword: legacyOwnerPassword, auditLog: [], complaints: [], punishments: [], appeals: [] };
       // Initialize a fresh encrypted store when no GitHub file or legacy data exists.
       // Keep the configured encryption key and owner password unchanged.
       await persistGitHubState(storeState, storeBaseline);
