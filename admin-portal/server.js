@@ -73,11 +73,11 @@ function authenticated(req, res, next) {
     return jsonError(res, 401, "Сессия истекла. Войдите снова.");
   }
   if (session.owner) {
-    req.user = { id:"owner", username:USERNAME, role:"owner", direction:"" };
+    req.user = { id:"owner", username:USERNAME, role:"owner", roleName:ROLES.owner, direction:"" };
   } else {
     const user = readStaff().find(item => item.id === session.userId);
     if (!user) { sessions.delete(token); return jsonError(res, 401, "Учётная запись больше не активна."); }
-    req.user = { id:user.id, username:user.username, role:user.role, direction:user.direction || "" };
+    req.user = { id:user.id, username:user.username, role:user.role, roleName:ROLES[user.role], direction:user.direction || "" };
   }
   next();
 }
