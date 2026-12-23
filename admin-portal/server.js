@@ -231,7 +231,7 @@ async function authenticated(req, res, next) {
     req.token = token;
     req.session = session;
     if (session.recoveryMode) {
-      if (req.path !== "/auth/me" || req.method !== "GET") {
+      if (req.path !== "/api/auth/me" || req.method !== "GET") {
         return jsonError(res, 503, "Включён безопасный режим восстановления. Изменения заблокированы до восстановления базы персонала.");
       }
       req.user = { id:"owner", username:USERNAME, role:"owner", roleName:ROLES.owner, direction:"" };
