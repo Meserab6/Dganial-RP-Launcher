@@ -368,7 +368,7 @@ app.patch("/api/staff/:id/role",authenticated,requireStaffManager,async (req,res
   res.json({ok:true,staff:publicStaff(target)});
 });
 
-app.delete("/api/staff/:id",authenticated,requireStaffManager,async (req,res)=>{
+app.delete("/api/staff/:id",authenticated,requireStaffViewer,async (req,res)=>{
   const staff=readStaff();
   const index=staff.findIndex(item=>item.id===req.params.id);
   if(index<0) return jsonError(res,404,"Сотрудник не найден.");
