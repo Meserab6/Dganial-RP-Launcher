@@ -136,6 +136,11 @@ test("owner portal serves pages and enforces the authentication flow", async (t)
       });
       assert.equal(newLogin.status, 200);
       const newLoginData = await newLogin.json();
+      const audit = await fetch(`${origin}/api/audit-log?limit=100`, { headers: { Authorization: `Bearer ${newLoginData.token}` } });
+      assert.equal(audit.status, 200);
+      const auditData = await audit.json();
+      assert.ok(auditData.events.some(event => event.action === "login_success"));
+      assert.ok(auditData.events.some(event => event.action === "login_failed"));
       const newLogout = await fetch(`${origin}/api/auth/logout`, {
         method: "POST",
         headers: { Authorization: `Bearer ${newLoginData.token}` },
