@@ -13,6 +13,7 @@ if (PASSWORD.length < 14) throw new Error("Set ADMIN_PASSWORD in Layero environm
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataFile = process.env.STAFF_DATA_FILE || path.join(__dirname, "data", "staff.json");
+const auditLogFile = path.join(path.dirname(dataFile), "audit-log.json");
 const ownerPasswordFile = path.join(path.dirname(dataFile), "owner-password.json");
 const githubToken = process.env.GITHUB_TOKEN || "";
 const githubRepository = process.env.GITHUB_REPOSITORY || "Meserab6/Dganial-RP-Launcher";
@@ -25,8 +26,9 @@ if (encryptionKeyText) {
   encryptionKey = Buffer.from(encryptionKeyText, "hex");
 }
 const useGitHubStore = Boolean(githubToken && encryptionKey);
-let storeState = { staff: [], ownerPassword: null };
-let storeBaseline = { staff: [], ownerPassword: null };
+let storeState = { staff: [], ownerPassword: null, auditLog: [] };
+let storeBaseline = { staff: [], ownerPassword: null, auditLog: [] };
+let localAuditLog = [];
 let writeQueue = Promise.resolve();
 const staffReadBaselines = new WeakMap();
 let githubFileSha = null;
@@ -119,6 +121,7 @@ function decryptStore(envelopeText) {
   decipher.setAuthTag(Buffer.from(envelope.tag, "hex"));
   const plaintext = Buffer.concat([decipher.update(Buffer.from(envelope.ciphertext, "base64")), decipher.final()]).toString("utf8");
   const state = JSON.parse(plaintext);
+  if (state && !Array.isArray(state.auditLog)) state.auditLog = [];
   if (!state || !Array.isArray(state.staff) || (state.ownerPassword !== null &&
       (!state.ownerPassword || !/^[a-f0-9]{32}$/.test(state.ownerPassword.salt || "") ||
        !/^[a-f0-9]{128}$/.test(state.ownerPassword.passwordHash || "")))) throw new Error("Decrypted staff store has an invalid format.");
@@ -176,13 +179,36 @@ async function persistGitHubState(desiredState = storeState, baseState = storeBa
 async function writeStaff(staff) {
   if (useGitHubStore) {
     const base = staffReadBaselines.get(staff) || storeBaseline;
-    await persistGitHubState({ staff, ownerPassword: storeState.ownerPassword }, base);
+    await persistGitHubState({ ...cloneStoreState(storeState), staff }, base);
     return;
   }
   mkdirSync(path.dirname(dataFile), { recursive: true });
   const temp = dataFile + ".tmp";
   writeFileSync(temp, JSON.stringify(staff, null, 2), { mode: 0o600 });
   renameSync(temp, dataFile);
+}
+function auditActor(user) {
+  return { id: user?.id || null, username: String(user?.username || "unknown").slice(0, 24), role: user?.role || "unknown" };
+}
+async function recordAudit({ action, actor, target = null, summary }) {
+  const event = { id: randomBytes(12).toString("hex"), at: new Date().toISOString(), action,
+    actor: auditActor(actor), target: target ? { id: target.id || null, username: String(target.username || "").slice(0, 24) } : null,
+    summary: String(summary || action).slice(0, 240) };
+  try {
+    if (useGitHubStore) {
+      const desired = cloneStoreState(storeState);
+      desired.auditLog = [...(desired.auditLog || []), event].slice(-500);
+      await persistGitHubState(desired, storeBaseline);
+    } else {
+      localAuditLog = [...localAuditLog, event].slice(-500);
+      mkdirSync(path.dirname(auditLogFile), { recursive: true });
+      const temp = auditLogFile + ".tmp";
+      writeFileSync(temp, JSON.stringify(localAuditLog, null, 2), { mode: 0o600 });
+      renameSync(temp, auditLogFile);
+    }
+  } catch (error) {
+    console.error("Could not persist security audit event:", error.message);
+  }
 }
 function safeEqual(a, b) {
   const left = Buffer.from(a);
@@ -302,9 +328,10 @@ app.post("/api/auth/login",async (req,res)=>{
     if(ownerValid){
       attempts.delete(key);
       const token=randomBytes(32).toString("base64url");
-      sessions.set(token,{expiresAt:Date.now()+SESSION_TTL,owner:true,recoveryMode:!databaseAvailable});
+      sessions.set(token,{expiresAt:Date.now()+SESSION_TTL,owner:true,recoveryMode:!databaseAvailable,username:USERNAME,role:"owner"});
+      if(databaseAvailable) await recordAudit({action:"login_success",actor:{id:"owner",username:USERNAME,role:"owner"},summary:"Успешный вход владельца"});
       return res.json({ok:true,token,user:{username:USERNAME,role:"owner",roleName:ROLES.owner},
-        permissions:databaseAvailable?{manageStaff:true}:{manageStaff:false,viewStaff:false},
+        permissions:databaseAvailable?{manageStaff:true,viewAudit:true}:{manageStaff:false,viewStaff:false,viewAudit:false},
         recoveryMode:!databaseAvailable,
         message:databaseAvailable?"Вход выполнен.":"База персонала недоступна. Включён безопасный режим восстановления; изменения заблокированы."});
     }
@@ -323,19 +350,23 @@ app.post("/api/auth/login",async (req,res)=>{
     record.count++;
     if(record.count>=5){record.count=0;record.until=Date.now()+15*60*1000;}
     attempts.set(key,record);
+    await recordAudit({action:"login_failed",actor:{username:username||"unknown",role:"unknown"},summary:"Неудачная попытка входа"});
     return jsonError(res,401,"Неверный логин или пароль");
   }
   attempts.delete(key);
   const token=randomBytes(32).toString("base64url");
-  sessions.set(token,{expiresAt:Date.now()+SESSION_TTL,userId:user.id});
-  res.json({ok:true,token,user:{username:user.username,role:user.role,roleName:ROLES[user.role],direction:user.direction||""},permissions:{viewStaff:canViewStaff({role:user.role}),manageStaff:MANAGERS.has(user.role)}});
+  sessions.set(token,{expiresAt:Date.now()+SESSION_TTL,userId:user.id,username:user.username,role:user.role});
+  await recordAudit({action:"login_success",actor:{id:user.id,username:user.username,role:user.role},summary:"Успешный вход сотрудника"});
+  res.json({ok:true,token,user:{username:user.username,role:user.role,roleName:ROLES[user.role],direction:user.direction||""},permissions:{viewStaff:canViewStaff({role:user.role}),manageStaff:MANAGERS.has(user.role),viewAudit:MANAGERS.has(user.role)}});
 });
 app.get("/api/auth/me",authenticated,(req,res)=>res.json({authenticated:true,user:req.user,
-  permissions:req.session.recoveryMode?{viewStaff:false,manageStaff:false}:{viewStaff:canViewStaff(req.user),manageStaff:MANAGERS.has(req.user.role)},
+  permissions:req.session.recoveryMode?{viewStaff:false,manageStaff:false,viewAudit:false}:{viewStaff:canViewStaff(req.user),manageStaff:MANAGERS.has(req.user.role),viewAudit:MANAGERS.has(req.user.role)},
   recoveryMode:!!req.session.recoveryMode,
   message:req.session.recoveryMode?"База персонала недоступна. Безопасный режим: все изменения заблокированы.":undefined}));
-app.post("/api/auth/logout",(req,res)=>{
+app.post("/api/auth/logout",async (req,res)=>{
   const token=(req.get("authorization")||"").replace(/^Bearer\s+/i,"");
+  const session=token?sessions.get(token):null;
+  if(session&&!session.recoveryMode) await recordAudit({action:"logout",actor:{id:session.owner?"owner":session.userId,username:session.username,role:session.role},summary:"Выход из панели"});
   if(token)sessions.delete(token);
   res.json({ok:true});
 });
@@ -365,6 +396,7 @@ app.post("/api/auth/change-password",authenticated,async (req,res)=>{
     await writeStaff(staff);
   }
 
+  await recordAudit({action:"password_changed",actor:req.user,summary:"Изменён пароль учётной записи"});
   for(const [token,session] of sessions){
     const sameAccount=req.user.role==="owner" ? !!session.owner : session.userId===req.user.id;
     if(sameAccount&&token!==req.token) sessions.delete(token);
@@ -391,6 +423,13 @@ app.get("/api/dashboard",authenticated,(req,res)=>{
     },
     recentStaff
   });
+});
+
+app.get("/api/audit-log",authenticated,(req,res)=>{
+  if(!MANAGERS.has(req.user.role)) return jsonError(res,403,"Журнал безопасности доступен только руководству.");
+  const limit=Math.min(100,Math.max(1,Number.parseInt(req.query.limit,10)||50));
+  const entries=(useGitHubStore?storeState.auditLog:localAuditLog)||[];
+  res.json({events:entries.slice().reverse().slice(0,limit),total:entries.length});
 });
 
 app.get("/api/staff",authenticated,requireStaffViewer,(req,res)=>{
@@ -421,6 +460,7 @@ app.post("/api/staff",authenticated,requireStaffManager,async (req,res)=>{
   const createdAt=new Date().toISOString();
   const user={id:randomBytes(16).toString("hex"),username,role,direction:role==="curator"?direction:"",salt:salt.toString("hex"),passwordHash:scryptSync(password,salt,64).toString("hex"),createdAt,status:"active",roleHistory:[{role,roleName:ROLES[role],direction:role==="curator"?direction:"",changedAt:createdAt,changedBy:req.user.username,reason:"Принят в команду"}]};
   staff.push(user);await writeStaff(staff);
+  await recordAudit({action:"staff_created",actor:req.user,target:user,summary:"Создан аккаунт сотрудника с должностью "+ROLES[role]});
   res.status(201).json({ok:true,staff:publicStaff(user)});
 });
 
@@ -439,8 +479,10 @@ app.patch("/api/staff/:id/role",authenticated,requireStaffManager,async (req,res
   const changedAt=new Date().toISOString();
   target.roleHistory=Array.isArray(target.roleHistory)?target.roleHistory:[{role:target.role,roleName:ROLES[target.role],direction:target.direction||"",changedAt:target.createdAt||changedAt,changedBy:"Система",reason:"Начальная должность"}];
   target.roleHistory.push({role,roleName:ROLES[role],direction:role==="curator"?direction:"",changedAt,changedBy:req.user.username,reason:"Изменение должности"});
+  const previousRole=target.role;
   target.role=role;target.direction=role==="curator"?direction:"";target.updatedAt=changedAt;
   await writeStaff(staff);
+  await recordAudit({action:"staff_role_changed",actor:req.user,target,summary:"Должность изменена: "+ROLES[previousRole]+" → "+ROLES[role]});
   res.json({ok:true,staff:publicStaff(target)});
 });
 
@@ -459,6 +501,7 @@ app.patch("/api/staff/:id/status",authenticated,requireStaffViewer,async (req,re
   target.statusHistory=Array.isArray(target.statusHistory)?target.statusHistory:[];
   target.statusHistory.push({status,reason:target.statusReason,changedAt,changedBy:req.user.username});
   await writeStaff(staff);
+  await recordAudit({action:status==="suspended"?"staff_suspended":"staff_restored",actor:req.user,target,summary:(status==="suspended"?"Сотрудник отстранён: ":"Доступ сотрудника восстановлен")+(reason||"")});
   if(status==="suspended") for(const [token,session] of sessions) if(session.userId===target.id) sessions.delete(token);
   res.json({ok:true,staff:publicStaff(target)});
 });
@@ -471,6 +514,7 @@ app.delete("/api/staff/:id",authenticated,requireStaffViewer,async (req,res)=>{
   if(!canManageTarget(req.user,target)) return jsonError(res,403,"Вы можете удалять только сотрудников с должностью ниже вашей.");
   staff.splice(index,1);
   await writeStaff(staff);
+  await recordAudit({action:"staff_deleted",actor:req.user,target,summary:"Аккаунт сотрудника удалён"});
   for(const [token,session] of sessions) if(session.userId===target.id) sessions.delete(token);
   res.json({ok:true,message:"Сотрудник удалён."});
 });
@@ -490,7 +534,7 @@ async function initializeStore() {
         legacyStaff = parsed;
       }
       if (existsSync(ownerPasswordFile)) legacyOwnerPassword = JSON.parse(readFileSync(ownerPasswordFile, "utf8"));
-      storeState = { staff: legacyStaff, ownerPassword: legacyOwnerPassword };
+      storeState = { staff: legacyStaff, ownerPassword: legacyOwnerPassword, auditLog: [] };
       // Initialize a fresh encrypted store when no GitHub file or legacy data exists.
       // Keep the configured encryption key and owner password unchanged.
       await persistGitHubState(storeState, storeBaseline);
@@ -506,6 +550,11 @@ async function initializeStore() {
     storeState.staff = parsed;
   }
   if (existsSync(ownerPasswordFile)) storeState.ownerPassword = JSON.parse(readFileSync(ownerPasswordFile, "utf8"));
+  if (existsSync(auditLogFile)) {
+    const parsedAudit = JSON.parse(readFileSync(auditLogFile, "utf8"));
+    if (!Array.isArray(parsedAudit)) throw new Error("Local audit log has an invalid format.");
+    localAuditLog = parsedAudit.slice(-500);
+  }
 }
 initializeStore()
   .then(() => app.listen(PORT,"0.0.0.0",()=>console.log("Dganial Administration listening on port "+PORT)))

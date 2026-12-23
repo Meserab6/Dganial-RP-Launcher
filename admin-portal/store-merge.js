@@ -39,5 +39,11 @@ export function mergeStoreState(base, desired, remote) {
     if (sameValue(remote.ownerPassword, base.ownerPassword)) merged.ownerPassword = cloneStoreState(desired.ownerPassword);
     else if (!sameValue(remote.ownerPassword, desired.ownerPassword)) throw new Error("Конфликт изменения пароля владельца.");
   }
+  const baseAudit = base.auditLog || [];
+  const desiredAudit = desired.auditLog || baseAudit;
+  const remoteAudit = remote.auditLog || [];
+  const remoteAuditIds = new Set(remoteAudit.map(event => event.id));
+  const appendedAudit = desiredAudit.filter(event => !baseAudit.some(previous => previous.id === event.id) && !remoteAuditIds.has(event.id));
+  merged.auditLog = [...remoteAudit, ...appendedAudit].slice(-500);
   return merged;
 }
