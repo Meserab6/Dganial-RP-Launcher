@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { decryptStateEnvelope } from "./encrypted-state.js";
 import {
   verifyLegacyPassword, createLegacySession, readLegacySession,
-  revokeLegacySession, hashSessionToken
+  revokeLegacySession
 } from "./legacy-auth.js";
 
 const ROLE_NAMES = {
@@ -15,7 +15,6 @@ const ROLE_NAMES = {
   deputy_owner:"Заместитель владельца", owner:"Владелец"
 };
 const MANAGERS = new Set(["owner","deputy_owner","head_admin"]);
-const SESSION_TTL_SECONDS = 12 * 60 * 60;
 const MAX_PASSWORD_LENGTH = 200;
 
 function equalText(a,b) {
