@@ -1,5 +1,5 @@
-import { timingSafeEqual } from "node:crypto";
-import { decryptStateEnvelope } from "./encrypted-state.js";
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import { decryptStateEnvelope, readEncryptedState, writeEncryptedState } from "./encrypted-state.js";
 import {
   verifyLegacyPassword, createLegacySession, readLegacySession,
   revokeLegacySession
@@ -60,6 +60,25 @@ async function failedAttempt(db,key,now) {
 async function clearAttempts(db,key) {
   await db.prepare("DELETE FROM admin_login_limits_v2 WHERE username_key=?").bind(key).run();
 }
+async function recordAudit(env,action,actor,summary) {
+  try {
+    for(let attempt=0;attempt<4;attempt++) {
+      const current=await readEncryptedState(env.DB,env.STAFF_ENCRYPTION_KEY);
+      if(!current.state) return;
+      const event={
+        id:randomBytes(12).toString("hex"),at:new Date().toISOString(),action,
+        actor:{id:actor?.id||null,username:String(actor?.username||"unknown").slice(0,24),role:actor?.role||"unknown"},
+        target:null,summary:String(summary||action).slice(0,240)
+      };
+      const next={...current.state,auditLog:[...(Array.isArray(current.state.auditLog)?current.state.auditLog:[]),event].slice(-500)};
+      const saved=await writeEncryptedState(env.DB,env.STAFF_ENCRYPTION_KEY,next,current.revision);
+      if(saved.saved) return;
+    }
+  } catch {
+    // Match Layero behavior: a failed audit write must not expose internal errors
+    // or turn a valid credential check into an account lockout.
+  }
+}
 async function currentUser(request,env) {
   const token=tokenFrom(request);
   if(!token) return null;
@@ -111,9 +130,11 @@ export async function handleLegacyAuth(request,env,path) {
     }
     if(!valid || !user) {
       await failedAttempt(env.DB,key,now);
+      await recordAudit(env,"login_failed",{username,role:"unknown"},"Неудачная попытка входа");
       return Response.json({error:"Неверный логин или пароль"},{status:401});
     }
     await clearAttempts(env.DB,key);
+    await recordAudit(env,"login_success",user,user.role==="owner"?"Успешный вход владельца":"Успешный вход сотрудника");
     const session=await createLegacySession(env.DB,user.id,now);
     return Response.json({
       ok:true,token:session.token,user:userPayload(user),
@@ -133,7 +154,11 @@ export async function handleLegacyAuth(request,env,path) {
   if(request.method==="POST" && path==="/auth/logout") {
     const token=tokenFrom(request);
     if(token) {
-      try { await revokeLegacySession(env.DB,token); }
+      try {
+        const current=await currentUser(request,env);
+        if(current) await recordAudit(env,"logout",current.user,"Выход из панели");
+        await revokeLegacySession(env.DB,token);
+      }
       catch { return Response.json({error:"Не удалось завершить сессию."},{status:503}); }
     }
     return Response.json({ok:true},{headers:{"Cache-Control":"no-store"}});
