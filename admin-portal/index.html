@@ -107,7 +107,8 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
   <div class="nav-label">УПРАВЛЕНИЕ ПЕРСОНАЛОМ</div>
   <button class="nav-item" type="button" data-page="personnel" id="personnel-nav" hidden><span class="nav-icon">♟</span><span class="nav-text">Персонал</span></button>
   <div class="nav-label">КОМАНДА</div>
-  <button class="nav-item" type="button" data-page="workspace" id="workspace-nav"><span class="nav-icon">✉</span><span class="nav-text">Внутренние инструменты</span></button>
+  <button class="nav-item" type="button" data-page="chat" id="chat-nav"><span class="nav-icon">☷</span><span class="nav-text">Чат команды</span></button>
+  <button class="nav-item" type="button" data-page="workspace" id="workspace-nav"><span class="nav-icon">▦</span><span class="nav-text">Внутренние инструменты</span></button>
   <div class="nav-label">БЕЗОПАСНОСТЬ</div>
   <button class="nav-item" type="button" data-page="audit" id="audit-nav" hidden><span class="nav-icon">⌕</span><span class="nav-text">Журнал действий</span></button>
   <button class="nav-item" type="button" data-page="moderation" id="moderation-nav" hidden><span class="nav-icon">⚑</span><span class="nav-text">Жалобы и модерация</span></button>
@@ -167,13 +168,9 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
 
   <main class="content" id="workspace-page" hidden>
    <div class="page-eyebrow">ВНУТРЕННЯЯ СРЕДА КОМАНДЫ</div><h1 class="page-title">Внутренние инструменты</h1>
-   <p class="page-description">Общий чат, объявления руководства, задачи, передача смен, заявки на повышение и личные заметки. Данные доступны только после входа в панель.</p>
+   <p class="page-description">Объявления руководства, задачи, передача смен, заявки на повышение и личные заметки. Данные доступны только после входа в панель.</p>
    <div class="workspace-grid">
-    <section class="audit-panel">
-     <div class="audit-toolbar"><div><strong>Общий чат команды</strong><p>Сообщения видны всем сотрудникам.</p></div><button class="staff-action" id="workspace-refresh" type="button">Обновить</button></div>
-     <div id="workspace-chat" class="audit-events"></div>
-     <form id="workspace-chat-form" class="workspace-form"><textarea id="workspace-chat-message" rows="2" maxlength="1000" required placeholder="Напишите сообщение команде…"></textarea><button class="primary-button" type="submit">Отправить</button></form><div id="workspace-chat-status" class="staff-message" role="status"></div>
-    </section>
+
     <section class="audit-panel">
      <div class="audit-toolbar"><div><strong>Объявления руководства</strong><p>Важные новости и организационные сообщения.</p></div></div>
      <div id="workspace-announcements" class="audit-events"></div>
@@ -201,6 +198,18 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
    </div>
   </main>
 
+
+  <main class="content" id="chat-page" hidden>
+   <div class="page-eyebrow">ОБЩЕНИЕ КОМАНДЫ</div><h1 class="page-title">Чат команды</h1>
+   <p class="page-description">Общий чат сотрудников Dganial RP. Сообщения доступны всей команде.</p>
+   <div class="workspace-grid" style="grid-template-columns:minmax(0,1fr);max-width:980px">
+    <section class="audit-panel">
+     <div class="audit-toolbar"><div><strong>Общий чат команды</strong><p>Сообщения видны всем сотрудникам.</p></div><button class="staff-action" id="workspace-refresh" type="button">Обновить</button></div>
+     <div id="workspace-chat" class="audit-events"></div>
+     <form id="workspace-chat-form" class="workspace-form"><textarea id="workspace-chat-message" rows="2" maxlength="1000" required placeholder="Напишите сообщение команде…"></textarea><button class="primary-button" type="submit">Отправить</button></form><div id="workspace-chat-status" class="staff-message" role="status"></div>
+    </section>
+   </div>
+  </main>
   <main class="content" id="settings-page" hidden>
    <div class="page-eyebrow">ЛИЧНЫЙ ПРОФИЛЬ</div><h1 class="page-title">Настройки</h1><p class="page-description">Управление безопасностью вашей учётной записи.</p>
    <section class="settings-card"><h2 style="font-size:16px;margin:0 0 7px">Изменить пароль</h2><p style="font-size:12px;margin:0 0 14px">Для подтверждения укажите текущий пароль. Новый пароль должен содержать не менее 12 символов.</p>
@@ -304,6 +313,7 @@ function openDashboard(user,permissions={},recoveryMode=false){
  document.getElementById('personnel-nav').hidden=!canViewStaff;
  document.getElementById('audit-nav').hidden=!permissions.viewAudit;
  document.getElementById('moderation-nav').hidden=!!recoveryMode;
+ document.getElementById('chat-nav').hidden=!!recoveryMode;
  document.getElementById('workspace-nav').hidden=!!recoveryMode;
  document.getElementById('staff-create-panel').hidden=!canManage;
  if(canViewStaff) loadStaff();
@@ -323,11 +333,11 @@ document.getElementById('login').addEventListener('submit',async e=>{
 
 const navItems=[...document.querySelectorAll('.nav-item[data-page]')];
 function showPage(name){
- ['home','accounts','personnel','audit','moderation','workspace','roles','settings'].forEach(page=>{const el=document.getElementById(page+'-page');if(el)el.hidden=name!==page;});
+ ['home','accounts','personnel','audit','moderation','chat','workspace','roles','settings'].forEach(page=>{const el=document.getElementById(page+'-page');if(el)el.hidden=name!==page;});
  navItems.forEach(item=>{const active=item.dataset.page===name;item.classList.toggle('active',active);if(active)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');});
  if(window.matchMedia('(max-width:760px)').matches)setMenuOpen(false);
 }
-navItems.forEach(item=>item.addEventListener('click',()=>{showPage(item.dataset.page);if(item.dataset.page==='audit')loadAuditLog();if(item.dataset.page==='moderation'){loadMyPunishments();loadModeration();}if(item.dataset.page==='workspace')loadWorkspace();}));
+navItems.forEach(item=>item.addEventListener('click',()=>{showPage(item.dataset.page);if(item.dataset.page==='audit')loadAuditLog();if(item.dataset.page==='moderation'){loadMyPunishments();loadModeration();}if(item.dataset.page==='workspace'||item.dataset.page==='chat')loadWorkspace();}));
 document.getElementById('dashboard-open-staff').addEventListener('click',()=>showPage('personnel'));
 
 
