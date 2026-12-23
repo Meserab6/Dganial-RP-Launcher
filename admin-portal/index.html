@@ -76,7 +76,7 @@ input:focus{border-color:#8c61c6;box-shadow:0 0 0 3px #a3263028}
 .moderation-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .moderation-panel label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}
 .moderation-panel input,.moderation-panel select,.moderation-panel textarea{width:100%;min-width:0;background:rgba(255,255,255,.045);color:var(--text);border:1px solid var(--line,rgba(255,255,255,.12));border-radius:10px;padding:11px;font:inherit;font-size:13px}
-.moderation-panel textarea{min-height:84px;resize:vertical}
+.moderation-panel textarea{min-height:84px;resize:vertical}.moderation-form-grid .wide{grid-column:1/-1}
 .moderation-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .moderation-toolbar p{margin:5px 0 0;color:var(--muted);font-size:12px}
 .moderation-list{display:grid;gap:12px}
@@ -283,6 +283,7 @@ function openDashboard(user,permissions={},recoveryMode=false){
  document.getElementById('audit-nav').hidden=!permissions.viewAudit;
  document.getElementById('staff-create-panel').hidden=!canManage;
  document.getElementById("moderation-nav").hidden=false;
+ if(canManage){const typeSelect=document.getElementById("moderation-type");for(const [value,label] of [["warning","Предупреждение"],["ban","Блокировка"]]){if(!Array.from(typeSelect.options).some(option=>option.value===value)){const option=document.createElement("option");option.value=value;option.textContent=label;typeSelect.append(option);}}}
  if(canViewStaff) loadStaff();
  loadModerationCases();
  if(permissions.viewAudit) loadAuditLog();
