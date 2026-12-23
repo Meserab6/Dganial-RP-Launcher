@@ -269,7 +269,13 @@ test("owner initializes a fresh encrypted GitHub staff store when the file is mi
         body: JSON.stringify({ username: "SecondHelper", password: "a-secure-password-456", role: "helper" }),
       });
       assert.equal(helperCreate.status, 201);
-      const helperData = await activeLogin.json();
+      const adminData = await activeLogin.json();
+      const helperLogin = await fetch(`${freshOrigin}/api/auth/login`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: "SecondHelper", password: "a-secure-password-456" }),
+      });
+      assert.equal(helperLogin.status, 200);
+      const helperData = await helperLogin.json();
       const helperList = await fetch(`${freshOrigin}/api/staff`, { headers: headers(helperData.token) });
       const helperListData = await helperList.json();
       assert.equal(helperList.status, 200);
@@ -288,7 +294,7 @@ test("owner initializes a fresh encrypted GitHub staff store when the file is mi
       assert.equal(forbiddenEqualDelete.status, 403);
 
       const permittedLowerDelete = await fetch(`${freshOrigin}/api/staff/${equalHelper.id}`, {
-        method: "DELETE", headers: headers(helperData.token),
+        method: "DELETE", headers: headers(adminData.token),
       });
       assert.equal(permittedLowerDelete.status, 200, "a higher-ranked employee can delete a lower-ranked employee");
     });
