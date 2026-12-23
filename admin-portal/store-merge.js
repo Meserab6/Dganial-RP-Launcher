@@ -45,5 +45,44 @@ export function mergeStoreState(base, desired, remote) {
   const remoteAuditIds = new Set(remoteAudit.map(event => event.id));
   const appendedAudit = desiredAudit.filter(event => !baseAudit.some(previous => previous.id === event.id) && !remoteAuditIds.has(event.id));
   merged.auditLog = [...remoteAudit, ...appendedAudit].slice(-500);
+
+  merged.moderationCases = Array.isArray(merged.moderationCases) ? merged.moderationCases : [];
+  const baseCases = base.moderationCases || [];
+  const desiredCases = desired.moderationCases || baseCases;
+  const remoteCases = remote.moderationCases || [];
+  const caseById = new Map(remoteCases.map(entry => [entry.id, entry]));
+  const baseCaseById = new Map(baseCases.map(entry => [entry.id, entry]));
+  const desiredCaseById = new Map(desiredCases.map(entry => [entry.id, entry]));
+  for (const [id, before] of baseCaseById) {
+    const wanted = desiredCaseById.get(id);
+    const current = caseById.get(id);
+    if (!wanted) {
+      if (current && !sameValue(current, before)) throw new Error("Обращение изменилось в другой сессии.");
+      if (current) {
+        merged.moderationCases = (merged.moderationCases || remoteCases).filter(entry => entry.id !== id);
+        caseById.delete(id);
+      }
+      continue;
+    }
+    if (sameValue(wanted, before)) continue;
+    if (!current) throw new Error("Обращение было удалено в другой сессии.");
+    if (sameValue(current, before)) {
+      const index = merged.moderationCases.findIndex(entry => entry.id === id);
+      merged.moderationCases[index] = cloneStoreState(wanted);
+      caseById.set(id, merged.moderationCases[index]);
+    } else if (!sameValue(current, wanted)) {
+      throw new Error("Обращение изменилось в другой сессии.");
+    }
+  }
+  for (const [id, wanted] of desiredCaseById) {
+    if (baseCaseById.has(id)) continue;
+    const current = caseById.get(id);
+    if (!current) {
+      merged.moderationCases.push(cloneStoreState(wanted));
+      caseById.set(id, wanted);
+    } else if (!sameValue(current, wanted)) {
+      throw new Error("Совпал идентификатор обращения.");
+    }
+  }
   return merged;
 }
